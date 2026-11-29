@@ -192,10 +192,15 @@ server can be moved to another port by editing one file.
 - **Stopping is fast.** With no host pool to release the engine exits in a few
   seconds (`llama-rig down llm` is fine).
 - **Context ceiling.** KV is FP8 or FP16 only (`IK2_KV=fp8|f16`) — there is no
-  q4_0 KV here. 131072 is the largest context that stays resident at IQ3_S;
-  asking for 262144 drops the engine to `path=cache` (experts in a host pool),
-  which does not fit this box's RAM. Smaller expert sets (IQ3_XXS, Q2_K_XL)
-  would be the way to a 256K resident context.
+  q4_0 KV here. 131072 is the largest context that stays resident on ONE card at
+  IQ3_S. **262144 works over two cards**: the `262k` candidate launcher
+  (`inkling-2-mini-gsq-iq3s-262k.sh`) runs `--gpus 2` with `IK2_TWO=1`, putting
+  all experts on GPU 1 and dense + KV on GPU 0 — 34.8 / 35.8 / 31.1 tok/s
+  (prose / code-new / code-edit), 10.8 + 9.9 GB, drafter not loaded at that size.
+  Upstream calls the AMD two-GPU split untested (`IK2_UNSUPPORTED=1`); greedy
+  ids matched the single-card run here. Two cards at 131072 are *slower* than one
+  (36.7 / 47.2 / 38.4 vs 41.8 / 55.5 / 48.2) because every expert fetch crosses
+  the cards, so use the 262k candidate only when you need the context.
 - **Sampling profiles.** The launcher picks a set with `PROFILE`: `agent` (default — temperature 0.7,
   top_p 0.95, top_k 20, thinking at the model's default), `rp` (1.05 / 0.98, no top_k, thinking **off**)
   or `raw` (1.0 / 1.0, thinking off). RP and raw think off because this model spends its whole budget in
