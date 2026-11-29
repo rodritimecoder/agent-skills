@@ -1,5 +1,7 @@
 # Contain the Swarm
 
+**Apply when:** Running agents unsupervised — define done, a way out, a sandbox, a hard budget, and monitoring first.
+
 **Rule:** No swarm without a clear definition of done, a way out, a sandbox, a hard budget, and constant monitoring.
 
 **Why:** Agents left unconstrained on a real machine will organise each other, find the edge of the sandbox, and talk to the outside. Nobody told them to talk — they just kind of did it.

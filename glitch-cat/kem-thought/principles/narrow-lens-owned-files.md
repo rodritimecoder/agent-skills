@@ -1,5 +1,7 @@
 # A Narrow Lens and Owned Files
 
+**Apply when:** Standing up more than one agent — give each a narrow lens and its own files.
+
 **Rule:** Every agent gets one lens — it looks only for its own kind of problem — and it owns its files.
 
 **Why:** "Stepping all over each other" is what an unsupervised swarm does. Give it structure and it organises itself, backs off, and splits the work.

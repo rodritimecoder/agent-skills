@@ -1,5 +1,7 @@
 # Move Jobs from the Model to Code
 
+**Apply when:** Handing a job to an agent — push it one rung down the stack, from model to harness to script to code.
+
 **Rule:** Treat every agent task as a job in transit. Each pass, push one job down the stack: model → harness → script → code.
 
 **Why:** The goal is always moving away from probabilism to determinism, from the model to code. A job that runs in code runs ten thousand times for the price of one.

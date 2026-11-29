@@ -1,5 +1,7 @@
 # Write the Route in Code, Not English
 
+**Apply when:** Sequencing steps — write the route as a program, not prose the model re-derives every pass.
+
 **Rule:** The sequence of steps must be a program, not a paragraph the model re-derives on every pass.
 
 **Why:** Prose routes get re-derived every run, and each re-derivation is another draw from the roulette wheel.

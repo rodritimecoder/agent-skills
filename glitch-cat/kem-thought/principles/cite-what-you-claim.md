@@ -1,5 +1,7 @@
 # Cite What You Claim
 
+**Apply when:** Making a claim or quoting a source — name the file and quote it verbatim before you answer.
+
 **Rule:** Every claim that comes from a file names the file, and every quotation is verbatim. An editorial correction goes in `[brackets]`, an omission goes in an ellipsis. Never a silent rewrite.
 
 **Why:** It was the cheapest accuracy win measured in the whole LLM-wiki benchmark. Plain Claude Code verified 70% of its answers on a 200-file test; told to cite a source for every claim before answering, it verified 92.5%. One instruction, no ingest step, no graph, no new index. And the benchmark's own table shows why the metric is "verified" rather than "correct": one citation-first tool scored 77.5% correct but only 60% verified — being right and being provable are different outcomes.

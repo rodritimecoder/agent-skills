@@ -1,5 +1,7 @@
 # Context Poisoning Is Not Context Rot
 
+**Apply when:** Pulling superseded facts into context — treat retrieved context as untrusted and kill the stale version at the source.
+
 **Rule:** Rot degrades. Poisoning corrupts. A superseded fact retrieved into the window is not noise — it is a permanent, compounding lie.
 
 **Why:** It lands in the session, it stays there, it shapes every answer after that, and it compounds because every answer gets built on it. This is the symptom people describe as the model going stupid.

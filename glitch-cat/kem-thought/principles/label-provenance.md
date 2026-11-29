@@ -1,5 +1,7 @@
 # Label the Provenance
 
+**Apply when:** Mixing owner instructions with an AI summary — label each envelope, owner verbatim versus AI-written.
+
 **Rule:** When a brief mixes your instructions and an AI's summary of them, separate them — one labelled as the owner's words, one labelled as AI-written.
 
 **Why:** A worker that cannot tell the boss's constraints from the coordinator's assumptions will optimise for the wrong thing, and it will look like it worked.

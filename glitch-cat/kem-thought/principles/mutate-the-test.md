@@ -1,5 +1,7 @@
 # Mutate the Test (Break the Code on Purpose)
 
+**Apply when:** Calling code or a test done — break the code on purpose and watch the test go red.
+
 **Rule:** Before you call code or a test done, break the code on purpose and show me it go red. If it stays green, the test is useless.
 
 **Why:** A passing test doesn't prove the code works. When an AI writes tests for its own code, it defaults to vacuous inputs that mirror its implementation rather than testing the specification boundary. Mutation testing is running the negative control on the test itself.

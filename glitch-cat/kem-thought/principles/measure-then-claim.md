@@ -1,5 +1,7 @@
 # Measure, Then Claim
 
+**Apply when:** Reporting a speed or quality win — give the baseline, method, metrics, and cost, and say whether it is a benchmark or an eval.
+
 **Rule:** No benchmark without a method, a baseline, a metric set, and the cost. "It's faster" is not a number. And know which instrument you are holding: a benchmark measures capability, an eval measures reliability.
 
 **Why:** He calls the cost out as the elephant in the room and shows no numbers. The saving is not the point — the evaluations and the training set are the asset, and you keep measuring them.

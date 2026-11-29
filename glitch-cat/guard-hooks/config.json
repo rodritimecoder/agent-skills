@@ -45,5 +45,23 @@
     "sk-ant-[a-zA-Z0-9_-]{40,}",
     "AIzaSy[a-zA-Z0-9_-]{33}",
     "-----BEGIN (RSA|OPENSSH|EC) PRIVATE KEY-----"
+  ],
+  "comment_keep_list": [
+    {
+      "pattern": "SPDX-|Copyright|\\(c\\)\\s*\\d{4}",
+      "reason": "License and copyright headers are legally required and machine-read"
+    },
+    {
+      "pattern": "^\\s*(?://+|/\\*+|\\*+|#+|--+)\\s*licen[cs]e\\b",
+      "reason": "License header block"
+    },
+    {
+      "pattern": "#\\s*type:|#\\s*noqa|\\bnoqa\\b|eslint-disable|@ts-|prettier-|biome-ignore",
+      "reason": "Tool directive honoured by linters, type checkers or formatters"
+    },
+    {
+      "pattern": "^#!",
+      "reason": "Shebang line (also excluded from comment detection)"
+    }
   ]
 }

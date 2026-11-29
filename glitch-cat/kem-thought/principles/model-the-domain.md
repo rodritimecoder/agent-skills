@@ -1,5 +1,7 @@
 # Model the Domain Before You Fill It In
 
+**Apply when:** Filling a store or graph with data — decide the ontology and schema first and gate entity creation.
+
 **Rule:** Ontology first — decide what exists in your world and how it connects. The schema comes from that decision. Auto-linking is not modelling.
 
 **Why:** If the person in your phone is Dave, David, and Dave Smith, the model has no idea they are the same person. Microsoft ran GraphRAG on Sherlock Holmes and got four different Holmes: Sherlock, Sherlock Holmes, Mr. Holmes, Holmes.

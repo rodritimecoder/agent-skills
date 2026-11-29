@@ -1,5 +1,7 @@
 # Tag Every Step D, P or H
 
+**Apply when:** Mapping work before you build — tag every step deterministic, probabilistic, or human-in-the-loop.
+
 **Rule:** Before you build, map the work into steps and mark each one deterministic, probabilistic, or human-in-the-loop.
 
 **Why:** Most skills mix all three without telling you which step is which, so when it breaks you have no idea where to look.

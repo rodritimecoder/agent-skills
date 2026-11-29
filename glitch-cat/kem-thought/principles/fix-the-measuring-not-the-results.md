@@ -1,5 +1,7 @@
 # Fix the Measuring, Not the Result
 
+**Apply when:** Your eye catches a flaw the automated score missed — fix the measuring harness, not the single result.
+
 **Rule:** When your own inspection catches a flaw that the automated numbers missed, never just patch the code. Fix the measuring harness.
 
 **Why:** If you manually patch the result, you fix one symptom while leaving the blind spot intact. The loop will gladly make the exact same regression next round. If you harden the scoring harness or checklist instead, the system can never silently regress that failure mode again.

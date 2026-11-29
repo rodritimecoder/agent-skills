@@ -15,6 +15,13 @@ struct ForbiddenCommand {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
+struct CommentKeepEntry {
+    pattern: String,
+    #[serde(default)]
+    reason: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 struct Config {
     #[serde(default)]
     version: Option<String>,
@@ -28,6 +35,8 @@ struct Config {
     forbidden_commands: Vec<ForbiddenCommand>,
     #[serde(default)]
     secret_leak_patterns: Vec<String>,
+    #[serde(default)]
+    comment_keep_list: Vec<CommentKeepEntry>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -228,7 +237,332 @@ fn check_staged_git(config: &Config) -> i32 {
     0
 }
 
-fn install_git_hook() -> i32 {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DiffLineKind {
+    Added,
+    Context,
+}
+
+#[derive(Debug, Clone)]
+struct DiffLine {
+    kind: DiffLineKind,
+    file: String,
+    lineno: usize,
+    content: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CommentViolation {
+    file: String,
+    line: usize,
+    text: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CommentReport {
+    command: &'static str,
+    clean: bool,
+    files_checked: usize,
+    added_lines: usize,
+    added_comment_lines: usize,
+    violations: Vec<CommentViolation>,
+}
+
+/// Parse a unified diff into the new-file line stream.
+///
+/// Only added (`+`) and context (` `) lines are kept; deletions, hunk
+/// headers, file headers and the `\ No newline` marker are structural noise.
+fn parse_unified_diff(diff: &str) -> Vec<DiffLine> {
+    let hunk = Regex::new(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@").expect("hunk header regex");
+    let mut out: Vec<DiffLine> = Vec::new();
+    let mut file = String::from("<unknown>");
+    let mut in_hunk = false;
+    let mut new_no: usize = 0;
+
+    for raw in diff.lines() {
+        if !in_hunk {
+            if let Some(rest) = raw.strip_prefix("+++ ") {
+                let path = rest.split('\t').next().unwrap_or(rest).trim();
+                if path != "/dev/null" {
+                    let cleaned = path
+                        .strip_prefix("b/")
+                        .or_else(|| path.strip_prefix("a/"))
+                        .unwrap_or(path);
+                    file = cleaned.to_string();
+                }
+                continue;
+            }
+            if raw.starts_with("--- ")
+                || raw.starts_with("diff --git")
+                || raw.starts_with("index ")
+                || raw.starts_with("new file mode")
+                || raw.starts_with("deleted file mode")
+                || raw.starts_with("old mode")
+                || raw.starts_with("new mode")
+                || raw.starts_with("similarity index")
+                || raw.starts_with("dissimilarity index")
+                || raw.starts_with("rename from")
+                || raw.starts_with("rename to")
+                || raw.starts_with("copy from")
+                || raw.starts_with("copy to")
+                || raw.starts_with("Binary files")
+                || raw.starts_with("GIT binary patch")
+            {
+                continue;
+            }
+            if let Some(caps) = hunk.captures(raw) {
+                new_no = caps[1].parse().unwrap_or(1);
+                in_hunk = true;
+            }
+            continue;
+        }
+
+        if raw.starts_with("@@") {
+            if let Some(caps) = hunk.captures(raw) {
+                new_no = caps[1].parse().unwrap_or(1);
+            }
+            continue;
+        }
+        if raw.starts_with("\\ No newline") {
+            continue;
+        }
+        if raw.starts_with("diff --git") {
+            in_hunk = false;
+            continue;
+        }
+        if let Some(rest) = raw.strip_prefix('+') {
+            out.push(DiffLine {
+                kind: DiffLineKind::Added,
+                file: file.clone(),
+                lineno: new_no,
+                content: rest.to_string(),
+            });
+            new_no += 1;
+        } else if raw.starts_with('-') {
+            // Deleted line: consumes only the pre-image line counter.
+        } else if let Some(rest) = raw.strip_prefix(' ') {
+            out.push(DiffLine {
+                kind: DiffLineKind::Context,
+                file: file.clone(),
+                lineno: new_no,
+                content: rest.to_string(),
+            });
+            new_no += 1;
+        } else if raw.is_empty() {
+            out.push(DiffLine {
+                kind: DiffLineKind::Context,
+                file: file.clone(),
+                lineno: new_no,
+                content: String::new(),
+            });
+            new_no += 1;
+        }
+    }
+
+    out
+}
+
+fn is_comment_line(trimmed: &str) -> bool {
+    trimmed.starts_with("//")
+        || trimmed.starts_with("/*")
+        || trimmed.starts_with('*')
+        || (trimmed.starts_with('#') && !trimmed.starts_with("#!"))
+        || trimmed.starts_with("--")
+}
+
+fn compiles_keep_list(config: &Config) -> Vec<Regex> {
+    config
+        .comment_keep_list
+        .iter()
+        .filter_map(|entry| {
+            RegexBuilder::new(&entry.pattern)
+                .case_insensitive(true)
+                .build()
+                .ok()
+        })
+        .collect()
+}
+
+fn kept_by_list(trimmed: &str, keep: &[Regex]) -> bool {
+    keep.iter().any(|re| re.is_match(trimmed))
+}
+
+/// Index of the added line that closes a `/** ... */` block opened at `start`.
+/// Returns `start` for a single-line block or an unterminated one.
+fn doc_block_end(lines: &[DiffLine], start: usize) -> usize {
+    let opener = lines[start].content.trim();
+    if !opener.starts_with("/**") || opener.contains("*/") {
+        return start;
+    }
+    for (offset, line) in lines.iter().enumerate().skip(start + 1) {
+        if line.file != lines[start].file {
+            break;
+        }
+        if line.kind == DiffLineKind::Added && line.content.contains("*/") {
+            return offset;
+        }
+    }
+    start
+}
+
+/// A doc comment survives the gate only when an added `export`, `pub ` or
+/// top-level `def ` shows up within the next three diff lines.
+fn doc_has_public_sibling(lines: &[DiffLine], index: usize) -> bool {
+    let file = &lines[index].file;
+    let mut seen = 0usize;
+    for line in lines.iter().skip(index + 1) {
+        if &line.file != file {
+            break;
+        }
+        seen += 1;
+        if seen > 3 {
+            break;
+        }
+        if line.kind != DiffLineKind::Added {
+            continue;
+        }
+        let trimmed = line.content.trim();
+        let top_level_def = line.content.starts_with("def ");
+        if trimmed.contains("export") || trimmed.starts_with("pub ") || top_level_def {
+            return true;
+        }
+    }
+    false
+}
+
+fn analyze_comments(diff: &str, config: &Config) -> CommentReport {
+    let lines = parse_unified_diff(diff);
+    let keep = compiles_keep_list(config);
+    let mut violations: Vec<CommentViolation> = Vec::new();
+    let mut added_lines = 0usize;
+    let mut added_comment_lines = 0usize;
+    let mut files: Vec<String> = Vec::new();
+    let mut in_doc_block = false;
+    let mut doc_block_kept = false;
+
+    for (index, line) in lines.iter().enumerate() {
+        if line.kind != DiffLineKind::Added {
+            continue;
+        }
+        added_lines += 1;
+        if !files.iter().any(|f| f == &line.file) {
+            files.push(line.file.clone());
+        }
+
+        let trimmed = line.content.trim();
+        if !is_comment_line(trimmed) {
+            in_doc_block = false;
+            doc_block_kept = false;
+            continue;
+        }
+        added_comment_lines += 1;
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        // Doc comments are a single decision per construct: the block opener
+        // looks ahead from its closing marker, and every `*` continuation
+        // line inherits that verdict.
+        let opens_block = trimmed.starts_with("/**");
+        let closes_block = trimmed.contains("*/");
+        let mut doc_kept = false;
+        if opens_block {
+            let end = doc_block_end(&lines, index);
+            doc_block_kept = doc_has_public_sibling(&lines, end);
+            in_doc_block = !closes_block && end != index;
+            doc_kept = doc_block_kept;
+        } else if in_doc_block {
+            doc_kept = doc_block_kept;
+            if closes_block {
+                in_doc_block = false;
+            }
+        } else if trimmed.starts_with("///")
+            || trimmed.starts_with("//!")
+            || trimmed.starts_with("*/")
+        {
+            doc_kept = doc_has_public_sibling(&lines, index);
+        }
+
+        if doc_kept || kept_by_list(trimmed, &keep) {
+            continue;
+        }
+
+        violations.push(CommentViolation {
+            file: line.file.clone(),
+            line: line.lineno,
+            text: trimmed.to_string(),
+        });
+    }
+
+    CommentReport {
+        command: "check-comments",
+        clean: violations.is_empty(),
+        files_checked: files.len(),
+        added_lines,
+        added_comment_lines,
+        violations,
+    }
+}
+
+fn check_comments_gate(config: &Config, diff_file: Option<&Path>, json: bool) -> i32 {
+    let diff_text = match diff_file {
+        Some(path) => match fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) => {
+                eprintln!(
+                    "[guard-hooks] Error: cannot read diff file '{}': {}",
+                    path.display(),
+                    e
+                );
+                return 1;
+            }
+        },
+        None => match Command::new("git")
+            .args(["diff", "--cached", "-U3"])
+            .output()
+        {
+            Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).to_string(),
+            Ok(_) => {
+                eprintln!("[guard-hooks] Warning: git diff --cached failed; comment gate skipped.");
+                return 0;
+            }
+            Err(e) => {
+                eprintln!(
+                    "[guard-hooks] Warning: cannot run git ({}); comment gate skipped.",
+                    e
+                );
+                return 0;
+            }
+        },
+    };
+
+    let report = analyze_comments(&diff_text, config);
+
+    if json {
+        match serde_json::to_string_pretty(&report) {
+            Ok(text) => println!("{}", text),
+            Err(e) => eprintln!("[guard-hooks] Failed to serialise report: {}", e),
+        }
+    } else if report.clean {
+        println!(
+            "✅ [guard-hooks] Comment gate passed: {} added line(s), {} comment line(s), no violations.",
+            report.added_lines, report.added_comment_lines
+        );
+    } else {
+        for v in &report.violations {
+            println!("{}:{}: {}", v.file, v.line, v.text);
+        }
+        println!(
+            "🛑 [guard-hooks] Comment gate: {} violation(s) in {} added line(s). Keep a comment only when it explains why; otherwise delete it.",
+            report.violations.len(),
+            report.added_lines
+        );
+    }
+
+    if report.clean { 0 } else { 1 }
+}
+
+fn install_git_hook(comments: bool) -> i32 {
     let hooks_dir = Path::new(".git/hooks");
     if !hooks_dir.is_dir() {
         eprintln!("[guard-hooks] Error: current directory is not a git repository.");
@@ -236,13 +570,21 @@ fn install_git_hook() -> i32 {
     }
 
     let pre_commit_file = hooks_dir.join("pre-commit");
-    let hook_script = r#"#!/usr/bin/env bash
+    let audit_line = if comments {
+        "guard-hooks check-comments"
+    } else {
+        "guard-hooks check-staged"
+    };
+    let hook_script = format!(
+        r#"#!/usr/bin/env bash
 # Installed by guard-hooks (Kem Glitch Deterministic Hook Architecture)
 set -eo pipefail
 
 echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
-guard-hooks check-staged
-"#;
+{}
+"#,
+        audit_line
+    );
 
     if let Err(e) = fs::write(&pre_commit_file, hook_script) {
         eprintln!("[guard-hooks] Failed to write hook: {}", e);
@@ -295,8 +637,28 @@ enum Commands {
     },
     #[command(about = "Audit git staged files and diffs for protected files and leaks")]
     CheckStaged,
+    #[command(
+        about = "Reject added comments that carry no information (diff comment gate)",
+        long_about = "Scan added (`+`) body lines of a unified diff for comment lines that carry no information. Default input is `git diff --cached -U3`. A comment line that is not on the keep-list (SPDX/License/Copyright, tool directives, shebang) and is not a doc comment guarding an exported or public definition is a violation. Exit 1 on violations, 0 when clean."
+    )]
+    CheckComments {
+        #[arg(
+            long,
+            value_name = "FILE",
+            help = "Read a saved unified diff instead of `git diff --cached -U3`"
+        )]
+        diff: Option<PathBuf>,
+        #[arg(long, help = "Emit a machine-readable JSON summary")]
+        json: bool,
+    },
     #[command(about = "Install pre-commit hook in current git repository")]
-    InstallGitHook,
+    InstallGitHook {
+        #[arg(
+            long,
+            help = "Also gate added comments: the hook runs `guard-hooks check-comments`"
+        )]
+        comments: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -344,8 +706,16 @@ fn main() -> ExitCode {
                 ExitCode::from(code as u8)
             }
         }
-        Commands::InstallGitHook => {
-            let code = install_git_hook();
+        Commands::CheckComments { diff, json } => {
+            let code = check_comments_gate(&config, diff.as_deref(), json);
+            if code == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(code as u8)
+            }
+        }
+        Commands::InstallGitHook { comments } => {
+            let code = install_git_hook(comments);
             if code == 0 {
                 ExitCode::SUCCESS
             } else {

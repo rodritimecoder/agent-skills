@@ -1,5 +1,7 @@
 # A Gate Is Code That Can Fail the Work
 
+**Apply when:** Building a gate, check, or review step — make it code with a pass condition and a loop-back edge, not a rubric.
+
 **Rule:** A quality gate is not a rubric, a checklist, or a vibe. It is executable code that can fail the work and send it back around.
 
 **Why:** A rubric is an opinion. A gate is a fact. If the gate cannot fail, the work was never gated.

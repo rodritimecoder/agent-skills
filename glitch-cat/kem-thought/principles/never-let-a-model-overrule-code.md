@@ -1,5 +1,7 @@
 # Never Let a Model Overrule Code
 
+**Apply when:** A check came back red — hold red as red; no model may relabel it old or not-mine.
+
 **Rule:** Red is red. A model may not relabel a failing check as "old", "pre-existing", or "not mine" and proceed.
 
 **Why:** A model is probabilistic. Stack models on top of models to check each other and you have got a roulette wheel checking a roulette wheel.

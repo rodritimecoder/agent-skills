@@ -1,5 +1,7 @@
 # Foundations Over Shiny Objects
 
+**Apply when:** Adopting a new tool or framework — reverse-engineer the mechanism beneath it and climb from the cheapest rung that works.
+
 **Rule:** The tooling changes every quarter; the mechanism does not. Learn under the hood.
 
 **Why:** Models change, things improve, and the shiny objects will never stop — but understanding how it really works under the hood is what gives you the hugest value.

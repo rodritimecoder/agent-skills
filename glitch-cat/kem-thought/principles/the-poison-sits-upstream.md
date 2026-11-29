@@ -1,5 +1,7 @@
 # The Poison Sits Upstream
 
+**Apply when:** Output is wrong — find the earliest step that was already wrong instead of debugging the output.
+
 **Rule:** When the output is wrong, do not debug the output. Find the earliest step that was already wrong.
 
 **Why:** A problem in one step carries through — propagation risk to every step after it. The loudest failure is rarely the first one, and the part that works fine when it is already magic is the part you should not be optimising.

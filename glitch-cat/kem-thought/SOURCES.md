@@ -3,11 +3,16 @@
 Every principle in `principles/` is a distillation of something Kem actually said. This file
 maps each one back to the reel, the timestamp, and the mined transcript it came from.
 
-Method: all 43 dated vault entries under `/run/media/rodri/AI/creator-vault/kem_glitch/` were
-mined (transcript + notes + visuals), and the recurring doctrine was extracted per talk,
+Method: vault entries under `/run/media/rodri/AI/creator-vault/kem_glitch/` were read in full
+(transcript + notes + visuals), and the recurring doctrine was extracted per talk,
 then merged across talks by frequency and by whether the point was load-bearing in his
 argument. A principle survived if it appeared as a rule he states, not as an example he
 passes through. Where the paraphrase and the quote disagree, the quote wins.
+
+**Coverage note:** the principle set is derived from the entries mined through
+**2026-11-17** (46 of the 56 in the vault at the time of writing). The 10 entries mined since
+— 2026-11-18 to 2026-11-30 — are not yet folded into the principles; this reel's mechanism is
+recorded under "Mechanism provenance", not as a principle.
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).
 Quotes may repair obvious transcription faults for readability, but the claim, the numbers and
@@ -101,7 +106,9 @@ already listed below. They add quotes, not principles.
 
 ## Talks mined
 
-43 dated vault entries, all under `/run/media/rodri/AI/creator-vault/kem_glitch/`:
+Every vault entry that produced at least one principle is listed below (35 rows, including this
+reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. The
+vault holds 56 entries; the 10 mined since 2026-11-18 are not yet folded into the principle set:
 
 | Vault entry | Topic | Feeds |
 | :--- | :--- | :--- |
@@ -139,6 +146,7 @@ already listed below. They add quotes, not principles.
 | `2026-11-14_an_edit_from_the_live_design_lab_we_had_this_week_in_glitch_` | Comparison beats words; a behaviour checker presses every button and checks latency | `fix-the-measuring-not-the-results`, `give-it-hands-and-eyes` |
 | `2026-11-16_hill_climbing_with_ai_model_councils_worth_it` | Model councils measured: seven runs and nearly twice as long vs one model, one pass with good context; climbs only the hill you put it on | `foundations-over-shiny-objects`, `fix-the-measuring-not-the-results` |
 | `2026-11-17_do_you_really_understand_attention_and_how_it_impacts_how_we` | Attention as a measured weight, context rot, a single distractor token flipping the answer | `context-is-a-budget`, `context-poisoning`, `the-poison-sits-upstream` |
+| `2026-11-30_pstack_verification_and_principle_skills` | Poteto's pstack: verification before autonomy, one skill per principle with auto-invocation off, naming the principle and the choice it changed, the comment ban | mechanism provenance for `cite-what-you-claim` and `a-gate-is-code-that-can-fail`; no new principle |
 
 ## Known gaps
 
@@ -157,3 +165,25 @@ duplicate (`2026-10-16_unmatched_fast_frontend_uat_jev_capture`, `jev-decision` 
 `notes-index`) and the design pack reel (`2026-11-03_design_pack_workflow`, `design-pack`).
 Only `2026-10-25_ai_practitioner_summit` (two event recordings, 19 KB of notes) is still
 unreviewed in depth.
+
+## Mechanism provenance
+
+The catalogue-and-cite mechanism this suite now runs on, and the comment ban its gate enforces,
+come from one reel: **Poteto's pstack: Prove It Works, Then Steer With Principle Skills**, reel
+`DgVK_JVtzDU`, vault entry
+`kem_glitch/2026-11-30_pstack_verification_and_principle_skills/`. This section records the
+mechanism, not a new principle: it is why `principles/INDEX.md` exists, why
+`scripts/mode_cite.py` requires a named principle and the choice it changed, and why the
+no-comments check fails a diff that adds a code comment.
+
+| Claim | Quote | Time |
+| :--- | :--- | :---: |
+| Each principle is its own skill with auto-invocation off; one catalogue skill lists them all with a line on when each applies. | "Each principle is its own skill with auto-invocation switched off, and one main skill triggered by a slash command lists them all with a line on when each applies." | 01:26 |
+| The agent must name the principle it applied, along with the choice it changed. | "When one applies, the agent reads it in full and has to name it along with the choice it changed." | 01:26 |
+| He ported the pattern into his own system and reports it working. | "Her rules are pretty good and I brought the idea into my own system and honestly it's worked." | 01:53 |
+| The comment ban the gate enforces: a code comment fails the checks. | "A smaller one that I quite liked is that her checks fail if an agent writes a code comment." | 01:53 |
+| Why comments fail: the code is the record, and agents anchor on stale prose. | "I suspect she's right because the code is the best record of what's going on and agents tend to anchor on old comments." | 01:53 |
+
+Quotes are verbatim from the vault note at
+`/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-30_pstack_verification_and_principle_skills/`
+(`notes.md`, provenance rows at [01:26] and [01:53], transcribed as spoken).

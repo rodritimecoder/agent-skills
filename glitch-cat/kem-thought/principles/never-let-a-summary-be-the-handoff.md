@@ -1,5 +1,7 @@
 # Never Let a Summary Be the Handoff
 
+**Apply when:** Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary.
+
 **Rule:** State lives in a file — one line per fact, superseded in place. Compaction hands back the state file, never a summary of it.
 
 **Why:** Handover documents, manual clears, and custom compaction systems cost more, are slow, and magnify the very problems you are trying to solve. A summary is a lossy copy of a thing that did not need copying.

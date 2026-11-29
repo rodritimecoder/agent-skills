@@ -24,7 +24,7 @@ Mount this skill and follow the operating contract below for every task in the s
 
 ### The operating contract
 
-Run these five moves before touching anything:
+Run these six moves before touching anything:
 
 1. **Name the job and the actor.** Only three actors do work: you, the agent, and code. For
    each part of the task, say which one owns it. `principles/code-decides.md`
@@ -38,6 +38,11 @@ Run these five moves before touching anything:
    to hook into your host runtime without friction.
 5. **State the done-check.** What proves this works, what artifact proves it, and what the
    control is. `principles/always-run-the-control.md`, `principles/measure-then-claim.md`
+6. **Cite the principle.** Every plan and every final report that leaned on a principle carries
+   the citation `principle: <slug> — changed: <decision>`, written where the choice was made
+   and repeated in the report. `principles/cite-what-you-claim.md`. Check it before hand-over:
+   `python3 scripts/mode_cite.py check <artifact>` (default `--require 1`, so an artifact with
+   no citation fails).
 
 ### Steering by name
 
@@ -49,7 +54,14 @@ The operator can steer by principle name mid-session. Load that file and obey it
 
 Names are the slugs in `principles/`. Load by slug, e.g. `principles/the-poison-sits-upstream.md`.
 
-### The 32 principles
+### Catalogue
+
+`principles/INDEX.md` is the generated catalogue: one row per principle, the line that says when
+it applies, and the reel it came from. Read the index instead of loading every principle. Do not
+edit it by hand — regenerate and verify it with `python3 scripts/build_index.py --check`, which
+fails when the index drifts from `principles/` or from `SOURCES.md`.
+
+### The 33 principles
 
 **The law** — `code-decides` · `move-jobs-to-code` · `these-are-just-software`
 

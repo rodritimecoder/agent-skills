@@ -1,5 +1,7 @@
 # Isolate Before You Parallelise
 
+**Apply when:** Fanning work out to multiple agents — one worktree each, a claim before every write, and an explicit merge.
+
 **Rule:** One worktree per agent, a claim before every write, and an explicit merge step. Then, and only then, fan out.
 
 **Why:** Two agents editing the same file overwrite each other's work. That is not a race condition you can retry — it is a silent loss.

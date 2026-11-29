@@ -1,5 +1,7 @@
 # Start With a Workflow
 
+**Apply when:** Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks.
+
 **Rule:** If you know the steps, write the workflow. Add autonomy only where the workflow breaks.
 
 **Why:** Explicit control (the route is set in code) versus emergent control (the model picks the route) is a spectrum. Autonomy is the fallback for genuine uncertainty, not an architecture you choose because it sounds agentic.

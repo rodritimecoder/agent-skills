@@ -25,7 +25,10 @@ _OMNI_SCHEMA = {
         {"name": "protect", "args": ["file"], "mutating": True,
          "help": "Add a file or pattern to protected targets"},
         {"name": "check-staged", "mutating": False, "help": "Audit staged files and diffs"},
-        {"name": "install-git-hook", "mutating": True, "help": "Install the pre-commit hook"},
+        {"name": "check-comments", "flags": ["--diff", "--json"], "mutating": False,
+         "help": "Reject added comments that carry no information in a diff"},
+        {"name": "install-git-hook", "flags": ["--comments"], "mutating": True,
+         "help": "Install the pre-commit hook (--comments also gates added comments)"},
     ],
 }
 
@@ -41,8 +44,10 @@ if "wrap" in _argv and "--dry-run" in _argv:
           f"[dry-run] guard-hooks wrap: would apply guard with {_argv}")
     sys.exit(0)
 
-# The native binary has no --json flag; serve structural requests with the
-# Python implementation instead of exec'ing it.
+# The native binary has no --json flag for check/check-file; serve structural
+# requests with the Python implementation instead of exec'ing it. check-comments
+# DOES implement --json natively, so it is handed straight to the binary.
+bin_path = Path(__file__).resolve().parent / "bin" / "guard-hooks"
 _JSON_MODE = "--json" in _argv
 if _JSON_MODE:
     _commands = tuple(c["name"] for c in _OMNI_SCHEMA["commands"])
@@ -54,17 +59,24 @@ if _JSON_MODE:
             "commands": list(_commands),
         }, indent=2))
         sys.exit(0)
-    if _command not in ("check", "check-file"):
+    if _command not in ("check", "check-file", "check-comments"):
         print(json.dumps({
             "command": _command, "allowed": False,
-            "reason": "--json is only supported for check and check-file",
+            "reason": "--json is only supported for check, check-file and check-comments",
         }, indent=2))
         sys.exit(2)
     _rest = [a for a in _argv if a != "--json"]
     _rest.remove(_command)
     sys.argv = [sys.argv[0], _command, "--json"] + _rest
+    if _command == "check-comments":
+        if bin_path.is_file() and os.access(bin_path, os.X_OK):
+            os.execv(str(bin_path), [str(bin_path)] + sys.argv[1:])
+        print(json.dumps({
+            "command": "check-comments", "clean": False,
+            "reason": "native binary missing; run `cargo build --release` to install it",
+        }, indent=2))
+        sys.exit(2)
 
-bin_path = Path(__file__).resolve().parent / "bin" / "guard-hooks"
 if not _JSON_MODE and bin_path.is_file() and os.access(bin_path, os.X_OK):
     os.execv(str(bin_path), [str(bin_path)] + sys.argv[1:])
 

@@ -1,5 +1,7 @@
 # Context Is a Budget
 
+**Apply when:** Loading context into the window — spend tokens deliberately, put critical instructions at the sinks, and clear stale ones.
+
 **Rule:** Every token you load spends attention you needed. Treat the window as a budget with a price per token, and know when to clear it.
 
 **Why:** Loosely, every token in the window is weighed against every other one, and the fact you actually care about gets a thinner slice. That is context rot. More stuff, less accuracy.

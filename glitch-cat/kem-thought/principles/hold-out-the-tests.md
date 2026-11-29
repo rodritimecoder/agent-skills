@@ -1,5 +1,7 @@
 # Hold Out the Tests
 
+**Apply when:** Dispatching a builder — write and register the acceptance scenarios it will never see, then run them at the end.
+
 **Rule:** Write the acceptance scenarios the builder never sees, and run them at the end.
 
 **Why:** Sycophancy. If a builder knows the test, it builds to pass the test — and the software is only built well for those tests. That is how they have been trained.

@@ -1,5 +1,7 @@
 # Start Low, Step Up on Fail
 
+**Apply when:** Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails.
+
 **Rule:** Always begin a task on the cheapest model at lowest effort. Only step up model tier and reasoning effort when the automated test fails.
 
 **Why:** Higher model tiers and maximum reasoning effort frequently burn 30x the cost and 20x the latency for zero additional correctness on routine tasks. Both a $0.07 low-effort model and a $2.10 max-effort model pass the exact same test. Even after paying for the failed cheap runs, optimistic escalation across an entire project is substantially cheaper than defaulting to frontier reasoning.

@@ -1,5 +1,7 @@
 # Give It Hands and Eyes
 
+**Apply when:** Verifying an artifact — give the agent a way to drive it and observe the run, then freeze the check into a command.
+
 **Rule:** An agent that cannot act on the artifact cannot verify the artifact. Give it a way to perform the journey and a way to watch the result, then make the check a command.
 
 **Why:** Reading the code tells you what the author intended; only the rendered artifact tells you what shipped. On the same job with the same model, the agent without tools said it was done and admitted it never looked. The agent with tools opened the app, saw the problem, fixed it, and showed the before and after in one shot. The difference was not model quality — it was hands and eyes.

@@ -1,5 +1,7 @@
 # Check the Judge Too
 
+**Apply when:** Trusting a model's verdict as the final word — verify the judge with code or an independent second check.
+
 **Rule:** The judge is a model, so the judge needs a check. Never let the last word be an unverified opinion.
 
 **Why:** A model can write all these checks, but it is still a model. You only know the judge is right if something independent confirms it.

@@ -1,5 +1,7 @@
 # Fix the Harness Before Anything Runs
 
+**Apply when:** Starting a multi-agent run — write the graph, roots, gates, and stop condition in code before the first agent starts.
+
 **Rule:** The workflow graph, the roots, the gates, and the stop condition get written in code before the first agent starts.
 
 **Why:** You cannot debug a roulette wheel by nudging it. The harness is what makes two runs comparable, and it is the only part of the system you fully control.

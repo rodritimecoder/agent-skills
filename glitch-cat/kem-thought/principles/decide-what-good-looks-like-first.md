@@ -1,5 +1,7 @@
 # Decide What Good Looks Like Before You Build
 
+**Apply when:** Starting a build — write the test jobs and acceptance criteria, awkward ones included, before any code.
+
 **Rule:** Evaluation is the step most people leave far too late. Write the test jobs first — including the awkward ones.
 
 **Why:** You cannot optimise a thing you have not defined, and you cannot tell a fix from a regression without a baseline. You never go live with anything until you have evaluated it.

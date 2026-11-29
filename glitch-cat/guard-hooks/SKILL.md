@@ -33,6 +33,8 @@ Bundled CLI scripts, referenced relative to the skill root. Run `<command> --hel
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/guard.py` — Deterministic Guard Hooks (Kem Glitch Architecture).
+- `bin/guard-hooks` — Compiled Rust gate (the authoritative implementation).
+- `guard_hooks.py` — Omni CLI wrapper; `--omni-schema` prints the command schema.
 
 ## 🏛️ Skill vs. Hook
 
@@ -64,7 +66,48 @@ guard-hooks wrap git push --force origin main
 
 # 5. Install the git hook so every commit and push is checked
 guard-hooks install-git-hook
+
+# 6. Opt in to the comment gate: the pre-commit hook then runs check-comments
+guard-hooks install-git-hook --comments
 ```
+
+---
+
+## 🧹 Comment gate (`check-comments`)
+
+A diff gate for comments that carry no information. It reads a unified diff
+(default: `git diff --cached -U3`, or `--diff <file>` for a saved patch) and
+inspects **added body lines only** — deletions, file headers and hunk headers
+are ignored.
+
+A line counts as a comment when, after trimming, it starts with `//`, `/*`,
+`*`, `#` (but not `#!`) or `--`.
+
+```bash
+# Gate the staged diff (what the opt-in pre-commit hook runs)
+guard-hooks check-comments
+
+# Gate a saved patch, with a machine-readable summary
+guard-hooks check-comments --diff fix.patch --json
+```
+
+Exit `1` prints one `path:line: <text>` line per violation plus a summary;
+exit `0` means clean. A diff with no added comments — including a
+deletion-only or empty patch — always passes.
+
+Kept by default (`comment_keep_list` in `config.json`, regex per line):
+
+| Pattern | Why |
+| :--- | :--- |
+| `SPDX-`, `Copyright`, `(c) <year>` | License and copyright headers are legally required |
+| `<marker> License …` | License header block |
+| `# type:`, `# noqa`, `eslint-disable`, `@ts-`, `prettier-`, `biome-ignore` | Tool directives honoured by linters, type checkers, formatters |
+| `#!` | Shebang |
+
+Doc comments (`///`, `//!`, `/**`, `*/`, and `*` continuation lines) are kept
+only when an added `export`, `pub ` or top-level `def ` appears within the
+next three diff lines. Everything else is a violation: if the comment does
+not explain *why*, delete it.
 
 ---
 

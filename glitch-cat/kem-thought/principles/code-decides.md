@@ -1,5 +1,7 @@
 # Code Decides Wherever It Can
 
+**Apply when:** Assigning a decision to an actor — ask whether a script can answer it before you ask a model.
+
 **Rule:** Every decision in the system belongs to exactly one of three actors — you, the agent, or code — and code wins wherever it can hold the verdict.
 
 **Why:** The agent is brilliant, but it is probabilistic and unreliable. Code does the same thing every time, and it is cheap and fast. You are the best verifier because you know what you want, but you are also a bottleneck. So the whole game is putting the verdict in the right actor's hands.

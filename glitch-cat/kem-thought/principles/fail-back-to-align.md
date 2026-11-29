@@ -1,5 +1,7 @@
 # Fail Back to Align
 
+**Apply when:** Verification finds something off — reopen the intent and align again; never patch the output in place.
+
 **Rule:** When verification finds something off, go back to align. Never patch the output in place.
 
 **Why:** A failure after a build is usually a misalignment, not a bug. A corrective patch by the same builder retries the same intent it already misunderstood, so it can only converge on its own preconceptions. APIV treats the failure as intent that was never made explicit: restate what is being built and what is not, then run the loop again.
