@@ -1,28 +1,30 @@
 ---
 name: local-llm
 
-description: "Query the local LLM: Inkling-2-Mini-Unbound-v2 on port 8080, a zero-cost, offline coder and writer served by the maya-ik2 engine on one RX 9060 XT. Use when the user says \"the local llm\", \"use the local model\", or \"write a python script\" with it, or wants drafting, refactors, long-form text, or any prompt that should not leave the machine — even when they never name the model. Also starts and health-checks the server when it is down. The full endpoint roster is model-layer; this skill is the :8080 coder itself."
+description: "Query the local LLM: Inkling-2-Mini-GSQ-RCO IQ3_S on port 8080, a zero-cost, offline coder and writer served by the maya-ik2 engine on one RX 9060 XT. Use when the user says \"the local llm\", \"use the local model\", or \"write a python script\" with it, or wants drafting, refactors, long-form text, or any prompt that should not leave the machine — even when they never name the model. Also starts and health-checks the server when it is down. The full endpoint roster is model-layer; this skill is the :8080 coder itself."
 
-compatibility: "Requires an AMD Radeon RX 9060 XT (gfx1200) with ROCm 10 and the maya-ik2 HIP build in /home/rodri/build/maya-ik2, driven by serve/server.py. The server is NOT started by default: port 8080 is offline until launched with the skill's start command or /run/media/rodri/AI/sh/inkling-2-mini-unbound.sh. Takes ~10-25 s to open the model; 14.7 GiB of experts then stay in a pinned host-RAM pool."
+compatibility: "Requires an AMD Radeon RX 9060 XT (gfx1200) with ROCm 10 and the maya-ik2 v1.1.84 HIP build in /home/rodri/build/maya-ik2, driven by serve/server.py. The server is NOT started by default: port 8080 is offline until launched with the skill's start command or /run/media/rodri/AI/sh/inkling-2-mini-gsq-iq3s.sh. Takes a few seconds to open the model; every expert stays resident in VRAM, so no host pool is pinned and the box's 30 GB of RAM is not the limit."
 allowed-tools: "Bash(python3:*) Bash(local-llm:*) Bash(curl:*) Read"
 ---
 
 > **Model layer:** the server behind this skill is registered in the `model-layer` skill (slot `:8080`) — launcher, weights files, health and quirks. Read it before starting, swapping or debugging the model. If it is down, the client starts it via `llama-rig up 8080` (`--no-autostart` skips).
 
-# Local LLM — Inkling-2-Mini-Unbound-v2 (`local-llm`)
+# Local LLM — Inkling-2-Mini-GSQ-RCO IQ3_S (`local-llm`)
 
 An OpenAI- and Anthropic-compatible `serve/server.py` on `:8080`, serving
-**Inkling-2-Mini-Unbound-v2** (UD-Q4_K_XL, the Unbound finetune of Thinking
-Machines' 26B looped MoE) through the **maya-ik2** engine: one RX 9060 XT,
-65,536-token context, FP8 KV, 10 GiB expert cache over a 14.7 GiB pinned host
-pool, ~33 tok/s decode. Text only — no image tower is built.
+**Inkling-2-Mini-GSQ-RCO IQ3_S (Uncensored)** — Thinking Machines' 26B looped MoE
+through maya-ik2 **v1.1.84**: one RX 9060 XT, every expert **resident in VRAM**
+(no pinned host pool), 32,768-token context, FP8 KV, the DSpark drafter, and
+runtime refusal ablation from the quant's own direction bank (`--ablate`, weights
+untouched). 39-46 tok/s plain, 42-55 tok/s with DSpark, ~0.8-1.2K tok/s prefill.
+Text only — the image tower is not built.
 
 Use it when a task should cost nothing and stay offline. Pass `--fallback` to
 route to OpenRouter Free or Gemini when the local server is down.
 
 ```
 agent ──▶ scripts/llm_client.py ──▶ http://127.0.0.1:8080/v1/chat/completions
-                                        └── serve/server.py ──▶ maya-ik2 (HIP, GPU 0)
+                                        └── serve/server.py ──▶ maya-ik2 (HIP, GPU 0, resident)
 ```
 
 ---
@@ -177,20 +179,18 @@ server can be moved to another port by editing one file.
   poll `doctor` rather than the first request.
 - **`--fallback` is per call.** It does not start the local server, and the
   reply comes from a remote model — say so if the caller needs provenance.
-- **RAM is the binding limit, not VRAM.** The server holds one whole 16 GB card
-  (~15.5 GiB: dense weights, FP8 KV cache, 10 GiB expert cache) plus 14.7 GiB of
-  **pinned host RAM** for the expert pool, out of this box's 30 GB. That leaves
-  room for one chat model only: starting `llm-aux` (`:8091`) beside it drove free
-  RAM to zero, swap to 7/7 and decode from 33 to 0.8 tok/s (measured 2026-11-29).
-  Swap chat models, never stack them; GPU 1 is free for the small aux slots but
-  the RAM is not.
+- **VRAM is the limit now, not RAM.** Every expert is resident on one card
+  (~16.5 of 17.1 GB with the drafter at 32K), so the 30 GB of host memory is no
+  longer needed for a 14.7 GiB pool — that was the UD-Q4_K_XL candidate's
+  problem. 32K is the ceiling with DSpark; a 64K context does not fit on a 16 GB
+  card beside it. GPU 1 stays free for the aux slots, and `llm-aux` on `:8091`
+  can now co-run.
 - **Thinking follows the model's own default.** With no level named the server
   reports `auto` (the template's 0.9, "high"); send
   `chat_template_kwargs: {"enable_thinking": false}` or `reasoning_effort:
   "none"` when you want the answer with no reasoning segment.
-- **Stopping takes 30-60 s.** SIGTERM makes the engine release the pinned
-  expert pool; a 3-second SIGKILL fallback (`llama-rig down`) can cut that
-  short, so prefer a plain SIGTERM when you have the time.
+- **Stopping is fast.** With no host pool to release the engine exits in a few
+  seconds (`llama-rig down llm` is fine).
 - **Sampling profiles.** The launcher picks a set with `PROFILE`: `agent` (default — temperature 0.7,
   top_p 0.95, top_k 20, thinking at the model's default), `rp` (1.05 / 0.98, no top_k, thinking **off**)
   or `raw` (1.0 / 1.0, thinking off). RP and raw think off because this model spends its whole budget in

@@ -8,10 +8,10 @@
   "models": {
     "8080": {
       "alias": "inkling-unbound",
-      "vram_mb": 16000,
+      "vram_mb": 16500,
       "pinned": true,
-      "name": "Inkling-2-Mini-Unbound-v2",
-      "cmd": "bash $HOME/src/my-agent-skills/launchers/inkling-2-mini-unbound.sh",
+      "name": "Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored)",
+      "cmd": "bash $HOME/src/my-agent-skills/launchers/inkling-2-mini-gsq-iq3s.sh",
       "role": "Primary generative LLM \u2014 chat, code, long-form writing, agent calls"
     },
     "8081": {

@@ -1,10 +1,10 @@
 {
   "version": "1.1.0",
   "name": "local-llm",
-  "description": "Client for the local Inkling-2-Mini-Unbound-v2 server on :8080, served by the maya-ik2 engine on one RX 9060 XT",
+  "description": "Client for the local Inkling-2-Mini-GSQ-RCO IQ3_S server on :8080, resident on one RX 9060 XT",
   "default_endpoint": "http://127.0.0.1:8080",
-  "model_name": "inkling-2-mini-unbound-v2",
-  "launcher_script": "/run/media/rodri/AI/sh/inkling-2-mini-unbound.sh",
+  "model_name": "inkling-2-mini-gsq-rco-iq3s",
+  "launcher_script": "/run/media/rodri/AI/sh/inkling-2-mini-gsq-iq3s.sh",
   "defaults": {
     "temperature": 0.7,
     "top_p": 0.95,
