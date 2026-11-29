@@ -218,8 +218,11 @@ server can be moved to another port by editing one file.
 - **Images run on the CPU.** `maya-vision` (built at
   `<maya>/build-vision-inkling2loop`, b12590-style source `212c547fe` with
   `MAYA_VISION_FULL=ON`) holds the mmproj in host RAM (`"vision": {"gpu": false,
-  "resident": true}`). A new picture costs ~6 s of encoder time and ~1.5 GB of
-  RAM; the same picture again is served from the embedding cache in ~1.5 s total.
+  "resident": true}`). Encoder time follows the image's token count, ~9-10 ms a
+  token: 800x600 = 327 tok = 3.6 s, 1280x800 = 667 tok = 6.0 s; the same picture
+  again is served from the embedding cache in ~0.9 s. `VISION_GPU=true` needs a
+  Vulkan-enabled `maya-vision` build (this one has no GPU backend, and with it
+  set the encoder measured slower, 10.3 s).
   Decode is unchanged (~42 tok/s). The encoder needs the text GGUF for its vocab
   and IQ3_S is `inkling2_loop`, so the pinned llama.cpp and tag `b12590` both
   refuse it — that is why the build points at the `212c547fe` checkout, which
