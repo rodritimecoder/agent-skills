@@ -17,7 +17,8 @@ through maya-ik2 **v1.1.84**: one RX 9060 XT, every expert **resident in VRAM**
 (no pinned host pool), 131,072-token context, FP8 KV, the DSpark drafter, and
 runtime refusal ablation from the quant's own direction bank (`--ablate`, weights
 untouched). 39-46 tok/s plain, 42-55 tok/s with DSpark, ~0.8-1.2K tok/s prefill.
-Text only — the image tower is not built.
+Images work: `maya-vision` reads them with the BF16 mmproj **on the CPU**, so the
+encoder and its weights stay in RAM and cost no VRAM.
 
 Use it when a task should cost nothing and stay offline. Pass `--fallback` to
 route to OpenRouter Free or Gemini when the local server is down.
@@ -214,5 +215,12 @@ server can be moved to another port by editing one file.
   `TOP_K` override any profile. Only those three reach maya-ik2: `min_p` and the repetition /
   frequency / presence penalties are forwarded by the server and dropped by the engine, so setting
   them here changes nothing (use `:8091`, a llama.cpp server, when penalties matter).
-- **Text only.** The image tower (`maya-vision`) is not built here, so
-  `/health` reports `images: false` and picture inputs are refused.
+- **Images run on the CPU.** `maya-vision` (built at
+  `<maya>/build-vision-inkling2loop`, b12590-style source `212c547fe` with
+  `MAYA_VISION_FULL=ON`) holds the mmproj in host RAM (`"vision": {"gpu": false,
+  "resident": true}`). A new picture costs ~6 s of encoder time and ~1.5 GB of
+  RAM; the same picture again is served from the embedding cache in ~1.5 s total.
+  Decode is unchanged (~42 tok/s). The encoder needs the text GGUF for its vocab
+  and IQ3_S is `inkling2_loop`, so the pinned llama.cpp and tag `b12590` both
+  refuse it — that is why the build points at the `212c547fe` checkout, which
+  also carries `tools/mtmd/models/inkling2v.cpp`.
