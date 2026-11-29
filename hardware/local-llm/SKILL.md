@@ -184,7 +184,12 @@ server can be moved to another port by editing one file.
   the UD-Q4_K_XL candidate's problem. At 131072 context with DSpark the card is
   ~16.9 of 17.1 GB used; `DRAFT=off` frees ~0.9 GB and loses only the drafter's
   code gain. GPU 1 stays free for the aux slots, and `llm-aux` on `:8091` can now
-  co-run.
+  co-run. Vision headroom: 131072 + DSpark leaves ~0.1 GB (no room for a GPU
+  projector), 65536 + DSpark leaves 1.22 GB (mmproj BF16 is 0.64), and the
+  two-card layout leaves several GB on GPU 0. Sizing the expert cache
+  (`CACHE_GB`/`--cache-gb`) does NOT reserve VRAM: at 131072 a 9 GiB cache still
+  filled the card (16.96 GB), dropped the drafter, and ran 36.9 / 39.0 / 37.4
+  tok/s — worse than resident on both counts.
 - **Thinking follows the model's own default.** With no level named the server
   reports `auto` (the template's 0.9, "high"); send
   `chat_template_kwargs: {"enable_thinking": false}` or `reasoning_effort:
