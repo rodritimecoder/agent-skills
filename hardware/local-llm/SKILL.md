@@ -14,7 +14,7 @@ allowed-tools: "Bash(python3:*) Bash(local-llm:*) Bash(curl:*) Read"
 An OpenAI- and Anthropic-compatible `serve/server.py` on `:8080`, serving
 **Inkling-2-Mini-GSQ-RCO IQ3_S (Uncensored)** — Thinking Machines' 26B looped MoE
 through maya-ik2 **v1.1.84**: one RX 9060 XT, every expert **resident in VRAM**
-(no pinned host pool), 32,768-token context, FP8 KV, the DSpark drafter, and
+(no pinned host pool), 131,072-token context, FP8 KV, the DSpark drafter, and
 runtime refusal ablation from the quant's own direction bank (`--ablate`, weights
 untouched). 39-46 tok/s plain, 42-55 tok/s with DSpark, ~0.8-1.2K tok/s prefill.
 Text only — the image tower is not built.
@@ -179,18 +179,23 @@ server can be moved to another port by editing one file.
   poll `doctor` rather than the first request.
 - **`--fallback` is per call.** It does not start the local server, and the
   reply comes from a remote model — say so if the caller needs provenance.
-- **VRAM is the limit now, not RAM.** Every expert is resident on one card
-  (~16.5 of 17.1 GB with the drafter at 32K), so the 30 GB of host memory is no
-  longer needed for a 14.7 GiB pool — that was the UD-Q4_K_XL candidate's
-  problem. 32K is the ceiling with DSpark; a 64K context does not fit on a 16 GB
-  card beside it. GPU 1 stays free for the aux slots, and `llm-aux` on `:8091`
-  can now co-run.
+- **VRAM is the limit now, not RAM.** Every expert is resident on one card, so
+  the 30 GB of host memory is no longer needed for a 14.7 GiB pool — that was
+  the UD-Q4_K_XL candidate's problem. At 131072 context with DSpark the card is
+  ~16.9 of 17.1 GB used; `DRAFT=off` frees ~0.9 GB and loses only the drafter's
+  code gain. GPU 1 stays free for the aux slots, and `llm-aux` on `:8091` can now
+  co-run.
 - **Thinking follows the model's own default.** With no level named the server
   reports `auto` (the template's 0.9, "high"); send
   `chat_template_kwargs: {"enable_thinking": false}` or `reasoning_effort:
   "none"` when you want the answer with no reasoning segment.
 - **Stopping is fast.** With no host pool to release the engine exits in a few
   seconds (`llama-rig down llm` is fine).
+- **Context ceiling.** KV is FP8 or FP16 only (`IK2_KV=fp8|f16`) — there is no
+  q4_0 KV here. 131072 is the largest context that stays resident at IQ3_S;
+  asking for 262144 drops the engine to `path=cache` (experts in a host pool),
+  which does not fit this box's RAM. Smaller expert sets (IQ3_XXS, Q2_K_XL)
+  would be the way to a 256K resident context.
 - **Sampling profiles.** The launcher picks a set with `PROFILE`: `agent` (default — temperature 0.7,
   top_p 0.95, top_k 20, thinking at the model's default), `rp` (1.05 / 0.98, no top_k, thinking **off**)
   or `raw` (1.0 / 1.0, thinking off). RP and raw think off because this model spends its whole budget in
