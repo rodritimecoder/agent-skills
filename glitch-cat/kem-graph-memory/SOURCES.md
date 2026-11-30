@@ -48,3 +48,26 @@ All under `/run/media/rodri/AI/creator-vault/kem_glitch/`:
 | `2026-10-17_graph_memory_rant_and_fallacies` | `DcTIPKyt7Am` | Upstream ontology, duplicate entities, why the system must be hybrid |
 | `2026-10-21_graph_is_not_obsidian` | `DcEBQNPNPzs` | Modelling is the work; auto-linking and grep are not traversal |
 | `2026-10-21_graph_engineering_and_loops` | `Dc6Edv7txCZ` | Vocabulary discipline: graph engineering, knowledge graph, causal graph |
+
+## Fork
+
+This skill is a fork of [Glitch-Cat-Club/graph-memory-starter](https://github.com/Glitch-Cat-Club/graph-memory-starter)
+at commit `496a6e9`, MIT, Copyright (c) 2026 Glitch Cat Club. The upstream licence text is
+reproduced verbatim in `LICENSE` beside this file; the 12 upstream control documents are ported
+verbatim into `corpus-before/`.
+
+What is local to this skill:
+
+| Addition | What it is |
+| :--- | :--- |
+| `graph_memory.py` | One CLI over both legs (`build-graph`, `recall`, `search`, `index`, `distil`, `hook`, `digest-start`, `digest-end`), so the graph, RAG and digest code can be driven without a harness |
+| `hooks/agy_graph_memory_hook.py` | Antigravity adapter (PreInvocation recall, Stop digest) registered under `kem-graph-memory` in `~/.gemini/config/hooks.json` |
+| `SOURCES.md` | This provenance file, mapping each claim back to a reel timestamp |
+| `extraction/electronics-circuits.json` | One extra extraction doc (upstream ships 8; the circuit-analysis graph is ours) |
+
+Mapping: upstream `src/` is local `graph/` — `build_graph.py`, `recall.py`, `recall_hook.py` and
+`schema.sql` keep their names, so a future `diff` against upstream `src/` stays legible. Everything
+else (`corpus/`, `corpus-before/`, `extraction/`, `rag/`, `digest/`, `extract-prompt.md`) sits at the
+same path as upstream.
+
+Graph model, corpus and RAG/digest legs: upstream. Harness adapters and CLI: ours.
