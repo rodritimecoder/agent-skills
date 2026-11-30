@@ -215,6 +215,22 @@ server can be moved to another port by editing one file.
 - **Pi / agent sampling.** `PROFILE=pi` gives temperature 1.0, top_p 1.0, no top_k and thinking at
   `minimal` (the template's 0.1). `min_p` and the repetition penalties in the Pi recipe still do not exist
   in this engine, so `min_p 0` / `repeat 1` are implied.
+- **Sampling profiles.** The launcher picks a set with `PROFILE`. `agent` (the default) and `pi` are the
+  model's own recipe — temperature 1.0, top_p 1.0, no top_k, thinking at `minimal` (the template's 0.1);
+  `rp` is 1.05 / 0.98 with thinking off; `raw` is 1.0 / 1.0 with thinking off. `TEMP`, `TOP_P`, `TOP_K`
+  and `EFFORT` override any profile. The engine implements only temperature, top_p and top_k: `min_p`
+  and the repetition penalties in that recipe cannot be expressed, so `min_p 0` / `repeat 1` are implied.
+  The server's `/health` prints `reasoning_effort: none` while `minimal` is in force — its display map has
+  no name for Inkling's 0.1 (the log says "none (the config says minimal)"); the template still receives
+  `minimal`, which is why a plain request thinks briefly instead of fully.
+- **LoRA adapters are not supported here.** maya-ik2 has no `--lora` path (engine and server alike), so an
+  adapter GGUF cannot be attached to the :8080 model. The `pi-lora` candidate launcher is the workaround:
+  llama.cpp (the `inkling2_loop`-capable build) with `-m IQ3_S --lora` and `--cpu-moe`, 12.3 tok/s, Pi
+  sampling and `--reasoning-effort minimal`. It also carries a caveat — the adapter targets the stock model,
+  not the abliterated GSQ quant.
+- **Pi / agent sampling.** `PROFILE=pi` gives temperature 1.0, top_p 1.0, no top_k and thinking at
+  `minimal` (the template's 0.1). `min_p` and the repetition penalties in the Pi recipe still do not exist
+  in this engine, so `min_p 0` / `repeat 1` are implied.
 - **Sampling profiles.** The launcher picks a set with `PROFILE`: `agent` (default — temperature 0.7,
   top_p 0.95, top_k 20, thinking at the model's default), `rp` (1.05 / 0.98, no top_k, thinking **off**)
   or `raw` (1.0 / 1.0, thinking off). RP and raw think off because this model spends its whole budget in
