@@ -21,6 +21,22 @@ Antigravity (Google DeepMind's agentic CLI engine powering Gemini agents) provid
 
 ---
 
+## 🪝 Deterministic `[kem mode]` Hook
+
+`glitch-cat/kem-mode/hooks/agy_kem_mode_hook.py` is wired into `~/.gemini/config/hooks.json` under `"kem-mode"` (`PreInvocation` and `PreToolUse`):
+
+- **Preamble injection (`PreInvocation`):** Injects the 4-line `[kem mode]` preamble once per session (re-injects on compaction, every 25 invocations, or on session restart), pointing to `omnicli exec -c 'console.log(readResource("kem-mode", "principles/<slug>.md"))'`.
+- **Explicit `/kem-mode <task>` trigger (`PreInvocation`):** When `lastUserInput` starts with `/kem-mode`, injects the six-moves contract routed via `omnicli exec -c 'console.log(readSkill("kem-mode").slice(0, 7000))'` once per command turn.
+- **JIT name-to-context injection (`PreInvocation`):** When the user prompt explicitly names a principle slug (e.g., `code-decides`), a hyphenated Kem skill (e.g., `apiv-loop`, `worktree-harness`), or a single-word skill with an explicit cue (`use verification`, `` `/memory` ``, `` `verification` ``), injects up to 3 bounded bodies once per turn and logs `kind="principle:<slug>"` / `kind="skill:<name>"`.
+- **Shell safety gate (`PreToolUse`):** Intercepts `run_command`, `bash`, `shell`, `execute_command`, and `run_terminal_command` and runs `guard-hooks check -- <command>`, failing closed if the binary is unavailable and logging denials as `kind="guard:deny"` / `"guard:unavailable"`.
+- **Kill switches:** Set `KEM_MODE_OFF=1` to disable both hooks and logging, or `KEM_MODE_GUARD_OFF=1` to bypass only the `PreToolUse` shell guard.
+- **Control gate:** Verify Antigravity receipts in `~/.local/share/kem-mode/injections.jsonl` with:
+  ```bash
+  python3 glitch-cat/kem-mode/scripts/skill_usage.py --harness antigravity --expect-injection
+  ```
+
+---
+
 ## ⚙️ Implementing Kem's 6 Moves in Antigravity
 
 ### 1. Start with a Workflow (`start-with-a-workflow`)

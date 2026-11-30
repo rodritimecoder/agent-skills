@@ -84,7 +84,7 @@ diff cannot express:
 
 ```bash
 git-sync -m "refactor(github-architect): derive commit subjects from the diff"
-sync-skills publish -m "feat(kem-thought): add the scribe principle"
+sync-skills publish -m "feat(kem-mode): add the scribe principle"
 ```
 
 Timestamps are not written into the subject. The commit object already stores
@@ -204,4 +204,4 @@ the block instead of claiming success.
 - `references/capabilities.md` — fleet sync, secret guard, onboarding, templates, git identity
 - `references/commit-messages.md` — the commit description standard (header, prose body, worked example)
 
-T3 Code's native worktree/PR/guide bindings live in `kem-thought/harnesses/t3-code.md`, not here — this skill stays harness-agnostic.
+T3 Code's native worktree/PR/guide bindings live in `kem-mode/harnesses/t3-code.md`, not here — this skill stays harness-agnostic.

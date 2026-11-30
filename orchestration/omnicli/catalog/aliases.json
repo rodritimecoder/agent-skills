@@ -832,13 +832,14 @@
     ],
     "tags": []
   },
-  "kem-thought": {
+  "kem-mode": {
     "aliases": [
       "kem steering principles",
       "kem mode contract",
       "load a named principle",
       "control run before shipping",
-      "deterministic step ownership"
+      "deterministic step ownership",
+      "kem skill trigger table"
     ],
     "tags": []
   },

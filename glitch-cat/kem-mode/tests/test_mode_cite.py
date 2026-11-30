@@ -1,6 +1,6 @@
 """Control probes for the /kem-mode citation gate (mode_cite.py).
 
-Run: python3 glitch-cat/kem-thought/tests/test_mode_cite.py -v
+Run: python3 glitch-cat/kem-mode/tests/test_mode_cite.py -v
 
 The passing cases are the contract; the failing cases are the gate. Plain
 unittest — pytest is not installed in this environment — driven through
