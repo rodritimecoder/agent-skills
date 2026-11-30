@@ -215,8 +215,9 @@
       "sync"
     ]
   },
-  "graph-memory": {
+  "kem-graph-memory": {
     "aliases": [
+      "graph-memory",
       "knowledge graph",
       "rag",
       "vector search",

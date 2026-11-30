@@ -118,7 +118,7 @@ ARCHIVED_NAMES = (
 )
 ACTIVE_DOMAIN_SKILLS = (
     "apiv-loop",
-    "graph-memory",
+    "kem-graph-memory",
     "kem-mode",
     "guard-hooks",
     "state-compactor",

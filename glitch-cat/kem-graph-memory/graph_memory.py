@@ -12,6 +12,7 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent
 RAG_DIR = SKILL_DIR / "rag"
 GRAPH_DIR = SKILL_DIR / "graph"
+DIGEST_DIR = SKILL_DIR / "digest"
 
 
 def _drive_root() -> Path:
@@ -62,6 +63,12 @@ def main():
     # hook
     p_hook = sub.add_parser("hook", help="Run UserPromptSubmit injection hook from stdin")
 
+    # digest hooks: only stdin-reading hooks need a pass-through; these take the
+    # harness payload on stdin exactly like `hook` does.
+    sub.add_parser("digest-start", help="Run the SessionStart digest hook from stdin")
+    sub.add_parser("digest-end", help="Run the SessionEnd/PreCompact digest hook from stdin")
+    sub.add_parser("rag-hook", help="Run the RAG-leg prompt hook (note excerpts) from stdin")
+
     # --- 2. RAG Leg ---
     # search
     p_search = sub.add_parser("search", help="Search the index via hybrid BM25 + vector reciprocal rank fusion")
@@ -92,6 +99,15 @@ def main():
         sys.exit(subprocess.run(cmd).returncode)
     elif args.action == "hook":
         cmd = [sys.executable, str(GRAPH_DIR / "recall_hook.py")]
+        sys.exit(subprocess.run(cmd).returncode)
+    elif args.action == "rag-hook":
+        cmd = [sys.executable, str(RAG_DIR / "recall_hook.py")]
+        sys.exit(subprocess.run(cmd).returncode)
+    elif args.action == "digest-start":
+        cmd = [sys.executable, str(DIGEST_DIR / "session_start.py")]
+        sys.exit(subprocess.run(cmd).returncode)
+    elif args.action == "digest-end":
+        cmd = [sys.executable, str(DIGEST_DIR / "session_end.py")]
         sys.exit(subprocess.run(cmd).returncode)
     elif args.action == "search":
         cmd = [sys.executable, str(RAG_DIR / "search.py"), args.query]

@@ -117,7 +117,7 @@ Strict definition: all five exec points PASS (or legitimately N-A), verifiers cl
 | 5 | `glitch-cat/frontend-uat` | 2 |
 | 6 | `glitch-cat/jev-decision` | 2 |
 | 7 | `glitch-cat/eval-router` | 2 |
-| 8 | `glitch-cat/graph-memory` | 2 |
+| 8 | `glitch-cat/kem-graph-memory` | 2 |
 | 9 | `glitch-cat/agentic-engineering` | 2 |
 | 10 | `glitch-cat/kem-dev-loop` | 2 |
 | 11 | `hardware/local-llm` | 4 |

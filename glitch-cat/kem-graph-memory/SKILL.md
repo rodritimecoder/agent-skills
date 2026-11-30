@@ -1,5 +1,5 @@
 ---
-name: graph-memory
+name: kem-graph-memory
 
 description: >
   Use when an agent needs persistent memory across sessions — build a deterministic SQLite knowledge
@@ -14,7 +14,7 @@ allowed-tools: "Bash(graph-memory:*) Bash(python3:*) Read Write"
 
 > **Model layer:** the server behind this skill is registered in the `model-layer` skill (slot `:8084`) — launcher, weights files, health and quirks. Read it before starting, swapping or debugging the model. If `:8084` is down, `search` starts the index's own candidate (`llama-rig up embed <model>`; `--no-autostart` skips) — the prompt hook never starts a model.
 
-# `graph-memory` — Unified Knowledge Graph & Hybrid RAG (Glitch Cat Club Architecture)
+# `kem-graph-memory` — Unified Knowledge Graph & Hybrid RAG (Glitch Cat Club Architecture)
 
 A dual-legged local memory system derived directly from **Kem Glitch (Glitch Cat Club)**'s `graph-memory-starter`. Solves the fundamental flaw of autonomous agent memory: **eliminates upstream ontological drift and duplicate entity pollution while delivering sub-2ms deterministic graph traversals**.
 
@@ -93,12 +93,27 @@ graph-memory index --corpus "/run/media/rodri/AI/University/notes"
 graph-memory distil --limit 10
 ```
 
+### 3. Session digest hooks (Leg 3)
+```bash
+# SessionStart hook: hand a staged session to the opening one to write up
+graph-memory digest-start
+
+# SessionEnd / PreCompact hook: filter the session, then stage or spawn
+graph-memory digest-end
+```
+
+On Antigravity the same moments are served by `hooks/agy_graph_memory_hook.py`
+(registered in `~/.gemini/config/hooks.json` under `kem-graph-memory`):
+PreInvocation injects the recall, Stop runs `digest-end`, and `KEM_GRAPH_HOOKS_OFF=1`
+turns both off.
+
 ---
 
 ## 📁 Repository Structure
 ```
-glitch-cat/graph-memory/
+glitch-cat/kem-graph-memory/
 ├── SKILL.md                 # This canonical contract
+├── SOURCES.md               # Reel → timestamp → verbatim quote provenance
 ├── graph_memory.py          # Unified CLI entrypoint
 ├── extract-prompt.md        # Strict closed-world extraction prompt
 ├── graph.db                 # Compiled SQLite knowledge graph
@@ -110,6 +125,7 @@ glitch-cat/graph-memory/
 ├── extraction/              # Staged ground-truth extraction JSONs
 ├── corpus/                  # Reference corpus documents
 ├── digest/                  # Session start/end auto-digest hooks
+├── hooks/                   # Antigravity adapter (PreInvocation recall, Stop digest)
 └── rag/                     # Hybrid BM25 + Vector reciprocal rank fusion
     ├── build_index.py       # RAG indexer
     ├── search.py            # RRF searcher

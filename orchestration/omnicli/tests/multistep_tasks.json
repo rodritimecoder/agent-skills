@@ -57,12 +57,12 @@
     {
       "id": "ms-06",
       "intent": "graph-memory index search recall graph",
-      "expected_skill": "graph-memory",
+      "expected_skill": "kem-graph-memory",
       "grep": "graph|recall|index",
       "expected_result": {
-        "skill": "graph-memory",
+        "skill": "kem-graph-memory",
         "matched": 11,
-        "ids": ["graph-memory/cli", "graph-memory/digest/headless_run", "graph-memory/graph/recall"]
+        "ids": ["kem-graph-memory/cli", "kem-graph-memory/digest/headless_run", "kem-graph-memory/graph/recall"]
       }
     },
     {

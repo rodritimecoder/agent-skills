@@ -80,7 +80,7 @@ This matrix details how every skill in the **Glitch Cat Suite** hooks into each 
 - **Claude Code:** Configured in `CLAUDE.md` as the mandatory search tool over notes.
 - **Pi / Boxxy:** Instant terminal search with highlighted excerpts.
 
-### `graph-memory`
+### `kem-graph-memory`
 *Hybrid Knowledge Graph (<2ms SQLite k-hop walk) + BM25/BGE RAG & exact-quote distillation.*
 - **T3 Code:** Traverses relationships and dependencies across packages via CLI before planning.
 - **Gemini / Antigravity:** Traversal results injected into workflow context.

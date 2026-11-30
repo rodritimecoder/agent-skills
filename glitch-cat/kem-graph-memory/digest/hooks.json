@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/memory-starter/digest/session_end.py\"",
+            "command": "graph-memory digest-end",
             "timeout": 30
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/memory-starter/digest/session_end.py\"",
+            "command": "graph-memory digest-end",
             "timeout": 30
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/memory-starter/digest/session_start.py\"",
+            "command": "graph-memory digest-start",
             "timeout": 15
           }
         ]

@@ -76,7 +76,7 @@ Load only the matching operational skill on demand when a trigger fires — pull
 | Partitioning slow pytest suites | `parallel-test-lane` | Splitting sequential-isolated vs independent parallel worker lanes |
 | Preserving verbatim session state across long runs or compaction | `state-compactor` | `.agent_state.json` + `STATE.md` fact-parity ledgers and `cgate` AST slicing |
 | 7-step Kanban software factory | `agentic-engineering` | `.kanban/` boards, event-driven listeners, and fresh-context unbiased judges |
-| Deterministic SQLite k-hop knowledge graph and hybrid RAG | `graph-memory` | `<2ms` k-hop graph traversal, entity deduplication, and BM25 + vector RRF search |
+| Deterministic SQLite k-hop knowledge graph and hybrid RAG | `kem-graph-memory` | `<2ms` k-hop graph traversal, entity deduplication, and BM25 + vector RRF search |
 | Standing cross-session user or project memory | `memory` | "Remember this", "what did we decide last time", note recall, and wiki defrag |
 | Local Langfuse v4 tracing for OpenCode and T3 OpenCode turns | `kem-observe` | Starting, checking, proving, or disabling local OpenCode Langfuse observability |
 | Producing a simple HTML page or any design work in the Glitch Console house look | `design-tokens` | House-look tokens in `tokens.css` plus a stdlib-only renderer; you bring content, the folder brings design |

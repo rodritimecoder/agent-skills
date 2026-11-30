@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/memory-starter/rag/recall_hook.py\"",
+            "command": "graph-memory rag-hook",
             "timeout": 20
           }
         ]
