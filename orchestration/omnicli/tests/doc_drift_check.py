@@ -50,6 +50,20 @@ STALE_SEARCH = (
 )
 
 
+# Stale-noun gate: versioned model ids and per-million prices rot silently.
+# A glitch-cat skill doc that names one must also carry an `as of YYYY-MM`
+# marker, so a reader can tell how old the claim is.
+MODEL_NOUN = re.compile(
+    r"\b(opus|sonnet|haiku|grok|claude[- ]?\d[\w.-]*|gemini[- ]?\d[\w.-]*"
+    r"|gpt-\d[\w.-]*|nemotron[\w.-]*)\b",
+    re.I,
+)
+PRICE_PER_M = re.compile(r"\$\d+(?:\.\d+)?\s*(?:/|per\s*)?\s*M\b", re.I)
+PRICE_DECIMAL = re.compile(r"\$\d+\.\d+")
+COST_WORDS = re.compile(r"(?:cost|token|price|pricing|per million|budget)", re.I)
+AS_OF = re.compile(r"as of \d{4}-\d{2}", re.I)
+
+
 def docs():
     files = [SKILL / "CONTEXT.md", SKILL / "SKILL.md", SKILL / "README.md"]
     files += sorted((SKILL / "harnesses").glob("*.md"))
@@ -120,6 +134,43 @@ def doc_claims():
                 "no stale tool-count claims" if not hits else " | ".join(hits[:4]))
 
 
+def stale_nouns(root=None):
+    """Model ids and per-million prices in glitch-cat skill docs need an as-of.
+
+    One item per scanned SKILL.md: a file that names a versioned model or a
+    price without an `as of YYYY-MM` marker fails; a file that names none, or
+    that carries the marker, passes.
+    """
+    base = Path(root) if root else REPO
+    items = []
+    for path in sorted(base.glob("glitch-cat/*/SKILL.md")):
+        rel = path.relative_to(base).as_posix()
+        text = path.read_text(errors="replace")
+        tokens = []
+        if not AS_OF.search(text):
+            for line in text.splitlines():
+                token = _stale_noun(line)
+                if token and token not in tokens:
+                    tokens.append(token)
+        if tokens:
+            items.append(item(f"stale_nouns:{rel}", False,
+                              f"names {', '.join(tokens[:3])} without an as-of marker"))
+        else:
+            items.append(item(f"stale_nouns:{rel}", True,
+                              "no versioned model or price claim, or an as-of marker is present"))
+    return items
+
+
+def _stale_noun(line):
+    """Return the stale token on this line, or None. Prose is not a claim."""
+    m = MODEL_NOUN.search(line) or PRICE_PER_M.search(line)
+    if m:
+        return m.group(0)
+    if PRICE_DECIMAL.search(line) and COST_WORDS.search(line):
+        return PRICE_DECIMAL.search(line).group(0)
+    return None
+
+
 def stale_search_routing():
     hits = []
     for path in search_routing_docs():
@@ -170,7 +221,7 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=20.0)
     a = ap.parse_args(argv)
     checks = [native_tools(), mcp_face(a.timeout), doc_claims(),
-              stale_search_routing(), documented_commands(a.timeout)]
+              *stale_nouns(), stale_search_routing(), documented_commands(a.timeout)]
     ok = all(c["status"] == "PASS" for c in checks)
     if a.json:
         print(json.dumps({"ok": ok, "checks": checks}, indent=2))

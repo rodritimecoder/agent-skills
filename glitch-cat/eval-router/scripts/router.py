@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 ROUTER_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROUTER_DIR / "config.json"
+MODELS_PATH = Path(__file__).resolve().parent.parent / "config/models.json"
 CONFIG_DIR = Path.home() / ".config" / "eval-router"
 DB_PATH = CONFIG_DIR / "evals.db"
 HARVEST_FILE = CONFIG_DIR / "harvest.jsonl"
@@ -51,21 +52,41 @@ def _load_env_fallbacks():
 
 _load_env_fallbacks()
 
+# Fallback tier table, mirroring config/models.json. Costs are USD per 1M tokens.
+DEFAULT_TIERS: Dict[str, Dict[str, Any]] = {
+    "easy": {"model": "nvidia/nemotron-3.5-lightning:free", "cost_input": 0.0, "cost_output": 0.0},
+    "moderate": {"model": "nvidia/nemotron-3-ultra-550b-a55b:free", "cost_input": 0.15, "cost_output": 0.60},
+    "hard": {"model": "anthropic/claude-3.7-sonnet", "cost_input": 3.00, "cost_output": 15.00}
+}
+
+def load_tier_table() -> Dict[str, Any]:
+    """Return the tier table: config/models.json, else the in-code DEFAULT_TIERS."""
+    try:
+        with open(MODELS_PATH, encoding="utf-8") as f:
+            tiers = json.load(f).get("tiers")
+        if isinstance(tiers, dict) and tiers:
+            return tiers
+    except Exception:
+        pass
+    return {name: dict(info) for name, info in DEFAULT_TIERS.items()}
+
 def load_config() -> Dict[str, Any]:
+    cfg: Dict[str, Any] = {}
     if CONFIG_PATH.is_file():
         try:
             with open(CONFIG_PATH) as f:
-                return json.load(f)
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                cfg = loaded
         except Exception:
             pass
-    return {
-        "tiers": {
-            "easy": {"model": "nvidia/nemotron-3.5-lightning:free", "cost_input": 0.0, "cost_output": 0.0},
-            "moderate": {"model": "nvidia/nemotron-3-ultra-550b-a55b:free", "cost_input": 0.15, "cost_output": 0.60},
-            "hard": {"model": "anthropic/claude-3.7-sonnet", "cost_input": 3.00, "cost_output": 15.00}
-        },
-        "speculative_eval": {"enabled": True, "mode": "blocking"}
-    }
+    # Tier table lives in the dated config/models.json (as_of marks how fresh the
+    # model ids and USD-per-1M costs are); the in-code dict above is the fallback
+    # when that file is missing or unparsable.
+    cfg["tiers"] = load_tier_table()
+    if "speculative_eval" not in cfg:
+        cfg["speculative_eval"] = {"enabled": True, "mode": "blocking"}
+    return cfg
 
 def init_db():
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)

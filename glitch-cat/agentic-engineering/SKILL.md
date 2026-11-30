@@ -17,6 +17,8 @@ allowed-tools: "Bash(python3:*) Bash(git:*) Read Write"
 
 # `agentic-engineering` (`agentic`)
 
+Currency: model and price references as of 2026-11.
+
 A production engineering pipeline implementing **Kem's (Glitch Cat Club) 7-Step Architecture**: moving from conversational chatting to an autonomous, multi-model execution factory.
 
 ---

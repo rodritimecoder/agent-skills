@@ -24,6 +24,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
+# cdp_lite lives in modules/ (verify.py adds it the same way); the test only
+# added scripts/, so it could not import its own subject.
+sys.path.insert(0, str(HERE.parent / "modules"))
 
 import cdp_lite  # noqa: E402
 import verify  # noqa: E402

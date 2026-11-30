@@ -3,15 +3,15 @@ name: eval-router
 
 description: >
   Self-calibrating request router with speculative shadow evaluation and failure harvesting.
-  Classifies prompt complexity (Easy/Moderate/Hard) using local h2o-lightning-4b and
-  pure-Python learned weights, dispatches to local zero-cost models or free tiers, verifies output
+  Classifies prompt complexity (Easy/Moderate/Hard) using the local `decision` slot judge
+  and pure-Python learned weights, dispatches to local zero-cost models or free tiers, verifies output
   quality asynchronously or blocking with automated frontier fallback, and harvests failures
   into training evaluations for 30-40% token cost reduction. Use this skill when you need to
   pick the cheap model unless the question is hard, to route a prompt to the right model by
   difficulty, or to cut token spend without losing quality. Routes one request; to ask several models the same
   question at once, use free-swarm.
 
-compatibility: "Requires the local h2o-lightning-4b endpoint on :8083 for model-backed classification and judging. The optional hosted tiers need OPENROUTER_API_KEY and GEMINI_API_KEY."
+compatibility: "Requires the `decision` slot from ports.json (:8083, `jev-decision`) for model-backed classification and judging. The optional hosted tiers need OPENROUTER_API_KEY and GEMINI_API_KEY. Tier model ids and prices come from config/models.json, as of 2026-11."
 allowed-tools: "Bash(eval-router:*) Bash(python3:*) Read Write"
 ---
 
@@ -24,7 +24,7 @@ allowed-tools: "Bash(eval-router:*) Bash(python3:*) Read Write"
                                │
                                ▼
         ┌──────────────────────────────────────────────┐
-         │   Hybrid Classifier (h2o-lightning-4b :8083 / ML)   │
+         │   Hybrid Classifier (decision slot :8083 / ML)      │
         │   p(easy), p(moderate), p(hard) + Confidence │
         └──────┬──────────────────────┬──────────────┬─┘
                │                      │              │
@@ -48,6 +48,7 @@ allowed-tools: "Bash(eval-router:*) Bash(python3:*) Read Write"
         Deliver Output                       Log to harvest.jsonl
         Log SQLite Savings                   Update Training Dataset
 ```
+Tier model names in the diagram are pinned in `config/models.json` (as of 2026-11).
 
 ---
 
@@ -61,7 +62,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 - `scripts/server.py` — Serve the eval-router HTTP endpoint for harvest/calibration traffic.
 
 ## ⚡ What It Solves (The Kem Glitch Architecture)
-1. **The Cost Dilemma**: Sending simple formatting, typos, and straightforward scripts to expensive frontier models ($3–$15/M tokens) wastes 30–40% of API budgets.
+1. **The Cost Dilemma**: Sending simple formatting, typos, and straightforward scripts to expensive frontier models ($3–$15/M tokens as of 2026-11) wastes 30–40% of API budgets.
 2. **The Cheap Model Fear**: Developers avoid cheap or local models because they fear silent errors, truncation, or hallucinations.
 3. **Speculative Shadow Verification**: Cheap models are used aggressively. In the background (or blocking), a lightweight judge evaluates response quality. If the cheap response fails, the frontier response replaces it *before anyone notices*, and the failure is harvested into a training dataset.
 4. **Self-Improving Loop**: Every request becomes an evaluation. The system tracks real-world failure patterns and continuously refines its routing boundaries.
@@ -112,11 +113,13 @@ Every request received through `/v1/chat/completions` is automatically classifie
 
 ---
 
-## 🏛️ Local Endpoints & Hardware Map
+## 🏛️ Local Endpoints & Hardware Map (model pins as of 2026-11)
+
+Model names in this table are pinned in `config/models.json` (as of 2026-11); that file is the source of truth, and the router falls back to its in-code table if the file is missing.
 
 | Component | Target Port | Model / Engine | Role |
 | :--- | :--- | :--- | :--- |
-| **Classifier & Judge** | `:8083` | `h2o-lightning-4b` via `jev-decision` | Calibrated P(true) quality judgement & 3-way triage |
+| **Classifier & Judge** | `:8083` | `decision` slot in `ports.json` (`jev-decision`) | Calibrated P(true) quality judgement & 3-way triage |
 | **Local Zero-Cost Tier** | `:8080` | Inkling-2-Mini-Unbound-v2 (maya-ik2) | Free local execution for Easy tier |
 | **Cloud Free Tier** | OpenRouter Free | Nemotron 3.5 Lightning / Nemotron Ultra | Zero-quota offload |
 | **Frontier Tier** | OpenRouter / Gemini | Claude 3.7 Sonnet / Gemini 2.5 Pro | High-complexity tasks and fallback swaps |

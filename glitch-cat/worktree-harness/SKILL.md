@@ -13,6 +13,8 @@ allowed-tools: "Bash(worktree-harness:*) Bash(git:*) Bash(python3:*) Read Write"
 
 # Worktree Harness (`worktree-harness`)
 
+Currency: model and price references as of 2026-11.
+
 An autonomous multi-agent orchestration harness for high-concurrency coding
 tasks, without file-clobbering. It implements the architecture detailed by
 Kem (Glitch Cat Club) and Anthropic's parallel subagent compiler workflows.
