@@ -9,7 +9,7 @@ description: >
   batching, text embeddings and TTS to verified free OpenRouter endpoints (NVIDIA
   Nemotron Ultra/Lightning, Inception Mercury Decide, Fish Audio, LFM Embed) with
   Homelab priority and Gemini failover. Typed yes/no/score decisions only — NOT
-  request routing or model selection (use eval-router for that). Needs
+  request routing or model selection (model choice is set per session by the harness). Needs
   OPENROUTER_API_KEY; not a paid-quota substitute.
 
 compatibility: "Requires network access to openrouter.ai and an API key (OPENROUTER_API_KEY). The optional Gemini tier needs GEMINI_API_KEY."

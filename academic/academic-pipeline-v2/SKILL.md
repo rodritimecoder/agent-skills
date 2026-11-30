@@ -5,13 +5,13 @@ version: 0.1-draft
 description: >
   Use when building or debugging the text-first university notes pipeline end to end: ingest
   Canvas + Zoom (canvas-cli, zoom-recorder, markitdown-cli), sift with parallel classifiers
-  (jev-decision, eval-router, free-swarm), structure into OKF v0.2 / ICM folders, then render three
+  (jev-decision, free-swarm), structure into OKF v0.2 / ICM folders, then render three
   HTML targets — graph.html constellation, anki.html review hub, cornell.html print-ready sheet —
   with a micro-gate and a step_NN.json ledger at each of the 5 stages. Runner
   `python3 scripts/run_pipeline.py`; gates in scripts/gates.py. Draft status: v1 academic-icm stays
   live until one real course clears all five gates. Not for a single-note fix.
 compatibility: "Requires canvas-cli, zoom-recorder, markitdown-cli, local inference (:8080, :8083) and embeddings (:8084) for the semantic cache."
-allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) Bash(jev:*) Bash(okf:*) Bash(state-compactor:*) Bash(cgate:*) Bash(openrouter-free:*) Bash(eval-router:*) Bash(python3:*) Bash(opencode:*) Read Write"
+allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) Bash(jev:*) Bash(okf:*) Bash(state-compactor:*) Bash(cgate:*) Bash(openrouter-free:*) Bash(python3:*) Bash(opencode:*) Read Write"
 ---
 
 # Academic Notes Pipeline v2 (`academic-pipeline-v2`)

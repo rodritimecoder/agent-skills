@@ -120,7 +120,9 @@ Within the workspace, Stage 3 writes this scaffold under `03_structure/<course>/
 
 Three Kem/Glitch Cat skills anchor the pipeline. Each maps to a distinct concern so they don't overlap. (Note: `jev-decision` is folded in as the typed-decision primitive underneath `eval-router`, not a headline dependency.)
 
-### 7.1 `eval-router` — digestion workhorse (sifting stage)
+### 7.1 `eval-router` — digestion workhorse (sifting stage) — RETIRED 2026-11-30
+
+> Retired: the router had run three evaluations ever (all 2026-10-15), needed an `OPENROUTER_API_KEY` that was never configured, and no longer resolves from the catalog. Moved to `archived/eval-router/`. Stage 2 below describes the plan as written, not a live dependency.
 - **What:** self-calibrating request router. Classifies prompt complexity (Easy/Moderate/Hard) via a local model, dispatches to local zero-cost models or free tiers (OpenRouter), verifies output quality (speculative shadow eval), and harvests failures into training evals. Claimed 30-40% token cost reduction.
 - **Real CLI (verified in `DE-RISK.md`):** `python3 glitch-cat/eval-router/eval_router.py {route,exec,stats,harvest}`. Stage 2 will call `eval_router.py route` for tier classification and `eval_router.py exec` for routed execution with fallback.
 - **How implemented (planned):** digestion prompts (is_admin_fluff, is_duplicate, topic_tag, quality_score, cue_candidate, node_type) get routed — easy ones to the cheapest free 9B, harder ones to the local 26B (Inkling-2-Mini-Unbound-v2, :8080). Shadow verification catches bad classifier outputs; harvested failures feed back into better prompts. Replaces ad-hoc fan-out with measured routing + verification + learning.

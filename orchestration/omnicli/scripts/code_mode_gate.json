@@ -25,7 +25,6 @@
     "b2a": [
       "companion",
       "deck",
-      "eval-router",
       "guard-hooks",
       "kem-dev-loop",
       "state-compactor",

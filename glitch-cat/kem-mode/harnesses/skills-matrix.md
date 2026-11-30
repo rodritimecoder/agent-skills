@@ -59,14 +59,6 @@ This matrix details how every skill in the **Glitch Cat Suite** hooks into each 
 - **Claude Code:** Used in bash tool calls to make non-generative binary and classification decisions.
 - **Pi / Boxxy:** Direct shell evaluation.
 
-### `eval-router`
-*Speculative shadow evaluation, h2o-lightning-4b complexity classification, failure harvesting.*
-- **T3 Code:** Routes simple tasks to fast local models (`local-llm` on `:8080`) vs frontier models via `delegate_task`.
-- **Gemini / Antigravity:** Routes `agent(model="flash")` for easy tasks vs `agent(model="pro")` for hard tasks.
-- **OpenCode:** Routes prompts between local Qwen 35B (`:8080`) and OpenRouter free tiers based on calibrated complexity.
-- **Claude Code:** Classifies whether a task needs Haiku vs Sonnet vs Opus.
-- **Pi / Boxxy:** Local decision before dispatching terminal jobs.
-
 ### `eval-pipeline`
 *Step-level propagation risk mitigation with `[D]`/`[P]`/`[H]` tagging and intermediate disk ledgers (`step_NN.json`).*
 - **T3 Code:** Intermediate ledgers written to `<appDataDir>/brain/<id>/scratch/` and linked with absolute paths.
