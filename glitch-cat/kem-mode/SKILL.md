@@ -1,7 +1,7 @@
 ---
 name: kem-mode
 description: >
-  Kem's operating front door, 33 steering principles, Kem-skill trigger table, hooks, and /kem-mode
+  Kem's operating front door, 38 steering principles, Kem-skill trigger table, hooks, and /kem-mode
   contract. Use this skill when the operator invokes /kem-mode, says "use kem mode", "what would
   kem do", or names a principle; or when a task needs deterministic step ownership, citation and
   usage gates, hook dispatch, or a negative control before claiming done.
@@ -12,7 +12,7 @@ description: >
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 33 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 38 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style). Same shape as `pstack`, different spine:
@@ -54,13 +54,6 @@ The operator can steer by principle name mid-session. Load that file and obey it
 
 Names are the slugs in `principles/`. Load by slug, e.g. `principles/the-poison-sits-upstream.md`.
 
-### Catalogue
-
-`principles/INDEX.md` is the generated catalogue: one row per principle, the line that says when
-it applies, and the reel it came from. Read the index instead of loading every principle. Do not
-edit it by hand — regenerate and verify it with `python3 scripts/build_index.py --check`, which fails when the index drifts from `principles/`
-or from `SOURCES.md`.
-
 ### Kem skills — trigger table
 
 Load only the matching operational skill on demand when a trigger fires — pull it once via
@@ -83,50 +76,24 @@ Load only the matching operational skill on demand when a trigger fires — pull
 | Checking a finished reply for filler patterns / advisory output quality | `output-meter` | Advisory, never-blocking filler-invariant score fed forward; opt-in marker, default off |
 | A repeated or near-identical query hitting the same RAG path | `semantic-cache` | Sub-10ms cosine-similarity cache bypass with a small-model judge gating every hit |
 
-### The 33 principles
+### Principle routing & catalogue
 
-**The law** — `code-decides` · `move-jobs-to-code` · `these-are-just-software`
+If the task touches any bucket below (beyond the seven spine principles named in Moves 1–6),
+**run this first — never guess a slug and never skip the load:**
 
-**Harness & gates** — `fix-the-harness-first` · `tag-every-step` ·
-`a-gate-is-code-that-can-fail` · `never-let-a-model-overrule-code` ·
-`rules-in-code-not-context` · `write-the-route-in-code` · `start-low-step-up` ·
-`fail-back-to-align`
+```
+omnicli exec -c 'console.log(readResource("kem-mode", "references/routing.md"))'
+```
 
-**Parallelism & state** — `isolate-before-you-parallelise` · `fresh-context-judges` ·
-`check-the-judge-too` · `narrow-lens-owned-files` ·
-`dont-spawn-an-agent-for-a-tiny-job` · `contain-the-swarm` · `start-with-a-workflow`
+(OpenCode: `tools.omnicli.exec`.) Slug index, if you need one directly:
+`readResource("kem-mode", "principles/INDEX.md")`.
 
-**Context & memory** — `context-is-a-budget` · `never-let-a-summary-be-the-handoff` ·
-`context-poisoning` · `the-poison-sits-upstream` · `model-the-domain`
-
-**Evidence** — `decide-what-good-looks-like-first` · `give-it-hands-and-eyes` ·
-`always-run-the-control` · `hold-out-the-tests` · `mutate-the-test` · `measure-then-claim` · `cite-what-you-claim` ·
-`fix-the-measuring-not-the-results`
-
-**Craft & coordination** — `label-provenance` · `foundations-over-shiny-objects`
-
-### Routing by task shape
-
-| Task shape | Load first | Then |
-| :--- | :--- | :--- |
-| New agent feature / skill | `fix-the-harness-first`, `tag-every-step` | `a-gate-is-code-that-can-fail`, `decide-what-good-looks-like-first` |
-| Routing, dispatch, or skill selection | `write-the-route-in-code`, `rules-in-code-not-context` | `a-gate-is-code-that-can-fail`, `these-are-just-software` |
-| Agent framework or model API treated as special | `these-are-just-software`, `code-decides` | `move-jobs-to-code`, `fix-the-harness-first` |
-| Choosing tools, models, libraries, or dependencies | `foundations-over-shiny-objects` | `model-the-domain`, `start-low-step-up` |
-| Bug that keeps coming back | `the-poison-sits-upstream`, `never-let-a-model-overrule-code` | `measure-then-claim` |
-| Multi-phase build / APIV methodology | `fail-back-to-align`, `decide-what-good-looks-like-first` | `apiv-loop`, `hold-out-the-tests`; on failure re-align, never patch |
-| Parallel / multi-agent work | `isolate-before-you-parallelise`, `start-with-a-workflow` | `narrow-lens-owned-files`, `contain-the-swarm` |
-| Review or judge of someone else's work | `fresh-context-judges`, `check-the-judge-too` | `hold-out-the-tests` |
-| A test or gate that has never failed | `mutate-the-test`, `a-gate-is-code-that-can-fail` | `always-run-the-control`, `hold-out-the-tests` |
-| Memory / retrieval / RAG | `model-the-domain`, `context-poisoning` | `context-is-a-budget`, `never-let-a-summary-be-the-handoff` |
-| Answering from notes or documents | `cite-what-you-claim` | `hold-out-the-tests`, `fresh-context-judges` |
-| Performance or cost | `move-jobs-to-code`, `always-run-the-control` | `measure-then-claim`, `dont-spawn-an-agent-for-a-tiny-job`, `start-low-step-up` |
-| Iterative optimization / hill-climbing | `fix-the-measuring-not-the-results`, `decide-what-good-looks-like-first` | `give-it-hands-and-eyes`, `check-the-judge-too`; drive the loop with `apiv-loop`, score before you iterate |
-| Long-running session losing state | `never-let-a-summary-be-the-handoff`, `rules-in-code-not-context` | `label-provenance` |
-| "It's done" with no evidence | `give-it-hands-and-eyes`, `measure-then-claim` | `always-run-the-control`, `decide-what-good-looks-like-first` |
-
-Every principle above has at least one row. When no row fits, name the principle directly: the
-table is the default route, not a whitelist.
+- **The law:** code vs model ownership, scripts over agents, framework mystique
+- **Harness & gates:** new skills, routes, hooks, step-up, re-align, incident rules
+- **Parallelism & state:** worktrees, fresh judges, file ownership, tiny jobs, swarms, workflows
+- **Context & memory:** budgets, RAG/schemas, poisoning, upstream bugs, file handoffs
+- **Evidence:** test-first, prototyping, hands-and-eyes, controls, holdouts, mutations, evals, citations, invariants, oracles, verified commits
+- **Craft & coordination:** provenance labels, foundations over hype
 
 ### Non-negotiables
 

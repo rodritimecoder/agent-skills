@@ -117,11 +117,36 @@ so switching chats cannot interleave facts. State lives at
   (handover), `state_handoff` (spawn a fresh T3 thread seeded with the handover).
 - `state_handoff --dryRun` prints the exact `t3 thread start` command without running it.
 - Kill switch: `STATE_COMPACTOR_BRIDGE=0`.
+- **Prompt budget:** the handover is capped at 8,000 chars. Over that it ends with
+  `[handover truncated: showing 8000 of N chars — full state at <ledger>]`, so a fact that
+  fell off the end is never mistaken for a fact that was never recorded.
 
 The handover mirrors OpenCode's own summary shape (Objective, facts, decisions,
 negative constraints, completed work, open tasks, Next Move), but is rendered only
 from verified ledger fields — never raw transcript — so an error cannot be
 summarised into a fact.
+
+---
+
+### 4. Antigravity hook — per-chat without the plugin
+
+`hooks/agy_state_compactor_hook.py` is wired into `~/.gemini/config/hooks.json` under
+`"state-compactor"` (`PreInvocation`). On the first invocation of a chat — and every 25 after it,
+to survive a compaction the harness does not announce — it:
+
+- scopes the ledger to `conversationId`, sanitised to `[A-Za-z0-9_.-]`. Harness ids carry colons
+  and percent signs (`thread:…`), and the ledger path rejects those, so a raw id would raise and
+  fall back to a **workspace** ledger that another chat is also writing;
+- initialises the ledger if the chat has none;
+- injects the handover as a `[state compactor]` system message.
+
+Fail-open: no python, no ledger, no summary → the turn runs normally. `STATE_COMPACTOR_HOOK=0`
+disables it; receipts go to `~/.local/share/state-compactor/injections.jsonl`.
+
+**T3 Code** needs no adapter: the harness exports `OPENCODE_SESSION_ID`, so `state-compactor`
+commands in a session already land in that thread's directory (verified: a T3 session sees
+`ses_…`). What is missing there is automation, not scope — run `init` once per thread and inject
+`bridge-summary` at the handoff point, which `apiv-loop`'s half-context handoff already marks.
 
 ---
 

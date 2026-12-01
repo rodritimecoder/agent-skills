@@ -26,8 +26,11 @@ import { fileURLToPath } from "node:url";
 const ID = "kem-mode";
 const MARKER = "[kem mode]";
 const MAX_JIT_ITEMS = 3;
+// Budget, not a slice: the plugin injects the body as authored (the Agent Skills
+// spec loads the whole SKILL.md on activation). These ceilings exist so growth is a
+// deliberate act — tests/test_loader_budget.py fails when the corpus outgrows them.
 const MAX_PRINCIPLE_CHARS = 4000;
-const MAX_SKILL_CHARS = 6000;
+const MAX_SKILL_CHARS = 20000;
 const DEFAULT_EXCLUDED_SKILLS = new Set([
   "kem-mode",
   "design-tokens",
@@ -100,7 +103,7 @@ async function resolveJitTargets(userText) {
       if (pos === null) continue;
       try {
         const raw = (await readFile(join(principlesDir, filename), "utf8")).trim();
-        const body = raw.slice(0, MAX_PRINCIPLE_CHARS);
+        const body = raw;
         const text = `${MARKER.slice(0, -1)}:principle:${slug}]\n${body}`;
         hits.push({ pos, kind: `principle:${slug}`, name: slug, text });
       } catch {
@@ -129,10 +132,7 @@ async function resolveJitTargets(userText) {
       const skillPath = join(skillDir, "SKILL.md");
       try {
         const raw = (await readFile(skillPath, "utf8")).trim();
-        const body =
-          raw.length > MAX_SKILL_CHARS
-            ? `${raw.slice(0, MAX_SKILL_CHARS)}\n… [truncated; full body via readSkill("${name}")]`
-            : raw;
+        const body = raw;
         const text = `${MARKER.slice(0, -1)}:skill:${name}]\n${body}`;
         hits.push({ pos, kind: `skill:${name}`, name, text });
       } catch {

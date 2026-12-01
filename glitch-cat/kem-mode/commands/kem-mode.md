@@ -13,7 +13,7 @@ Run exactly one plan:
 
 ```js
 const body = readSkill("kem-mode");
-console.log(body.slice(0, 7000));
+console.log(body);
 ```
 
 Print it with `console.log`: the plan runner wraps `result({...})` and does not carry your
@@ -39,19 +39,22 @@ Apply the contract from the loaded body, in order:
 
 ## 3. Load skills & principles by slug
 
-The loaded body carries both the **Kem skills — trigger table** and the 33-principle catalogue.
+The loaded body carries the **Kem skills — trigger table** and the six-bucket router pointing
+to `references/routing.md` and `principles/INDEX.md`.
 When a task matches a trigger in the table, or a move/operator names a principle, load only
 that target file on demand:
 
 ```js
-console.log(readSkill("<name>").slice(0, 6000));
+console.log(readSkill("<name>"));
 // or for a principle:
-console.log(readResource("kem-mode", "principles/<slug>.md").slice(0, 4000));
+console.log(readResource("kem-mode", "principles/<slug>.md"));
+// or the full task-shape routing matrix:
+console.log(readResource("kem-mode", "references/routing.md"));
 ```
 
 Use the exact skill name from the trigger table or the slug as it appears in
 `principles/INDEX.md` — for example `code-decides` or `the-poison-sits-upstream`.
-Load on demand; never load all 33.
+Load on demand; never load all 38.
 
 ## 4. Cite what you claim
 

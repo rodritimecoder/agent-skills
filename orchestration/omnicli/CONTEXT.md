@@ -13,7 +13,7 @@ orchestration/omnicli/  canonical
 |   skill-stack-architecture, agent-skills-checklist
 |- examples/  [shelf]
 |- harnesses/  [adapters]
-|- tests/  [gates] skillcheck.py
+|- tests/  [gates] skillcheck.py, bench/ (token bench)
 \- scripts/  [tools]
 ~/.local/share/omnicli/  [state] catalog.db, bindings/, sessions/, trace.jsonl
 

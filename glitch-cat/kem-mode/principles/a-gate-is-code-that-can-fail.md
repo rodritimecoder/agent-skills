@@ -11,5 +11,6 @@
 - A gate that always passes is decoration — cut it or make it real.
 - A gate that cannot decide fails closed: ambiguity routes to the human, never past the gate.
 - Sequence the gates by cost: design review first, then code, then security — so a one-line fix does not send the security review round again.
+- A new gate ships in observe first: it records what it would have blocked without blocking, until its false-positive set is read and the promotion criterion is written down. Observe is a calibration window with an end date, never a permanent log-only mode, and it never changes how ambiguity routes. During that window the gate still fails closed on ambiguity, routing undecidable cases to the human and deferring only finding decisions while calibrating so the gate does not become permanent decoration.
 
 **Kem:** *"That's what we call a quality gate, meaning that there's code that can fail the work and when it fails that piece goes back around."* — 5 Agents Writing the Same File [01:18]

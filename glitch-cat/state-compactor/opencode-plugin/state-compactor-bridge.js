@@ -56,10 +56,25 @@ function runCompactor(args, sessionID) {
   return res.stdout;
 }
 
+// A handover cut without a word is the exact failure this skill exists to
+// prevent: the next window cannot tell a short ledger from a truncated one, so
+// it treats a missing fact as a fact that never existed. Keep the prompt budget,
+// but say what was cut and where the rest lives.
+export function capHandover(text, sessionID) {
+  if (!text) return text;
+  if (text.length <= MAX_HANDOVER_CHARS) return text;
+  const ledger = join(sessionDir(sessionID || "unknown"), ".agent_state.json");
+  const note =
+    `\n\n[handover truncated: showing ${MAX_HANDOVER_CHARS} of ${text.length} chars` +
+    ` — full state at ${ledger}]`;
+  const room = Math.max(0, MAX_HANDOVER_CHARS - note.length);
+  return text.slice(0, room) + note;
+}
+
 function getSummary(sessionID) {
   if (!sessionID) return null;
   const out = runCompactor(["bridge-summary"], sessionID);
-  return out ? out.slice(0, MAX_HANDOVER_CHARS) : null;
+  return out ? capHandover(out, sessionID) : null;
 }
 
 function ensureLedger(sessionID, ctx) {

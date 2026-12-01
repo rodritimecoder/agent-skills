@@ -6,7 +6,9 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 
 | slug | applies when | source reel |
 | :--- | :--- | :--- |
+| `a-commit-must-say-how-it-was-verified` | Landing a commit or checkpoint — stamp the commit message with the command or skill that verified it. | `DgXrTEBAGWv` |
 | `a-gate-is-code-that-can-fail` | Building a gate, check, or review step — make it code with a pass condition and a loop-back edge, not a rubric. | `DeZUVT1t5vQ` |
+| `a-miss-becomes-a-candidate-rule` | Adding or retiring a reviewer or lint rule after a miss — require a repeated diff-identifiable failure, three adversarial checks, human approval, and routine pruning. | `DgXrTEBAGWv` |
 | `always-run-the-control` | Claiming your agent system beats a simple baseline — run one model call on the same jobs first. | `DerYoQDt8nI` |
 | `check-the-judge-too` | Trusting a model's verdict as the final word — verify the judge with code or an independent second check. | `DerYoQDt8nI` |
 | `cite-what-you-claim` | Making a claim or quoting a source — name the file and quote it verbatim before you answer. | `DfFSZDvN6oV` |
@@ -32,10 +34,13 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `narrow-lens-owned-files` | Standing up more than one agent — give each a narrow lens and its own files. | `DctOcUANi1k` |
 | `never-let-a-model-overrule-code` | A check came back red — hold red as red; no model may relabel it old or not-mine. | `DeuDOdTNhuu` |
 | `never-let-a-summary-be-the-handoff` | Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary. | `DdyqnietB8C` |
+| `prototype-the-decision` | Unsure which way to go on reversible work — build a throwaway spike to prove the choice instead of asking. | `DgXrTEBAGWv` |
 | `rules-in-code-not-context` | A rule must always happen — implement it as a hook, not a prompt the model may forget. | `DclKZARteCP` |
 | `start-low-step-up` | Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails. | `De4PXaltWfP` |
 | `start-with-a-workflow` | Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks. | `DerYoQDt8nI` |
+| `state-the-invariant-first` | Writing tests for a business rule — state the invariant as one falsifiable sentence before picking examples, then let a property generator attack it. | `DgXrTEBAGWv` |
 | `tag-every-step` | Mapping work before you build — tag every step deterministic, probabilistic, or human-in-the-loop. | `DeHK65INHqh` |
+| `the-old-system-is-the-oracle` | Rewriting or migrating a system that must keep existing behaviour — run old and new side by side on identical inputs and treat any unexplained difference as a bug. | `DgXrTEBAGWv` |
 | `the-poison-sits-upstream` | Output is wrong — find the earliest step that was already wrong instead of debugging the output. | `DeHK65INHqh` |
 | `these-are-just-software` | Explaining an agent system — name the mechanism and drop the framework mystique. | `DerYoQDt8nI` |
 | `write-the-route-in-code` | Sequencing steps — write the route as a program, not prose the model re-derives every pass. | `DeuDOdTNhuu` |
