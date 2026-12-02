@@ -1,7 +1,7 @@
 ---
 name: kem-mode
 description: >
-  Kem's operating front door, 38 steering principles, Kem-skill trigger table, hooks, and /kem-mode
+  Kem's operating front door, 29 steering principles, Kem-skill trigger table, hooks, and /kem-mode
   contract. Use this skill when the operator invokes /kem-mode, says "use kem mode", "what would
   kem do", or names a principle; or when a task needs deterministic step ownership, citation and
   usage gates, hook dispatch, or a negative control before claiming done.
@@ -12,7 +12,7 @@ description: >
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 38 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 29 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style). Same shape as `pstack`, different spine:
@@ -33,11 +33,11 @@ Run these six moves before touching anything:
 3. **Decide what good looks like.** Write the test jobs before the build, awkward ones
    included. `principles/decide-what-good-looks-like-first.md`
 4. **Fix the harness first.** Routes, roots, gates and the stop condition are code, written
-   before the first agent runs. `principles/fix-the-harness-first.md`. Check `harnesses/`
+   before the first agent runs. `principles/start-with-a-workflow.md`. Check `harnesses/`
    (`t3-code.md`, `gemini-antigravity.md`, `opencode.md`, `claude-code.md`, `pi-boxxy.md`)
    to hook into your host runtime without friction.
 5. **State the done-check.** What proves this works, what artifact proves it, and what the
-   control is. `principles/always-run-the-control.md`, `principles/measure-then-claim.md`
+   control is. `principles/measure-then-claim.md`
 6. **Cite the principle.** Every plan and every final report that leaned on a principle carries
    the citation `principle: <slug> — changed: <decision>`, written where the choice was made
    and repeated in the report. `principles/cite-what-you-claim.md`. Check it before hand-over:
@@ -50,7 +50,7 @@ The operator can steer by principle name mid-session. Load that file and obey it
 
 > "use code decides wherever it can"
 > "the poison sits upstream — find the first broken step"
-> "always run the control"
+> "measure, then claim — run the control first"
 
 Names are the slugs in `principles/`. Load by slug, e.g. `principles/the-poison-sits-upstream.md`.
 

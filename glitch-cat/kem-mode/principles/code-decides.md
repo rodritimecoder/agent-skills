@@ -10,5 +10,6 @@
 - Ask "could a script answer this?" before you ask a model.
 - Where code truly cannot check something, bring in a judge — a second agent in a fresh context.
 - Mark the residue explicitly so it does not creep back into the spine.
+- Where the work lives — hook, file, skill, script, instruction — is a placement question, not an authority one: see `rules-in-code-not-context.md`.
 
-**Kem:** *"Your goal in designing this is always that code decides wherever it can. A model should only judge when it's absolutely necessary."* — 5 Agents Writing the Same File [01:30]
+**Kem:** *"Your goal in designing this is always that code decides wherever it can. A model strongly judge when it's absolutely necessary."* — 5 Agents Writing the Same File [01:30]–[01:35] *(ASR: `strongly judge` = should only judge)*

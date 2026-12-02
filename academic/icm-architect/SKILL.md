@@ -15,7 +15,11 @@ Method: Interpretable Context Methodology (Van Clief & McDermott, arXiv:2603.160
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
-- `scripts/icm_architect.py` — Workspace Graph Memory & Hybrid RAG Engine.
+- `scripts/icm_architect.py` — Workspace Graph Memory & Hybrid RAG Engine. `validate --grammar`
+  reads each stage contract as a program: Inputs must bind a path or declare an external input,
+  Process must be numbered, Outputs must name a file, Check must name a command, a tool or a person
+  (a `## Human check` heading counts as naming one). Prose contracts that pass the structural check
+  fail this one.
 - `scripts/index.py` — Write _index.md in each folder named: one line per note, built from the note itself.
 - `scripts/links.py` — List every relative link and input path that does not resolve. Exit 1 if there are any.
 - `scripts/quotes.py` — Verify quoted lines appear word-for-word in their raw sources.
@@ -114,6 +118,7 @@ Walk it cold, as an agent with no memory:
 - Is any routing file carrying content? Move it to a shelf; leave a pointer.
 - Is any fact stored in two places? Pick one home; link from the other.
 - Does `python -I _tools/links.py` pass (or, with no Python, does every link you follow resolve)? After a restructure, it shows every link and contract input inside the tree still resolves; consumers outside it are the owner's list from step 4.
+- Does `icm-architect validate --grammar` pass? A contract that satisfies every heading but binds no path, numbers no step, names no output file, or checks with a feeling is prose wearing a contract's clothes; the flag is the difference.
 - Does one contract plus its inputs stay under about 8,000 tokens?
 - Is every broken invariant explained where it breaks?
 

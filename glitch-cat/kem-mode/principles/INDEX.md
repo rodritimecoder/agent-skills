@@ -7,40 +7,31 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | slug | applies when | source reel |
 | :--- | :--- | :--- |
 | `a-commit-must-say-how-it-was-verified` | Landing a commit or checkpoint — stamp the commit message with the command or skill that verified it. | `DgXrTEBAGWv` |
-| `a-gate-is-code-that-can-fail` | Building a gate, check, or review step — make it code with a pass condition and a loop-back edge, not a rubric. | `DeZUVT1t5vQ` |
+| `a-gate-is-code-that-can-fail` | Building a gate, check, or review step — make it code with a pass condition and a loop-back edge, not a rubric — or watching a check come back red, where you hold red as red and no model may relabel it old or not-mine. | `DeZUVT1t5vQ` |
 | `a-miss-becomes-a-candidate-rule` | Adding or retiring a reviewer or lint rule after a miss — require a repeated diff-identifiable failure, three adversarial checks, human approval, and routine pruning. | `DgXrTEBAGWv` |
-| `always-run-the-control` | Claiming your agent system beats a simple baseline — run one model call on the same jobs first. | `DerYoQDt8nI` |
-| `check-the-judge-too` | Trusting a model's verdict as the final word — verify the judge with code or an independent second check. | `DerYoQDt8nI` |
 | `cite-what-you-claim` | Making a claim or quoting a source — name the file and quote it verbatim before you answer. | `DfFSZDvN6oV` |
 | `code-decides` | Assigning a decision to an actor — ask whether a script can answer it before you ask a model. | `DeZUVT1t5vQ` |
 | `contain-the-swarm` | Running agents unsupervised — define done, a way out, a sandbox, a hard budget, and monitoring first. | `DdEIFNNt07f` |
 | `context-is-a-budget` | Loading context into the window — spend tokens deliberately, put critical instructions at the sinks, and clear stale ones. | `DdME5hsNRju` |
 | `context-poisoning` | Pulling superseded facts into context — treat retrieved context as untrusted and kill the stale version at the source. | `DdME5hsNRju` |
-| `decide-what-good-looks-like-first` | Starting a build — write the test jobs and acceptance criteria, awkward ones included, before any code. | `DerYoQDt8nI` |
-| `dont-spawn-an-agent-for-a-tiny-job` | Reaching for a subagent — use a script or local model when the job is small and deterministic. | `DejvUBotWJD` |
+| `decide-what-good-looks-like-first` | Starting a build — write the test jobs and acceptance criteria, awkward ones included, before any code — or writing tests for a business rule, where the invariant is stated as one falsifiable sentence before picking examples, and a property generator is then let loose to attack it. | `DerYoQDt8nI` |
 | `fail-back-to-align` | Verification finds something off — reopen the intent and align again; never patch the output in place. | `Dfhog8VtWDx` |
-| `fix-the-harness-first` | Starting a multi-agent run — write the graph, roots, gates, and stop condition in code before the first agent starts. | `DeZUVT1t5vQ` |
 | `fix-the-measuring-not-the-results` | Your eye catches a flaw the automated score missed — fix the measuring harness, not the single result. | `DfUt_qCNo9c` |
-| `foundations-over-shiny-objects` | Adopting a new tool or framework — reverse-engineer the mechanism beneath it and climb from the cheapest rung that works. | `DcI_-FStEqz` |
-| `fresh-context-judges` | Judging work code cannot check — hand it to a second agent in a fresh context, never the author. | `DehIT3lNgHC` |
+| `foundations-over-shiny-objects` | Adopting a new tool or framework — reverse-engineer the mechanism beneath it and climb from the cheapest rung that works. | `*unidentified*` |
+| `fresh-context-judges` | Judging work code cannot check — hand it to a second agent in a fresh context, never the author — or trusting a model's verdict as the final word, where the judge is verified with code or an independent second check. | `DehIT3lNgHC` |
 | `give-it-hands-and-eyes` | Verifying an artifact — give the agent a way to drive it and observe the run, then freeze the check into a command. | `DfAIPrAtteM` |
 | `hold-out-the-tests` | Dispatching a builder — write and register the acceptance scenarios it will never see, then run them at the end. | `DemLMidtxxj` |
-| `isolate-before-you-parallelise` | Fanning work out to multiple agents — one worktree each, a claim before every write, and an explicit merge. | `DerYoQDt8nI` |
+| `isolate-before-you-parallelise` | Fanning work out to multiple agents — one worktree each, a claim before every write, and an explicit merge — or standing up more than one agent, where each gets a narrow lens and its own files. | `DerYoQDt8nI` |
 | `label-provenance` | Mixing owner instructions with an AI summary — label each envelope, owner verbatim versus AI-written. | `DejvUBotWJD` |
-| `measure-then-claim` | Reporting a speed or quality win — give the baseline, method, metrics, and cost, and say whether it is a benchmark or an eval. | `DdWLJa2tjq6` |
+| `measure-then-claim` | Reporting a speed or quality win — give the baseline, method, metrics, and cost, and say whether it is a benchmark or an eval — or claiming your agent system beats a simple baseline, where one model call runs the same jobs first. | `DdWLJa2tjq6` |
 | `model-the-domain` | Filling a store or graph with data — decide the ontology and schema first and gate entity creation. | `DcTIPKyt7Am` |
-| `move-jobs-to-code` | Handing a job to an agent — push it one rung down the stack, from model to harness to script to code. | `DeuDOdTNhuu` |
 | `mutate-the-test` | Calling code or a test done — break the code on purpose and watch the test go red. | `DfSJyHpNyBe` |
-| `narrow-lens-owned-files` | Standing up more than one agent — give each a narrow lens and its own files. | `DctOcUANi1k` |
-| `never-let-a-model-overrule-code` | A check came back red — hold red as red; no model may relabel it old or not-mine. | `DeuDOdTNhuu` |
 | `never-let-a-summary-be-the-handoff` | Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary. | `DdyqnietB8C` |
 | `prototype-the-decision` | Unsure which way to go on reversible work — build a throwaway spike to prove the choice instead of asking. | `DgXrTEBAGWv` |
-| `rules-in-code-not-context` | A rule must always happen — implement it as a hook, not a prompt the model may forget. | `DclKZARteCP` |
+| `rules-in-code-not-context` | A rule must always happen — implement it as a hook, not a prompt the model may forget — or handing a job to an agent, where you push it one rung down the stack, from model to harness to script to code — or reaching for a subagent, where a script or local model handles the job when it is small and deterministic. | `DclKZARteCP` |
 | `start-low-step-up` | Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails. | `De4PXaltWfP` |
-| `start-with-a-workflow` | Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks. | `DerYoQDt8nI` |
-| `state-the-invariant-first` | Writing tests for a business rule — state the invariant as one falsifiable sentence before picking examples, then let a property generator attack it. | `DgXrTEBAGWv` |
+| `start-with-a-workflow` | Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks — or sequencing steps, where the route is a program, not prose the model re-derives every pass — or starting a multi-agent run, where the graph, roots, gates, and stop condition are written in code before the first agent starts. | `DerYoQDt8nI` |
 | `tag-every-step` | Mapping work before you build — tag every step deterministic, probabilistic, or human-in-the-loop. | `DeHK65INHqh` |
 | `the-old-system-is-the-oracle` | Rewriting or migrating a system that must keep existing behaviour — run old and new side by side on identical inputs and treat any unexplained difference as a bug. | `DgXrTEBAGWv` |
 | `the-poison-sits-upstream` | Output is wrong — find the earliest step that was already wrong instead of debugging the output. | `DeHK65INHqh` |
 | `these-are-just-software` | Explaining an agent system — name the mechanism and drop the framework mystique. | `DerYoQDt8nI` |
-| `write-the-route-in-code` | Sequencing steps — write the route as a program, not prose the model re-derives every pass. | `DeuDOdTNhuu` |

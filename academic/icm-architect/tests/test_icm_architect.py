@@ -196,6 +196,70 @@ class TestICMArchitect(unittest.TestCase):
         self.assertTrue(hard_data["kem_strict"])
         self.assertTrue(any("contract field" in e for e in hard_data["errors"]))
 
+    def test_grammar_passes_on_scaffold(self):
+        ws = self.tmp_dir / "grammar_ok"
+        subprocess.run(
+            ["python3", self.cli, "init", str(ws), "--stages", "ingest,process", "--json"],
+            capture_output=True, text=True, check=True,
+        )
+        res = subprocess.run(
+            ["python3", self.cli, "validate", str(ws), "--grammar", "--json"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertTrue(json.loads(res.stdout)["grammar"])
+
+        # The `## Human check` heading declares the actor by convention: still a program.
+        (ws / "02_process" / "CONTEXT.md").write_text(
+            "# 02_process — Process Stage\n\nOne job: process the material.\n\n"
+            "## Inputs\n- Working: `../01_ingest/output/`\n\n"
+            "## Process\n1. Transform the input.\n\n"
+            "## Outputs\n- `output/result.md`\n\n"
+            "## Human check\nVerify scope before plan decomposition starts.\n",
+            encoding="utf-8",
+        )
+        human = subprocess.run(
+            ["python3", self.cli, "validate", str(ws), "--grammar", "--json"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(human.returncode, 0, human.stdout)
+
+    def test_grammar_fails_on_prose_contract(self):
+        """A contract can satisfy every heading and still be prose. The flag is the delta."""
+        ws = self.tmp_dir / "grammar_prose"
+        subprocess.run(
+            ["python3", self.cli, "init", str(ws), "--stages", "ingest,process", "--json"],
+            capture_output=True, text=True, check=True,
+        )
+        (ws / "02_process" / "CONTEXT.md").write_text(
+            "# 02_process — Process Stage\n\n"
+            "One job: process the material thoughtfully.\n\n"
+            "## Inputs\n- The relevant research from earlier stages.\n\n"
+            "## Process\nThink carefully about the material.\n\n"
+            "## Outputs\n- A good summary for the next stage.\n\n"
+            "## Check\nReviewed for quality and accuracy.\n",
+            encoding="utf-8",
+        )
+
+        # Control: the structural validator is happy. Only the grammar rule objects.
+        plain = subprocess.run(
+            ["python3", self.cli, "validate", str(ws), "--json"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(plain.returncode, 0, plain.stdout)
+
+        strict = subprocess.run(
+            ["python3", self.cli, "validate", str(ws), "--grammar", "--json"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(strict.returncode, 1, strict.stdout)
+        errors = json.loads(strict.stdout)["errors"]
+        for binding in ("## Inputs", "## Process", "## Outputs", "## Check"):
+            self.assertTrue(
+                any(binding in e for e in errors),
+                f"expected a failure naming {binding}, got {errors}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -213,7 +213,7 @@ skills. Nothing in the generated body names a harness, and nothing depends on Cl
 > exactly as it was, because a check you've never seen fail doesn't prove anything."*
 > — [01:21]
 
-This is `always-run-the-control` applied to the verification skill itself. The mechanism is
+This is `measure-then-claim` applied to the verification skill itself. The mechanism is
 three assertions in one command:
 
 ```

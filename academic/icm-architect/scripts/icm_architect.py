@@ -433,7 +433,104 @@ Inspect `output/result.md` before advancing to the next stage. Edit in place; do
             print(f"   Memory:     {ws_path / '_memory'} (graph.db + FTS5 + BGE RRF hybrid)")
 
 
-def cmd_validate(target_dir: Path, as_json: bool = False, kem: bool = False) -> int:
+GRAMMAR_COMMAND = re.compile(
+    r"\b(python3?|bash|sh|zsh|node|npx|npm|pnpm|yarn|make|pytest|uv|deno|cargo|go|rustc)\b"
+)
+GRAMMAR_PERSON = re.compile(
+    r"\b(a person|human|owner|reviewer|by [A-Z][a-zA-Z]+|reads it aloud|signs off)\b"
+)
+PATH_CANDIDATE = re.compile(r"[A-Za-z0-9_.~/+-]+")
+PLACEHOLDER = re.compile(r"[{}<>]")
+EXTERNAL_INPUT = re.compile(r"external input|\bprompt\b", re.IGNORECASE)
+
+
+def _section_body(text: str, name: str) -> str:
+    """Body of a `## name` section, up to the next `## ` heading."""
+    pattern = re.compile(
+        rf"^##\s+{re.escape(name)}\s*$(.*?)(?=^##\s+|\Z)", re.MULTILINE | re.DOTALL
+    )
+    match = pattern.search(text)
+    return match.group(1).strip() if match else ""
+
+
+def _path_tokens(body: str) -> list[str]:
+    """Path-looking tokens on bullet lines. Placeholders (`{x}`, `<x>`) are dropped."""
+    tokens: list[str] = []
+    for raw in body.splitlines():
+        line = raw.strip()
+        if not line or line[0] not in "-*0123456789":
+            continue
+        for token in PATH_CANDIDATE.findall(line):
+            token = token.strip("`'\",;:")
+            if not token or PLACEHOLDER.search(token):
+                continue
+            if "/" in token or re.search(r"\.[A-Za-z0-9]{1,5}$", token):
+                tokens.append(token)
+    return tokens
+
+
+def _resolves(base: Path, root: Path, token: str) -> bool:
+    for candidate in (base / token, root / token):
+        try:
+            if candidate.exists():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _grammar_failures(stage: str, text: str, stage_dir: Path, root: Path) -> list[str]:
+    """Jake's claim as a rule: a folder is a program, or it is prose.
+
+    Four bindings, each independently failable:
+      1. Inputs names a path (a bound variable) or declares an external input.
+      2. Process carries numbered imperative steps (commands).
+      3. Outputs names a file (the goal is an artifact, not a feeling).
+      4. Check names something that can act: a command, a tool, or a person.
+
+    Unresolved paths are reported by the main link check, not here, so the two
+    errors never double-count.
+    """
+    failures: list[str] = []
+
+    inputs = _section_body(text, "Inputs")
+    if not _path_tokens(inputs) and not EXTERNAL_INPUT.search(inputs):
+        failures.append(
+            f"{stage}: '## Inputs' binds nothing — no path and no declared external input"
+        )
+
+    process = _section_body(text, "Process")
+    if not re.search(r"^\s*\d+[.)]\s+\S", process, re.MULTILINE):
+        failures.append(
+            f"{stage}: '## Process' has no numbered step — prose, not a procedure"
+        )
+
+    outputs = _path_tokens(_section_body(text, "Outputs"))
+    if not outputs:
+        failures.append(
+            f"{stage}: '## Outputs' names no file — nothing to look at afterwards"
+        )
+
+    check_body = _section_body(text, "Check")
+    human_body = _section_body(text, "Human check")
+    # `## Human check` names the actor by convention; `## Check` has to name one.
+    declared_person = bool(human_body)
+    check = check_body or human_body
+    if not (
+        declared_person
+        or GRAMMAR_COMMAND.search(check)
+        or GRAMMAR_PERSON.search(check)
+        or re.search(r"`[^`]+`", check)
+    ):
+        failures.append(
+            f"{stage}: '## Check' names nothing that can run — no command, tool or person"
+        )
+
+    return failures
+
+
+def cmd_validate(target_dir: Path, as_json: bool = False, kem: bool = False,
+                 grammar: bool = False) -> int:
     target_dir = target_dir.resolve()
     errors = []
     warnings = []
@@ -489,6 +586,13 @@ def cmd_validate(target_dir: Path, as_json: bool = False, kem: bool = False) -> 
         if not out_dir.is_dir():
             warnings.append(f"Stage '{s.name}' missing 'output/' directory")
 
+        if grammar:
+            stage_failures = _grammar_failures(s.name, content, s, target_dir)
+            if stage_failures:
+                errors.extend(stage_failures)
+            else:
+                checks_passed += 1
+
     md_files = list(target_dir.rglob("*.md"))
     broken_links = []
     for mf in md_files:
@@ -519,6 +623,7 @@ def cmd_validate(target_dir: Path, as_json: bool = False, kem: bool = False) -> 
             "stage_count": len(stage_dirs),
             "markdown_files_inspected": len(md_files),
             "kem_strict": kem,
+            "grammar": grammar,
         }
         print(json.dumps(report, indent=2))
     else:
@@ -631,6 +736,13 @@ def main():
     p_val.add_argument("path", nargs="?", default=".", help="Target workspace directory (default: current)")
     p_val.add_argument("--json", action="store_true", help="Output as JSON")
     p_val.add_argument(
+        "--grammar",
+        action="store_true",
+        help="Read each stage contract as a program: Inputs must bind a path or declare an external "
+             "input, Process must be numbered, Outputs must name a file, Check must name a command or "
+             "a person. Fails on prose contracts that pass the structural check.",
+    )
+    p_val.add_argument(
         "--kem",
         action="store_true",
         help="Strict kem-mode contract: missing Actor / Step type / Proof in any stage is an error",
@@ -667,7 +779,8 @@ def main():
             as_json=args.json,
         )
     elif args.action in ("validate", "check", "doctor"):
-        ret = cmd_validate(Path(args.path), as_json=args.json, kem=getattr(args, "kem", False))
+        ret = cmd_validate(Path(args.path), as_json=args.json, kem=getattr(args, "kem", False),
+                           grammar=getattr(args, "grammar", False))
         sys.exit(ret)
     elif args.action == "map":
         cmd_map(Path(args.path), mermaid=args.mermaid,

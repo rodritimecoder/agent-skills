@@ -20,4 +20,4 @@ Most people lean on the model to judge its own work, but an uncalibrated scalar 
 - **Enforce strict monotonic improvement:** Keep changes only if the target metric improves and no existing metric or regression test gets worse.
 - **Watch competing objectives:** Goals pull each other in opposite directions (e.g. richer animation vs slower load times). Declare tradeoffs explicitly and cap iterations with a hard stopping rule.
 
-**Kem:** *"And when your own hand catches something that the numbers missed, fix the measuring, not the result, right? Most of the real work happens up front, deciding what good looks like and how you'll score it, get that right and the loop does the rest."* — Hill-Climbing Loops: How to Set Them Up Properly [02:23 – 02:40]
+**Kem:** *"And when your own hand catches something that the numbers mixed [UH] missed, fix the measuring, not the result, right? Most of the real work happens up front, deciding what good looks like and how you'll score it, get that right and the loop does the rest."* — Hill-Climbing Loops: How to Set Them Up Properly [02:23]

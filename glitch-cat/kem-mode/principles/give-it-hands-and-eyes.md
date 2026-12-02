@@ -18,7 +18,7 @@
 
 **Kem:** *"To check like you, it needs hands and eyes, which means tools."* — Verification: Hands and Eyes [00:49]
 
-*"It answers them and those answers become a skill with its own CLI, which is just a simple command your agent runs to check your app instead of making it up each time."* — same reel [02:01]
+*"It answers them and those answers become a skill with its own CLI, which is just a simple"* … *"command your agent runs to check your app instead of making it up each time."* — same reel [01:59], [02:07]
 
 *"There isn't one skill I can hand you because verification only works when it's built for your own project. So I've made you a skill that builds your skill."* — Build Your Own Verification Skill [00:21]
 

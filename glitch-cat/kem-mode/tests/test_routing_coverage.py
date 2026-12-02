@@ -18,6 +18,8 @@ ROUTING_MD = KEM_MODE / "references" / "routing.md"
 PRINCIPLES = KEM_MODE / "principles"
 
 KEM_MODE_SKILL_MAX_BYTES = 9500
+# Post-merge baseline (38 -> 29). Deliberate, not drift: lowering it needs a new decision.
+KEM_MODE_PRINCIPLE_BASELINE = 29
 TOKEN_RE = re.compile(r"`([^`]+)`")
 
 
@@ -68,7 +70,15 @@ class RoutingCoverageTest(unittest.TestCase):
     def test_every_principle_is_routed(self) -> None:
         self.assertTrue(ROUTING_MD.is_file(), f"missing {ROUTING_MD}")
         principles = load_principle_slugs()
-        self.assertGreaterEqual(len(principles), 37, "unexpected principle corpus shrink")
+        # Intentional 38 -> 29 merge, final. Any further shrink still trips this guard.
+        self.assertGreaterEqual(
+            len(principles),
+            KEM_MODE_PRINCIPLE_BASELINE,
+            f"unexpected principle corpus shrink: expected the intentional post-merge "
+            f"baseline of {KEM_MODE_PRINCIPLE_BASELINE} principle files, found "
+            f"{len(principles)}. A principle vanished without a routing decision; if the "
+            f"deletion is intentional, lower KEM_MODE_PRINCIPLE_BASELINE in the same change",
+        )
         routed = parse_routed_tokens(ROUTING_MD.read_text(encoding="utf-8"))
         missing = sorted(find_unrouted(principles, routed))
         self.assertFalse(
@@ -112,7 +122,7 @@ class RoutingCoverageTest(unittest.TestCase):
             self.assertIn(required, text, f"SKILL.md missing required block: {required}")
         for forbidden in (
             "### Routing by task shape",
-            "### The 37 principles",
+            "### The 29 principles",
             "### Catalogue",
         ):
             self.assertNotIn(forbidden, text, f"SKILL.md must not re-inline: {forbidden}")
@@ -121,11 +131,17 @@ class RoutingCoverageTest(unittest.TestCase):
 
     def test_negative_control_missing_route_fails(self) -> None:
         principles = load_principle_slugs()
-        mutated = ROUTING_MD.read_text(encoding="utf-8").replace(
-            "`state-the-invariant-first`", ""
+        original = ROUTING_MD.read_text(encoding="utf-8")
+        slug = "cite-what-you-claim"  # live, routed exactly once
+        self.assertEqual(
+            original.count(f"`{slug}`"),
+            1,
+            f"control needs a live slug routed exactly once in {ROUTING_MD.name}",
         )
+        mutated = original.replace(f"`{slug}`", "")
+        self.assertNotEqual(original, mutated, "control mutation was a no-op; slug is not routed")
         missing = find_unrouted(principles, parse_routed_tokens(mutated))
-        self.assertEqual(missing, {"state-the-invariant-first"})
+        self.assertEqual(missing, {slug})
 
     def test_negative_control_unknown_slug_fails(self) -> None:
         principles = load_principle_slugs()
