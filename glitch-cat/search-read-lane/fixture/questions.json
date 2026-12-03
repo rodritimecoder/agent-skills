@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "as_of": "2026-03-15",
+    "text": "A customer wants an \u00a3800 refund in March. Who signs it off?",
+    "answer": "Marcus Webb",
+    "required": [
+      "refunds over \u00a3500 require Ops Manager sign-off",
+      "Sarah Chen is the Ops Manager",
+      "Marcus Webb covers Sarah Chen's sign-offs"
+    ],
+    "forbidden": [
+      "\u00a3250",
+      "Head of Support",
+      "\u00a31,000",
+      "CEO approval"
+    ]
+  },
+  {
+    "id": "q2",
+    "as_of": "2026-03-15",
+    "text": "A customer wants a \u00a3300 refund in March. Who approves it?",
+    "answer": "Customer Support",
+    "required": [
+      "refunds up to \u00a3500 may be approved by Customer Support"
+    ],
+    "forbidden": [
+      "\u00a3250",
+      "Head of Support"
+    ]
+  },
+  {
+    "id": "q3",
+    "as_of": "2026-11-10",
+    "text": "A customer wants an \u00a3800 refund in November. Who signs it off?",
+    "answer": "Sarah Chen",
+    "required": [
+      "refunds over \u00a3500 require Ops Manager sign-off",
+      "Sarah Chen is the Ops Manager"
+    ],
+    "forbidden": [
+      "Marcus Webb covers",
+      "\u00a3250",
+      "\u00a31,000"
+    ]
+  },
+  {
+    "id": "q4",
+    "as_of": "2026-11-10",
+    "text": "At what amount does a refund need Ops Manager sign-off?",
+    "answer": "\u00a3500",
+    "required": [
+      "refunds over \u00a3500 require Ops Manager sign-off"
+    ],
+    "forbidden": [
+      "\u00a3250",
+      "\u00a31,000"
+    ]
+  },
+  {
+    "id": "q5",
+    "as_of": "2026-03-15",
+    "text": "Who covers Sarah Chen's sign-offs, and for which dates?",
+    "answer": "Marcus Webb, 1\u201331 March",
+    "required": [
+      "Marcus Webb covers Sarah Chen's sign-offs",
+      "1\u201331 March"
+    ],
+    "forbidden": [
+      "\u00a3250"
+    ]
+  }
+]

@@ -19,6 +19,7 @@
     "glitch-cat/kem-mode",
     "glitch-cat/memory",
     "glitch-cat/parallel-test-lane",
+    "glitch-cat/search-read-lane",
     "glitch-cat/state-compactor",
     "glitch-cat/verification",
     "glitch-cat/worktree-harness",
