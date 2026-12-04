@@ -200,6 +200,31 @@ check(
 );
 check("JIT log rows tag harness=opencode", jitRows.every((r) => r.harness === "opencode"), show(jitRows));
 
+// Space-separated hyphenated skill name matches and delivers full body; snake/prefixed negatives do not.
+await jitPrompt({
+  sessionID: "ses-jit-space",
+  messageID: "msg-neg-space",
+  prompt: { text: "run apiv_loop.py or my-apiv-loop" },
+});
+const negSpaceSystem = [];
+await jitContext({ sessionID: "ses-jit-space", system: negSpaceSystem });
+check("space-match negative control injects only preamble", negSpaceSystem.length === 1, `got ${negSpaceSystem.length}`);
+
+await jitPrompt({
+  sessionID: "ses-jit-space",
+  messageID: "msg-pos-space",
+  prompt: { text: "ok lets use APIV loop to build that" },
+});
+const posSpaceSystem = [{ type: "text", text: "[kem mode] already present" }];
+await jitContext({ sessionID: "ses-jit-space", system: posSpaceSystem });
+check("space-separated APIV loop injects skill:apiv-loop", posSpaceSystem.length === 2, `got ${posSpaceSystem.length}`);
+check(
+  "space-separated JIT part is skill:apiv-loop with full Part 7 handoff",
+  posSpaceSystem[1]?.text?.startsWith("[kem mode:skill:apiv-loop]\n") &&
+    posSpaceSystem[1]?.text?.includes("clear the context and start a fresh session"),
+  show(posSpaceSystem[1]?.text?.slice(0, 80)),
+);
+
 await rm(dir, { recursive: true, force: true });
 
 if (failed) {

@@ -68,7 +68,8 @@ function firstPrincipleMatch(userText, slug) {
 function firstSkillMatch(userText, name) {
   const escaped = escapeRegExp(name);
   if (name.includes("-")) {
-    const re = new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, "i");
+    const joined = name.split("-").map(escapeRegExp).join("[-\\s]+");
+    const re = new RegExp(`(?<![A-Za-z0-9_-])${joined}(?![A-Za-z0-9_-])`, "i");
     const m = re.exec(userText);
     return m ? m.index : null;
   }

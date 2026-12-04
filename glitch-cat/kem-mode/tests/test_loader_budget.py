@@ -33,11 +33,21 @@ def _plugin_budget(name: str) -> int:
     return int(match.group(1))
 
 
+def _hook_budget(name: str) -> int:
+    match = re.search(rf"^{name} = (\d+)\b", HOOK.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        raise AssertionError(f"{name} not found in {HOOK}")
+    return int(match.group(1))
+
+
 class LoaderBudgetTest(unittest.TestCase):
     """No silent truncation anywhere on the skill-loading path."""
 
     def test_every_skill_fits_the_jit_budget(self) -> None:
-        budget = _plugin_budget("MAX_SKILL_CHARS")
+        plugin_budget = _plugin_budget("MAX_SKILL_CHARS")
+        hook_budget = _hook_budget("MAX_SKILL_CHARS")
+        self.assertEqual(plugin_budget, hook_budget)
+        budget = min(plugin_budget, hook_budget)
         oversized = []
         for skill in sorted(GLITCH.glob("*/SKILL.md")):
             size = len(skill.read_text(encoding="utf-8").strip())
@@ -50,7 +60,10 @@ class LoaderBudgetTest(unittest.TestCase):
         )
 
     def test_every_principle_fits_the_jit_budget(self) -> None:
-        budget = _plugin_budget("MAX_PRINCIPLE_CHARS")
+        plugin_budget = _plugin_budget("MAX_PRINCIPLE_CHARS")
+        hook_budget = _hook_budget("MAX_PRINCIPLE_CHARS")
+        self.assertEqual(plugin_budget, hook_budget)
+        budget = min(plugin_budget, hook_budget)
         oversized = [
             f"{p.name}: {len(p.read_text(encoding='utf-8').strip())} > {budget}"
             for p in sorted(PRINCIPLES.glob("*.md"))
@@ -87,11 +100,26 @@ class LoaderBudgetTest(unittest.TestCase):
             "kem-mode.js truncates an injected body:\n  " + "\n  ".join(offenders),
         )
 
+    def test_hook_never_slices_a_body(self) -> None:
+        """agy_kem_mode_hook.py must deliver full skill/principle bodies without slicing."""
+        text = HOOK.read_text(encoding="utf-8")
+        offenders = [
+            line.strip()
+            for line in text.splitlines()
+            if "raw[:" in line or "body[:" in line
+        ]
+        self.assertFalse(
+            offenders,
+            "agy_kem_mode_hook.py slices an injected body:\n  " + "\n  ".join(offenders),
+        )
+
     def test_truncation_would_be_detected(self) -> None:
         """The control: a sliced loader must fail the checks above."""
-        sliced = 'console.log(readSkill("kem-mode").slice(0, 7000));\nconst body = raw.slice(0, MAX_SKILL_CHARS);'
-        self.assertRegex(sliced, r"readSkill\([^)]*\)\.slice\(")
-        self.assertIn("raw.slice(", sliced)
+        sliced_js = 'console.log(readSkill("kem-mode").slice(0, 7000));\nconst body = raw.slice(0, MAX_SKILL_CHARS);'
+        self.assertRegex(sliced_js, r"readSkill\([^)]*\)\.slice\(")
+        self.assertIn("raw.slice(", sliced_js)
+        sliced_py = "body = raw[:MAX_SKILL_CHARS]\nother = raw[:MAX_PRINCIPLE_CHARS]"
+        self.assertIn("raw[:", sliced_py)
 
 
 if __name__ == "__main__":

@@ -35,8 +35,11 @@ MARKER = "[kem mode]"
 REINJECT_EVERY = 25
 
 MAX_JIT_ITEMS = 3
+# Budget, not a slice: matches opencode-plugin/kem-mode.js (test_loader_budget.py
+# enforces the corpus fits without silent truncation).
+# principle: rules-in-code-not-context — changed: match plugin budget and stop silent body slicing.
 MAX_PRINCIPLE_CHARS = 4000
-MAX_SKILL_CHARS = 6000
+MAX_SKILL_CHARS = 20000
 
 DEFAULT_EXCLUDED_SKILLS = frozenset(
     {"kem-mode", "design-tokens", "output-meter", "semantic-cache"}
@@ -215,8 +218,9 @@ def _first_principle_match(user_text: str, slug: str) -> int | None:
 def _first_skill_match(user_text: str, name: str) -> int | None:
     escaped = re.escape(name)
     if "-" in name:
+        joined = r"[-\s]+".join(re.escape(part) for part in name.split("-"))
         pattern = re.compile(
-            rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", re.IGNORECASE
+            rf"(?<![A-Za-z0-9_-]){joined}(?![A-Za-z0-9_-])", re.IGNORECASE
         )
         match = pattern.search(user_text)
         return match.start() if match else None
@@ -254,7 +258,7 @@ def resolve_jit_targets(user_text: str) -> list[tuple[str, str, str]]:
                 raw = path.read_text(encoding="utf-8", errors="replace").strip()
             except OSError:
                 continue
-            body = raw[:MAX_PRINCIPLE_CHARS]
+            body = raw
             formatted = f"{MARKER[:-1]}:principle:{slug}]\n{body}"
             hits.append((pos, f"principle:{slug}", slug, formatted))
 
@@ -278,13 +282,7 @@ def resolve_jit_targets(user_text: str) -> list[tuple[str, str, str]]:
                 raw = skill_md.read_text(encoding="utf-8", errors="replace").strip()
             except OSError:
                 continue
-            if len(raw) > MAX_SKILL_CHARS:
-                body = (
-                    raw[:MAX_SKILL_CHARS]
-                    + f"\n… [truncated; full body via omnicli exec -c 'console.log(readSkill(\"{name}\"))']"
-                )
-            else:
-                body = raw
+            body = raw
             formatted = f"{MARKER[:-1]}:skill:{name}]\n{body}"
             hits.append((pos, f"skill:{name}", name, formatted))
 

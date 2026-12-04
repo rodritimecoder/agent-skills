@@ -333,6 +333,8 @@ class AgyKemModeHookTest(unittest.TestCase):
         texts = [s["systemMessage"]["systemMessage"] for s in steps]
         self.assertTrue(texts[0].startswith("[kem mode:principle:code-decides]\n"))
         self.assertTrue(texts[1].startswith("[kem mode:skill:apiv-loop]\n"))
+        self.assertIn("clear the context and start a fresh session", texts[1])
+        self.assertNotIn("[truncated", texts[1])
         self.assertTrue(texts[2].startswith("[kem mode:skill:verification]\n"))
 
         # Same turn tool-loop invocation (same initialNumSteps) must NOT re-inject JIT.
@@ -371,6 +373,40 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "skill:memory",
             ],
         )
+
+    def test_jit_matches_space_separated_hyphenated_skill_with_full_body(self) -> None:
+        session_id = "ses-agy-jit-space"
+        self.assertIn(
+            "injectSteps",
+            hook.handle_pre_invocation(
+                {"conversationId": session_id, "invocationNum": 0, "initialNumSteps": 0, "lastUserInput": "hi"}
+            ),
+        )
+
+        neg = hook.handle_pre_invocation(
+            {
+                "conversationId": session_id,
+                "invocationNum": 1,
+                "initialNumSteps": 2,
+                "lastUserInput": "run apiv_loop.py or my-apiv-loop",
+            }
+        )
+        self.assertNotIn("injectSteps", neg)
+
+        pos = hook.handle_pre_invocation(
+            {
+                "conversationId": session_id,
+                "invocationNum": 2,
+                "initialNumSteps": 4,
+                "lastUserInput": "ok lets use APIV loop to build that",
+            }
+        )
+        steps = pos.get("injectSteps", [])
+        self.assertEqual(len(steps), 1)
+        text = steps[0]["systemMessage"]["systemMessage"]
+        self.assertTrue(text.startswith("[kem mode:skill:apiv-loop]\n"))
+        self.assertIn("clear the context and start a fresh session", text)
+        self.assertNotIn("[truncated", text)
 
     # --- 7. PreToolUse guard-hooks gate -----------------------------------
 
