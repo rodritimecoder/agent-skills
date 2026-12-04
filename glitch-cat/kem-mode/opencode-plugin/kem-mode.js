@@ -30,7 +30,7 @@ const MAX_JIT_ITEMS = 3;
 // spec loads the whole SKILL.md on activation). These ceilings exist so growth is a
 // deliberate act — tests/test_loader_budget.py fails when the corpus outgrows them.
 const MAX_PRINCIPLE_CHARS = 4000;
-const MAX_SKILL_CHARS = 20000;
+const MAX_SKILL_CHARS = 10000;
 const DEFAULT_EXCLUDED_SKILLS = new Set([
   "kem-mode",
   "design-tokens",

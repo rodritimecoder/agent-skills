@@ -39,7 +39,7 @@ MAX_JIT_ITEMS = 3
 # enforces the corpus fits without silent truncation).
 # principle: rules-in-code-not-context — changed: match plugin budget and stop silent body slicing.
 MAX_PRINCIPLE_CHARS = 4000
-MAX_SKILL_CHARS = 20000
+MAX_SKILL_CHARS = 10000
 
 DEFAULT_EXCLUDED_SKILLS = frozenset(
     {"kem-mode", "design-tokens", "output-meter", "semantic-cache"}
