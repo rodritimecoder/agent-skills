@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi-console · session</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* pi-console · example — one session turn
+     principle: tokens-only-surface — changed: the page reuses the six
+     primitives with token values only; the example is the contract rendered,
+     not a second style.
+     principle: dim-never-on-band — changed: every band line is --text; --dim
+     stays on the ink ground, so the prompt band and tool band clear 4.5:1. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  h1, p { margin: 0; }
+
+  .page {
+    width: 100%;
+    max-width: calc(var(--win-max-w) + var(--sp-4) + var(--bw-1) * 2);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--sp-5);
+  }
+  .page__head { display: grid; gap: var(--sp-2); }
+  .eyebrow { font-size: var(--fs-xs); color: var(--dim); }
+  h1 { font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh); }
+  .lede { max-width: 68ch; color: var(--text); }
+  .meta { font-size: var(--fs-xs); color: var(--dim); }
+
+  /* ── .pc-win ────────────────────────────────────────────────────── */
+  .pc-win {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+  }
+  .pc-win__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-bottom: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-win__lights { display: flex; flex: none; gap: var(--sp-1); }
+  .pc-win__light {
+    display: block;
+    width: var(--sp-2);
+    height: var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--border);
+  }
+  .pc-win__light--error { background: var(--error); }
+  .pc-win__light--warn { background: var(--warn); }
+  .pc-win__light--ok { background: var(--ok); }
+  .pc-win__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .pc-win__chip {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-win__body {
+    display: grid;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-2);
+  }
+
+  /* ── lines, bands, tool cards ───────────────────────────────────── */
+  .pc-stack { display: grid; gap: 0; min-width: 0; }
+  .pc-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    min-width: 0;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-line__mark { flex: none; }
+  .pc-line__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line--prompt .pc-line__mark { color: var(--accent); }
+  .pc-line--tool .pc-line__mark { color: var(--ok); }
+  .pc-line--meta { font-size: var(--fs-xs); color: var(--dim); }
+  .pc-line--error .pc-line__mark { color: var(--error); }
+
+  .pc-band {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--band);
+    color: var(--text);
+  }
+  .pc-band--prompt { background: var(--prompt); }
+
+  .pc-tool {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--band);
+    border-radius: var(--r-sm);
+    color: var(--text);
+  }
+  .pc-tool__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-tool__mark { flex: none; color: var(--ok); }
+  .pc-tool__name { font-weight: 600; }
+  .pc-tool__meta {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .pc-tool__body { display: grid; gap: 0; min-width: 0; margin-top: var(--sp-1); }
+  .pc-tool__line {
+    font-size: var(--fs-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-tool__line--meta { font-size: var(--fs-xs); }
+
+  /* ── .pc-key / keybar ───────────────────────────────────────────── */
+  .pc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+  }
+  .pc-key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-2);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    line-height: var(--lh);
+    color: var(--dim);
+    background: transparent;
+    white-space: nowrap;
+  }
+  .pc-key b { color: var(--text); font-weight: 600; }
+  .pc-keybar {
+    justify-content: flex-end;
+    gap: var(--sp-1);
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+  }
+
+  /* ── working line and input row ─────────────────────────────────── */
+  .pc-work {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-work__rule {
+    flex: 1 1 0;
+    min-width: var(--sp-4);
+    border-top: var(--bw-1) solid var(--border);
+  }
+  .pc-work__text { flex: none; }
+  .pc-input {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+  }
+  .pc-input__prompt { color: var(--accent); }
+
+  /* ── .pc-meter / .pc-status ─────────────────────────────────────── */
+  .pc-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-meter__seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+  .pc-meter__seg--tight { gap: 0; }
+  .pc-meter__value { color: var(--text); }
+  .pc-meter__sep { color: var(--dim); }
+  .pc-meter__bar {
+    display: inline-block;
+    align-self: center;
+    width: 8ch;
+    height: calc(var(--bw-1) * 2);
+    background: var(--border);
+  }
+  .pc-meter__bar i {
+    display: block;
+    height: 100%;
+    width: var(--fill, 0%);
+    background: var(--accent);
+  }
+  .pc-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-status__group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-status__dot { flex: none; }
+  .pc-status__dot--blocked { color: var(--error); }
+  .pc-status__meta { color: var(--dim); }
+  .pc-status__sep { color: var(--dim); }
+
+  /* ── motion: stepped only ───────────────────────────────────────── */
+  .pc-caret {
+    display: inline-block;
+    width: var(--cell-w);
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: var(--text);
+    animation: pc-blink var(--blink-caret) steps(2) infinite;
+  }
+  .pc-spin {
+    display: inline-block;
+    color: var(--spin);
+    animation: pc-spin var(--spin-cycle) steps(8) infinite;
+  }
+  @keyframes pc-blink { to { opacity: 0; } }
+  @keyframes pc-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (max-width: 700px) {
+    body { padding: var(--sp-3) var(--sp-2); }
+    .page { gap: var(--sp-4); }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page__head">
+    <p class="eyebrow">pi-console · example 01</p>
+    <h1>Session</h1>
+    <p class="lede">One turn end to end: the prompt band, a folded tool card, a refusal
+      from kem-guard, and the footer that never scrolls away.</p>
+    <p class="meta">vendor example · 100 columns · dark only</p>
+  </header>
+
+  <article class="pc-win" aria-label="Pi session">
+    <div class="pc-win__bar">
+      <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+      <span class="pc-win__path">~ › src › my-agent-skills</span>
+      <span class="pc-win__chip">kem · guard</span>
+    </div>
+    <div class="pc-win__body">
+      <p class="pc-line pc-line--meta">pi v1.7.0 · system theme · 100 cols</p>
+      <p class="pc-line pc-line--meta">escape interrupt · ctrl+c/ctrl+d clear/exit · / commands · ! bash · ctrl+o more</p>
+
+      <div class="pc-band pc-band--prompt">
+        <p class="pc-line pc-line--prompt"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">add a guard rule that blocks commits touching src/guard.ts</span></p>
+      </div>
+
+      <div class="pc-tool">
+        <div class="pc-tool__head">
+          <span class="pc-tool__mark">▸</span>
+          <span class="pc-tool__name">read</span>
+          <span class="pc-tool__path">src/guard.ts</span>
+          <span class="pc-tool__meta">42 lines · ctrl+o</span>
+        </div>
+      </div>
+
+      <div class="pc-tool">
+        <div class="pc-tool__head">
+          <span class="pc-tool__mark">●</span>
+          <span class="pc-tool__name">bash</span>
+          <span class="pc-tool__path">pnpm test --filter guard</span>
+          <span class="pc-tool__meta">214ms · ctrl+o</span>
+        </div>
+        <div class="pc-tool__body">
+          <p class="pc-tool__line">$ pnpm test --filter guard --reporter=dot</p>
+          <p class="pc-tool__line"><span class="pc-tool__mark">●</span> src/guard.test.ts (12 tests) 214ms</p>
+          <p class="pc-tool__line"><span class="pc-tool__mark">●</span> 1 file, 12 tests</p>
+          <p class="pc-tool__line pc-tool__line--meta">… (8 earlier lines, ctrl+o to collapse)</p>
+        </div>
+      </div>
+
+      <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">one rule added · R2 no-write-outside-tests</span></p>
+
+      <p class="pc-line pc-line--error"><span class="pc-line__mark">✗</span><span class="pc-line__text">git commit -m "guard: block writes"</span></p>
+      <p class="pc-line pc-line--meta">kem-guard R2 · src/guard.ts is a protected path · use /guard to allow</p>
+
+      <div class="pc-work">
+        <span class="pc-work__rule" aria-hidden="true"></span>
+        <span class="pc-spin" aria-hidden="true">◐</span>
+        <span class="pc-work__text">Woolgathering…</span>
+        <span class="pc-work__rule" aria-hidden="true"></span>
+      </div>
+
+      <div class="pc-input">
+        <span class="pc-input__prompt">&gt;</span>
+        <span class="pc-caret" aria-hidden="true"></span>
+      </div>
+
+      <div class="pc-row pc-keybar">
+        <span class="pc-key"><b>enter</b> send</span>
+        <span class="pc-key"><b>ctrl+o</b> expand</span>
+        <span class="pc-key"><b>esc</b> interrupt</span>
+      </div>
+
+      <div class="pc-meter">
+        <span class="pc-meter__seg"><span class="pc-spin" aria-hidden="true">◐</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+        <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+        <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+        <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+      </div>
+      <div class="pc-status">
+        <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--blocked">●</span><span>kem-guard 1 blocked</span></span>
+        <span class="pc-status__group"><span class="pc-status__meta">10.3% ctx</span><span class="pc-status__sep">·</span><span class="pc-status__meta">$0.076</span></span>
+      </div>
+    </div>
+  </article>
+</main>
+</body>
+</html>

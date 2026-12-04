@@ -1,0 +1,89 @@
+/* pi-console — tokens
+   Dark, mono, TUI-first Pi console. Contract only: palette, type, space,
+   radius, layout and motion. No component CSS lives here; states, pack and
+   examples land in CP2 and must reference these variables.
+   Values are sampled from Pi 1.7.0 docs/images/interactive-mode.png, except the
+   three documented derivations (panel, dim, spin); see references/evidence.json
+   and README. Change a look by copying this file, not by overriding a page. */
+
+:root {
+  /* ── palette: sampled from Pi 1.7.0 interactive-mode.png ───────────
+     S = sampled pixel, D = derived (documented in README + evidence.json).
+     The capture is a terminal running Pi's `system` theme, so these are the
+     terminal's colours, not a Pi brand palette. */
+  --palette-ink:    #000000;   /* S  page and window ground */
+  --palette-panel:  #0b0d10;   /* D  raised panel / dialog body (one step off ink) */
+  --palette-band:   #2a3229;   /* S  tool-result band (green-tinted) */
+  --palette-prompt: #343540;   /* S  prompt / input band (blue-grey) */
+  --palette-border: #333333;   /* S  hairlines and 2px window frame */
+  --palette-text:   #d4d4d4;   /* S  primary terminal text */
+  --palette-dim:    #7d8590;   /* D  sampled #666 fails 4.5:1; lifted */
+  --palette-ok:     #65c466;   /* S  success chrome (traffic light) */
+  --palette-accent: #95bdb7;   /* S  content accent: teal links/selection */
+  --palette-spin:   #ad95b8;   /* S  working spinner (purple, thin stroke) */
+  --palette-warn:   #f2ca44;   /* S  attention chrome */
+  --palette-error:  #ec6765;   /* S  failure chrome */
+
+  /* ── semantic aliases: the only names components should use ──────── */
+  --ink:    var(--palette-ink);
+  --panel:  var(--palette-panel);
+  --band:   var(--palette-band);
+  --prompt: var(--palette-prompt);
+  --border: var(--palette-border);
+  --text:   var(--palette-text);
+  --dim:    var(--palette-dim);
+  --ok:     var(--palette-ok);
+  --accent: var(--palette-accent);
+  --spin:   var(--palette-spin);
+  --warn:   var(--palette-warn);
+  --error:  var(--palette-error);
+  --on-accent: var(--palette-ink);   /* ink sits on every bright status colour */
+
+  /* ── type: mono only, discrete ladder ───────────────────────────── */
+  --font-mono: ui-monospace, "JetBrains Mono", "IBM Plex Mono",
+               "SFMono-Regular", monospace;
+  --font-display: var(--font-mono);
+
+  --fs-xs:  12px;   /* floor: labels, gutter marks */
+  --fs-sm:  13px;   /* status line, keybar */
+  --fs-md:  14px;   /* transcript body */
+  --fs-lg:  16px;   /* commands, headings */
+  --fs-xl:  20px;   /* section openers */
+  --fs-2xl: 28px;   /* cover / pack title */
+
+  --lh: 1.5;
+  --tracking: 0;
+
+  /* ── space: a 4px ladder ────────────────────────────────────────── */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-7:  28px;
+  --sp-8:  32px;
+  --sp-9:  36px;
+  --sp-10: 40px;
+
+  /* ── radius: three steps, no pills ──────────────────────────────── */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 18px;
+
+  --bw-1: 1px;
+
+  /* ── layout: an exact character grid, not a fluid web grid ──────── */
+  --cols-compact:  80;
+  --cols-standard: 100;
+  --cols-wide:     120;
+  --cell-w: 1ch;
+  --cell-h: calc(var(--lh) * 1em);
+  --win-max-w: calc(var(--cols-wide) * var(--cell-w));
+
+  /* ── motion: stepped only, no easing terms ──────────────────────── */
+  --step-frame:  80ms;    /* one frame of the 8-frame spinner */
+  --spin-cycle:  calc(8 * var(--step-frame));  /* 640ms, steps(8) */
+  --blink-caret: 1000ms;  /* caret blink: 1s steps(2) */
+  --caret-stream: 120ms;  /* streaming caret advance */
+}

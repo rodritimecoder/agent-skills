@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi-console · configuration</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* pi-console · example — pi config resource list
+     principle: tokens-only-surface — changed: the resource list is built from
+     .pc-config rows; the selected row is the only reverse-video fill on the
+     page, which keeps the 86/8/4/2 proportion.
+     principle: dim-never-on-band — changed: no band carries --dim; the list is
+     on ink and --panel, where --dim measures 5.63 and 5.22. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  h1, p { margin: 0; }
+
+  .page {
+    width: 100%;
+    max-width: calc(var(--cols-standard) * var(--cell-w) + var(--sp-4) + var(--bw-1) * 2);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--sp-5);
+  }
+  .page__head { display: grid; gap: var(--sp-2); }
+  .eyebrow { font-size: var(--fs-xs); color: var(--dim); }
+  h1 { font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh); }
+  .lede { max-width: 64ch; color: var(--text); }
+  .meta { font-size: var(--fs-xs); color: var(--dim); }
+
+  /* ── .pc-win ────────────────────────────────────────────────────── */
+  .pc-win {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+  }
+  .pc-win__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-bottom: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-win__lights { display: flex; flex: none; gap: var(--sp-1); }
+  .pc-win__light {
+    display: block;
+    width: var(--sp-2);
+    height: var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--border);
+  }
+  .pc-win__light--error { background: var(--error); }
+  .pc-win__light--warn { background: var(--warn); }
+  .pc-win__light--ok { background: var(--ok); }
+  .pc-win__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .pc-win__chip {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-win__body {
+    display: grid;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-2);
+  }
+
+  /* ── lines ──────────────────────────────────────────────────────── */
+  .pc-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    min-width: 0;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-line__mark { flex: none; }
+  .pc-line__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line--meta { font-size: var(--fs-xs); color: var(--dim); }
+  .pc-line--title { font-size: var(--fs-lg); font-weight: 600; }
+
+  /* ── .pc-config ─────────────────────────────────────────────────── */
+  .pc-config {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+  }
+  .pc-config__group {
+    padding: var(--sp-1) var(--sp-2);
+    border-top: var(--bw-1) solid var(--border);
+    background: var(--panel);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-config__group:first-child { border-top: 0; }
+  .pc-config__row {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) auto auto;
+    gap: var(--sp-2);
+    align-items: baseline;
+    min-width: 0;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-config__mark { color: var(--dim); }
+  .pc-config__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pc-config__meta {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-config__state {
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .pc-config__state--on { color: var(--ok); }
+  .pc-config__state--off { color: var(--dim); }
+  .pc-config__row.is-selected {
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-config__row.is-selected .pc-config__mark,
+  .pc-config__row.is-selected .pc-config__meta,
+  .pc-config__row.is-selected .pc-config__state { color: var(--ink); }
+
+  /* ── .pc-key / keybar ───────────────────────────────────────────── */
+  .pc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+  }
+  .pc-key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-2);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    line-height: var(--lh);
+    color: var(--dim);
+    background: transparent;
+    white-space: nowrap;
+  }
+  .pc-key b { color: var(--text); font-weight: 600; }
+  .pc-keybar {
+    justify-content: flex-end;
+    gap: var(--sp-1);
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+  }
+
+  /* ── .pc-meter / .pc-status ─────────────────────────────────────── */
+  .pc-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-meter__seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+  .pc-meter__seg--tight { gap: 0; }
+  .pc-meter__value { color: var(--text); }
+  .pc-meter__sep { color: var(--dim); }
+  .pc-meter__bar {
+    display: inline-block;
+    align-self: center;
+    width: 8ch;
+    height: calc(var(--bw-1) * 2);
+    background: var(--border);
+  }
+  .pc-meter__bar i {
+    display: block;
+    height: 100%;
+    width: var(--fill, 0%);
+    background: var(--accent);
+  }
+  .pc-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-status__group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-status__dot { flex: none; }
+  .pc-status__dot--ok { color: var(--ok); }
+  .pc-status__meta { color: var(--dim); }
+  .pc-status__sep { color: var(--dim); }
+
+  /* ── motion: stepped only ───────────────────────────────────────── */
+  .pc-spin {
+    display: inline-block;
+    color: var(--spin);
+    animation: pc-spin var(--spin-cycle) steps(8) infinite;
+  }
+  @keyframes pc-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (max-width: 700px) {
+    body { padding: var(--sp-3) var(--sp-2); }
+    .page { gap: var(--sp-4); }
+    .pc-config__meta { display: none; }
+    .pc-config__row { grid-template-columns: 2ch minmax(0, 1fr) auto; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page__head">
+    <p class="eyebrow">pi-console · example 02</p>
+    <h1>Configuration</h1>
+    <p class="lede">A <code>pi config</code> resource list: extensions, skills and prompts with
+      their on/off state. Enter selects, space flips, esc closes — the list is the keyboard.</p>
+    <p class="meta">pi config · 100 columns · 4 resources · 3 enabled</p>
+  </header>
+
+  <article class="pc-win" aria-label="pi config">
+    <div class="pc-win__bar">
+      <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+      <span class="pc-win__path">~ › pi › config</span>
+      <span class="pc-win__chip">4 resources</span>
+    </div>
+    <div class="pc-win__body">
+      <p class="pc-line pc-line--title"><span class="pc-line__text">[ pi config ]</span></p>
+      <p class="pc-line pc-line--meta">loaded from ~/.pi/agent · enter selects, space flips, esc closes</p>
+
+      <div class="pc-config">
+        <p class="pc-config__group">[Extensions]</p>
+        <div class="pc-config__row is-selected">
+          <span class="pc-config__mark">›</span>
+          <span class="pc-config__name">guard.ts</span>
+          <span class="pc-config__meta">commit guard · 1 rule</span>
+          <span class="pc-config__state pc-config__state--on">● on</span>
+        </div>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">lane.ts</span>
+          <span class="pc-config__meta">lane routing</span>
+          <span class="pc-config__state pc-config__state--off">○ off</span>
+        </div>
+        <p class="pc-config__group">[Skills]</p>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">guard-hooks-pi</span>
+          <span class="pc-config__meta">3 hooks</span>
+          <span class="pc-config__state pc-config__state--on">● on</span>
+        </div>
+        <p class="pc-config__group">[Prompts]</p>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">/verify</span>
+          <span class="pc-config__meta">runs guard tests</span>
+          <span class="pc-config__state pc-config__state--on">● on</span>
+        </div>
+      </div>
+
+      <p class="pc-line pc-line--meta">guard.ts · ~/.pi/agent/extensions/guard.ts · 1 rule · loaded</p>
+
+      <div class="pc-row pc-keybar">
+        <span class="pc-key"><b>enter</b> select</span>
+        <span class="pc-key"><b>esc</b> cancel</span>
+      </div>
+
+      <div class="pc-meter">
+        <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+        <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+        <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+        <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+      </div>
+      <div class="pc-status">
+        <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--ok">●</span><span>3 of 4 enabled · guard.ts selected</span></span>
+        <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B</span><span class="pc-status__sep">·</span><span class="pc-status__meta">10.3%</span></span>
+      </div>
+    </div>
+  </article>
+</main>
+</body>
+</html>

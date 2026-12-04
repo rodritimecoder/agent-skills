@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi-console · guard</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* pi-console · example — a guard refusal
+     principle: tokens-only-surface — changed: the dialog, the refusal and the
+     rule list reuse the same primitives; only --panel and --text stack, so the
+     modal reads as a layer without inventing a scrim colour.
+     principle: dim-never-on-band — changed: the command preview inside the
+     dialog is a prompt band and therefore --text at 8.19:1. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  h1, p { margin: 0; }
+
+  .page {
+    width: 100%;
+    max-width: calc(var(--cols-standard) * var(--cell-w) + var(--sp-4) + var(--bw-1) * 2);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--sp-5);
+  }
+  .page__head { display: grid; gap: var(--sp-2); }
+  .eyebrow { font-size: var(--fs-xs); color: var(--dim); }
+  h1 { font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh); }
+  .lede { max-width: 64ch; color: var(--text); }
+  .meta { font-size: var(--fs-xs); color: var(--dim); }
+  .spec-cap { font-size: var(--fs-xs); color: var(--dim); }
+
+  /* ── .pc-win ────────────────────────────────────────────────────── */
+  .pc-win {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+  }
+  .pc-win__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-bottom: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-win__lights { display: flex; flex: none; gap: var(--sp-1); }
+  .pc-win__light {
+    display: block;
+    width: var(--sp-2);
+    height: var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--border);
+  }
+  .pc-win__light--error { background: var(--error); }
+  .pc-win__light--warn { background: var(--warn); }
+  .pc-win__light--ok { background: var(--ok); }
+  .pc-win__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .pc-win__chip {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-win__body {
+    display: grid;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-2);
+  }
+
+  /* ── lines and bands ────────────────────────────────────────────── */
+  .pc-stack { display: grid; gap: 0; min-width: 0; }
+  .pc-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    min-width: 0;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-line__mark { flex: none; }
+  .pc-line__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line--meta { font-size: var(--fs-xs); color: var(--dim); }
+  .pc-line--error .pc-line__mark { color: var(--error); }
+  .pc-rule { border-top: var(--bw-1) solid var(--border); }
+
+  .pc-band {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--band);
+    color: var(--text);
+  }
+  .pc-band--prompt { background: var(--prompt); }
+
+  /* ── .pc-scene / .pc-dialog ─────────────────────────────────────── */
+  .pc-scene { position: relative; min-width: 0; }
+  .pc-scene__transcript {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-2);
+    color: var(--dim);
+  }
+  .pc-scene__transcript .pc-line { color: var(--dim); }
+  .pc-scene__transcript .pc-line__mark { color: var(--dim); }
+  .pc-scene__layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: end center;
+    padding: var(--sp-2) var(--sp-2) var(--sp-3);
+  }
+  .pc-dialog {
+    display: grid;
+    gap: var(--sp-2);
+    width: min(50ch, 100%);
+    min-width: 0;
+    padding: var(--sp-3);
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .pc-dialog__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pc-dialog__title span:last-child {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--dim);
+  }
+  .pc-dialog__body { font-size: var(--fs-md); color: var(--text); }
+  .pc-dialog__rule { border-top: var(--bw-1) solid var(--border); }
+  .pc-dialog__choice {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--dim);
+  }
+  .pc-dialog__choice.is-selected {
+    border-radius: var(--r-sm);
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-dialog__choice.is-selected * { color: var(--ink); }
+  .pc-dialog__hint { font-size: var(--fs-xs); color: var(--dim); }
+
+  /* ── .pc-config — the /guard rule list ──────────────────────────── */
+  .pc-config {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+  }
+  .pc-config__group {
+    padding: var(--sp-1) var(--sp-2);
+    border-top: var(--bw-1) solid var(--border);
+    background: var(--panel);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-config__group:first-child { border-top: 0; }
+  .pc-config__row {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) auto auto;
+    gap: var(--sp-2);
+    align-items: baseline;
+    min-width: 0;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-config--rules .pc-config__row {
+    grid-template-columns: 2ch minmax(0, 1fr) auto;
+  }
+  .pc-config__mark { color: var(--dim); }
+  .pc-config__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pc-config__meta { font-size: var(--fs-xs); color: var(--dim); }
+  .pc-config__state { font-size: var(--fs-xs); white-space: nowrap; }
+  .pc-config__state--allow { color: var(--ok); }
+  .pc-config__state--deny { color: var(--error); }
+  .pc-config__state--ask { color: var(--warn); }
+  .pc-config__row.is-selected {
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-config__row.is-selected .pc-config__mark,
+  .pc-config__row.is-selected .pc-config__meta,
+  .pc-config__row.is-selected .pc-config__state { color: var(--ink); }
+
+  /* ── .pc-key / keybar ───────────────────────────────────────────── */
+  .pc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+  }
+  .pc-key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-2);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    line-height: var(--lh);
+    color: var(--dim);
+    background: transparent;
+    white-space: nowrap;
+  }
+  .pc-key b { color: var(--text); font-weight: 600; }
+  .pc-keybar {
+    justify-content: flex-end;
+    gap: var(--sp-1);
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+  }
+
+  /* ── .pc-meter / .pc-status ─────────────────────────────────────── */
+  .pc-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-meter__seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+  .pc-meter__seg--tight { gap: 0; }
+  .pc-meter__value { color: var(--text); }
+  .pc-meter__sep { color: var(--dim); }
+  .pc-meter__bar {
+    display: inline-block;
+    align-self: center;
+    width: 8ch;
+    height: calc(var(--bw-1) * 2);
+    background: var(--border);
+  }
+  .pc-meter__bar i {
+    display: block;
+    height: 100%;
+    width: var(--fill, 0%);
+    background: var(--accent);
+  }
+  .pc-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-status__group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-status__dot { flex: none; }
+  .pc-status__dot--blocked { color: var(--error); }
+  .pc-status__meta { color: var(--dim); }
+  .pc-status__sep { color: var(--dim); }
+
+  /* ── motion: stepped only ───────────────────────────────────────── */
+  .pc-spin {
+    display: inline-block;
+    color: var(--spin);
+    animation: pc-spin var(--spin-cycle) steps(8) infinite;
+  }
+  @keyframes pc-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (min-width: 701px) {
+    .pc-scene { min-height: calc(var(--cell-h) * 18); }
+  }
+  @media (max-width: 700px) {
+    body { padding: var(--sp-3) var(--sp-2); }
+    .page { gap: var(--sp-4); }
+    .pc-scene { display: grid; gap: var(--sp-2); }
+    .pc-scene__layer { position: static; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page__head">
+    <p class="eyebrow">pi-console · example 03</p>
+    <h1>Guard</h1>
+    <p class="lede">kem-guard holds a commit at the confirm step, then refuses it with the
+      rule that fired. The transcript behind the dialog stays in <code>--dim</code>; the dialog
+      is the only raised surface.</p>
+    <p class="meta">confirm · refusal · rule list · 100 columns</p>
+  </header>
+
+  <article class="pc-win" aria-label="kem-guard refusal">
+    <div class="pc-win__bar">
+      <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+      <span class="pc-win__path">~ › pi › session</span>
+      <span class="pc-win__chip">kem-guard</span>
+    </div>
+    <div class="pc-win__body">
+
+      <div class="pc-scene">
+        <div class="pc-scene__transcript">
+          <p class="pc-line"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">add a guard rule that blocks writes to src/guard.ts</span></p>
+          <p class="pc-line"><span class="pc-line__mark">●</span><span class="pc-line__text">read  src/guard.ts · 42 lines</span></p>
+          <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">Took 0.2s</span></p>
+          <p class="pc-line"><span class="pc-line__mark">●</span><span class="pc-line__text">write  src/guard.ts · +18 −2</span></p>
+          <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">R2 no-write-outside-tests · loaded</span></p>
+          <p class="pc-line"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">run the guard tests</span></p>
+          <p class="pc-line"><span class="pc-line__mark">●</span><span class="pc-line__text">bash  pnpm test --filter guard</span></p>
+          <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">12 tests passed · 214ms</span></p>
+          <p class="pc-line"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">commit the guard rule</span></p>
+          <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">kem-guard is asking</span></p>
+        </div>
+        <div class="pc-scene__layer">
+          <div class="pc-dialog">
+            <p class="pc-dialog__title">kem-guard <span>confirm</span></p>
+            <p class="pc-dialog__body">Allow this action?</p>
+            <div class="pc-dialog__rule"></div>
+            <div class="pc-band pc-band--prompt">
+              <p class="pc-line"><span class="pc-line__mark">$</span><span class="pc-line__text">git commit -m "guard: block writes"</span></p>
+            </div>
+            <p class="pc-dialog__hint">R2 · no-write-outside-tests · src/guard.ts</p>
+            <div class="pc-dialog__choice is-selected"><span>▸</span><span>allow once</span></div>
+            <div class="pc-dialog__choice"><span> </span><span>deny</span></div>
+            <div class="pc-dialog__rule"></div>
+            <p class="pc-dialog__hint">enter allow · esc deny</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pc-rule" aria-hidden="true"></div>
+      <p class="spec-cap">refusal · deny, or allow and let the rule fire</p>
+      <p class="pc-line pc-line--error"><span class="pc-line__mark">✗</span><span class="pc-line__text">commit refused — kem-guard R2 · no-write-outside-tests</span></p>
+      <p class="pc-line pc-line--meta">src/guard.ts is a protected path · allow with /guard R2 or move the write into tests/</p>
+
+      <div class="pc-config pc-config--rules">
+        <p class="pc-config__group">[ /guard · 4 rules ]</p>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">R1 · read  **/*</span>
+          <span class="pc-config__state pc-config__state--allow">allow</span>
+        </div>
+        <div class="pc-config__row is-selected">
+          <span class="pc-config__mark">›</span>
+          <span class="pc-config__name">R2 · write  src/guard.ts</span>
+          <span class="pc-config__state pc-config__state--deny">deny</span>
+        </div>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">R3 · run  pnpm *</span>
+          <span class="pc-config__state pc-config__state--allow">allow</span>
+        </div>
+        <div class="pc-config__row">
+          <span class="pc-config__mark"> </span>
+          <span class="pc-config__name">R4 · commit  *</span>
+          <span class="pc-config__state pc-config__state--ask">ask</span>
+        </div>
+      </div>
+      <p class="pc-line pc-line--meta">loaded from ~/.pi/agent/extensions/guard.ts · denials are logged, not retried</p>
+
+      <div class="pc-row pc-keybar">
+        <span class="pc-key"><b>↑↓</b> select</span>
+        <span class="pc-key"><b>enter</b> allow</span>
+        <span class="pc-key"><b>esc</b> cancel</span>
+      </div>
+
+      <div class="pc-meter">
+        <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+        <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+        <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+        <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+      </div>
+      <div class="pc-status">
+        <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--blocked">●</span><span>kem-guard 1 blocked</span></span>
+        <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B</span><span class="pc-status__sep">·</span><span class="pc-status__meta">10.3%</span></span>
+      </div>
+    </div>
+  </article>
+</main>
+</body>
+</html>

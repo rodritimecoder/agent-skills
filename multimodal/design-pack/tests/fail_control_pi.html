@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fail control pi — one deliberate token drift</title>
+<style>
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+  }
+  .pc-win {
+    width: var(--win-max-w);
+    padding: var(--sp-3);
+    border: var(--bw-1) solid var(--border);
+    background: var(--panel);
+  }
+  .pc-band {
+    padding: var(--sp-2);
+    background: var(--band);
+    color: var(--text);
+  }
+  .pc-meter {
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--prompt);
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+<main class="pc-win">
+  <p class="pc-line">pi console control — this page must fail verify</p>
+  <div class="pc-band">tool output band</div>
+  <p class="pc-line" style="color:#ff0000">deliberate drift: a raw hex outside the token contract</p>
+  <div class="pc-meter" aria-hidden="true">model 4.1 · context 62% · ready</div>
+</main>
+</body>
+</html>

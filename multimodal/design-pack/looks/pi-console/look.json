@@ -1,0 +1,57 @@
+{
+  "name": "pi-console",
+  "description": "Dark, mono, TUI-first Pi console: 86% ink, exact character grid, functional ANSI colour, stepped motion.",
+  "motion": {
+    "mode": "stepped",
+    "allow_keywords": ["none", "inherit", "initial", "unset", "revert", "linear"],
+    "allow_steps": true,
+    "allow_linear": true,
+    "curve_token_prefixes": [],
+    "duration_token_prefixes": ["--step-", "--blink-", "--spin-", "--caret-"]
+  },
+  "tokens": {
+    "font_prefixes": ["--font-"],
+    "size_prefixes": ["--fs-"],
+    "radius_prefixes": ["--r-"],
+    "allow_color_mix_with_vars": false
+  },
+  "sprites": {
+    "enabled": false
+  },
+  "check": {
+    "viewports": ["375x812", "480x320", "640x400", "768x1024", "800x600", "1280x800", "1440x900"],
+    "theme_variants": [],
+    "min_type_px": 12.0,
+    "min_contrast": 4.5,
+    "max_press_ms": 100.0,
+    "fallback_bg": [11, 13, 16],
+    "clip_selectors": [
+      ".pc-win", ".pc-line", ".pc-band", ".pc-key", ".pc-meter",
+      ".pc-config", ".pc-diff", ".pc-tool"
+    ],
+    "group_selectors": [
+      ".pc-col", ".pc-panes", ".pc-row", ".pc-stack"
+    ],
+    "forbidden_selectors": [
+      ".pc-win button", ".pc-win input", ".pc-win select", ".pc-win textarea"
+    ],
+    "forbidden_reason": "forbidden web control {el} inside terminal .pc-win; drive actions with .pc-key shortcuts",
+    "skip_contrast_selectors": [
+      "[aria-hidden=\"true\"]", ".is-disabled", "[disabled]", "[aria-disabled=\"true\"]"
+    ],
+    "shortcut_selector": ".pc-key",
+    "tab_stop_selectors": [
+      "a[href]", "button", "input", "select", "textarea",
+      "[tabindex]", "[role=\"switch\"]", "[role=\"tab\"]", ".pc-key"
+    ],
+    "interactive_selectors": [
+      "a[href]", "button:not([disabled])", ".pc-key:not(.is-disabled)"
+    ],
+    "text_selectors": [
+      "p", "span", "div", "a", "b", "figcaption",
+      "h1", "h2", "h3", "h4", "h5", "h6",
+      "code", "button", "label", "li", "td", "th",
+      ".pc-line", ".pc-band", ".pc-key", ".pc-meter", ".pc-status"
+    ]
+  }
+}

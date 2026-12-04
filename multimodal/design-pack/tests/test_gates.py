@@ -470,6 +470,28 @@ class TestDesignPackGates(unittest.TestCase):
             any("stepped motion" in msg and "steps(" in msg for msg in fails), fails
         )
 
+    def test_verify_fails_on_pi_console_control(self):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(DESIGN_PACK),
+                "verify",
+                "--look",
+                "pi-console",
+                str(ROOT / "tests" / "fail_control_pi.html"),
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["look"], "pi-console")
+        self.assertFalse(data["pass"])
+        fails = data["files"][0]["fail"]
+        self.assertEqual(len(fails), 1, fails)
+        self.assertTrue(any("undeclared colour #ff0000" in msg for msg in fails), fails)
+
     def test_check_passes_material3_expressive(self):
         proc = run_check([str(M3_LOOK)])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

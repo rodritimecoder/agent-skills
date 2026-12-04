@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi-console · ghostty grid</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* pi-console · profile page — the terminal substrate, drawn
+     principle: one-grid — changed: every width below is a column count times
+     1ch; the 80/100/120 rulers and the 24-row skeleton are the profile's
+     numbers, not decorative measurements.
+     principle: tokens-only-surface — changed: the ANSI-16 row is built from
+     look tokens only; slots 9-15 are aliases of 1-7, so no extra hue enters. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  h1, h2, p, figure { margin: 0; }
+
+  .page {
+    max-width: calc(var(--win-max-w) + var(--sp-8));
+    margin: 0 auto;
+    display: grid;
+    gap: var(--sp-7);
+  }
+  .page__head { display: grid; gap: var(--sp-2); }
+  .eyebrow { font-size: var(--fs-xs); color: var(--dim); }
+  h1 { font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh); }
+  .lede { max-width: 70ch; color: var(--text); }
+  .meta { font-size: var(--fs-xs); color: var(--dim); }
+
+  .matrix { display: grid; gap: var(--sp-3); }
+  .matrix__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    padding-top: var(--sp-2);
+    border-top: var(--bw-1) solid var(--border);
+  }
+  .matrix__head h2 { font-size: var(--fs-xl); font-weight: 600; }
+  .matrix__n {
+    color: var(--dim);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    margin-right: var(--sp-1);
+  }
+  .matrix__head p { font-size: var(--fs-xs); color: var(--dim); }
+  .spec { display: grid; gap: var(--sp-1); min-width: 0; }
+  .spec__label { font-size: var(--fs-xs); color: var(--dim); }
+  .spec__label b { color: var(--text); font-weight: 600; }
+
+  /* ── .pc-win ────────────────────────────────────────────────────── */
+  .pc-win {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+  }
+  .pc-win__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-bottom: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-win__lights { display: flex; flex: none; gap: var(--sp-1); }
+  .pc-win__light {
+    display: block;
+    width: var(--sp-2);
+    height: var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--border);
+  }
+  .pc-win__light--error { background: var(--error); }
+  .pc-win__light--warn { background: var(--warn); }
+  .pc-win__light--ok { background: var(--ok); }
+  .pc-win__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .pc-win__chip {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-win__body {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+    padding: var(--sp-2);
+  }
+
+  /* ── lines ──────────────────────────────────────────────────────── */
+  .pc-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    min-width: 0;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-line__mark { flex: none; }
+  .pc-line__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line--meta { font-size: var(--fs-xs); color: var(--dim); }
+
+  /* ── column grid canvases ───────────────────────────────────────── */
+  .grid-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: var(--sp-1);
+  }
+  .grid-win {
+    width: auto;
+    font-size: var(--fs-xs);
+    min-width: calc(var(--cols) * var(--cell-w) + var(--sp-4) + var(--bw-1) * 2);
+  }
+  .grid-win .pc-win__body { gap: var(--sp-2); }
+  .ruler {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1ch;
+    align-items: end;
+    height: var(--sp-5);
+    border-bottom: var(--bw-1) solid var(--border);
+  }
+  .ruler__major {
+    height: 100%;
+    border-left: var(--bw-1) solid var(--dim);
+  }
+  .ruler__minor {
+    height: 40%;
+    border-left: var(--bw-1) solid var(--border);
+  }
+  .ruler__labels {
+    display: flex;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .ruler__labels span {
+    width: 10ch;
+    text-align: right;
+  }
+
+  /* ── cell proportions ───────────────────────────────────────────── */
+  .cell-row { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .cell {
+    box-sizing: content-box;
+    display: grid;
+    place-items: center;
+    width: var(--cell-w);
+    height: var(--cell-h);
+    border: var(--bw-1) solid var(--border);
+    background: var(--panel);
+    font-size: var(--fs-xs);
+    color: var(--text);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--sp-3);
+    font-size: var(--fs-xs);
+  }
+  .facts__k { color: var(--dim); }
+  .facts__v { color: var(--text); }
+
+  /* ── 24-row skeleton ────────────────────────────────────────────── */
+  .skel { display: grid; }
+  .skel__row {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2);
+    height: var(--cell-h);
+    min-width: 0;
+  }
+  .skel__n { color: var(--dim); font-size: var(--fs-xs); }
+  .skel__bar {
+    display: block;
+    width: var(--w, 20ch);
+    max-width: 100%;
+    height: calc(var(--cell-h) / 2);
+    background: var(--border);
+  }
+  .skel__label { color: var(--dim); font-size: var(--fs-xs); white-space: nowrap; }
+  .skel__row--head { border-top: var(--bw-1) solid var(--border); }
+  .skel__row--head .skel__bar { background: var(--text); }
+  .skel__row--meta .skel__bar { background: var(--dim); }
+  .skel__row--band .skel__bar { background: var(--band); }
+  .skel__row--out .skel__bar { background: var(--border); }
+  .skel__row--work .skel__bar { background: var(--spin); }
+  .skel__row--input .skel__bar { background: var(--prompt); }
+  .skel__row--keys .skel__bar { background: var(--border); }
+  .skel__row--status .skel__bar { background: var(--ok); }
+
+  /* ── ANSI-16 ────────────────────────────────────────────────────── */
+  .ansi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: var(--sp-2);
+  }
+  .ansi__cell { display: grid; gap: var(--sp-1); min-width: 0; }
+  .ansi__swatch {
+    display: block;
+    height: var(--sp-5);
+    border: var(--bw-1) solid var(--border);
+  }
+  .ansi__label { font-size: var(--fs-xs); color: var(--dim); }
+  .ansi__label b { color: var(--text); font-weight: 600; }
+  .sw--0 { background: var(--ink); }
+  .sw--1 { background: var(--error); }
+  .sw--2 { background: var(--ok); }
+  .sw--3 { background: var(--warn); }
+  .sw--4 { background: var(--accent); }
+  .sw--5 { background: var(--spin); }
+  .sw--6 { background: var(--accent); }
+  .sw--7 { background: var(--text); }
+  .sw--8 { background: var(--dim); }
+  .sw--9 { background: var(--error); }
+  .sw--10 { background: var(--ok); }
+  .sw--11 { background: var(--warn); }
+  .sw--12 { background: var(--accent); }
+  .sw--13 { background: var(--spin); }
+  .sw--14 { background: var(--accent); }
+  .sw--15 { background: var(--text); }
+
+  /* ── glyph set ──────────────────────────────────────────────────── */
+  .glyphs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: var(--sp-2);
+  }
+  .glyph {
+    display: grid;
+    justify-items: center;
+    gap: 0;
+    padding: var(--sp-1) var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    min-width: 0;
+  }
+  .glyph__char { font-size: var(--fs-xl); color: var(--text); line-height: var(--lh); }
+  .glyph__name { font-size: var(--fs-xs); color: var(--dim); text-align: center; }
+
+  /* ── .pc-meter / .pc-status ─────────────────────────────────────── */
+  .pc-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-meter__seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+  .pc-meter__seg--tight { gap: 0; }
+  .pc-meter__value { color: var(--text); }
+  .pc-meter__sep { color: var(--dim); }
+  .pc-meter__bar {
+    display: inline-block;
+    align-self: center;
+    width: 8ch;
+    height: calc(var(--bw-1) * 2);
+    background: var(--border);
+  }
+  .pc-meter__bar i {
+    display: block;
+    height: 100%;
+    width: var(--fill, 0%);
+    background: var(--accent);
+  }
+  .pc-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-status__group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-status__dot { flex: none; }
+  .pc-status__dot--idle { color: var(--dim); }
+  .pc-status__meta { color: var(--dim); }
+  .pc-status__sep { color: var(--dim); }
+
+  /* ── motion: stepped only ───────────────────────────────────────── */
+  .pc-spin {
+    display: inline-block;
+    color: var(--spin);
+    animation: pc-spin var(--spin-cycle) steps(8) infinite;
+  }
+  @keyframes pc-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (max-width: 700px) {
+    body { padding: var(--sp-3) var(--sp-2); }
+    .page { gap: var(--sp-6); }
+    .grid-win--skeleton { min-width: 0; width: 100%; }
+    .skel__label { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page__head">
+    <p class="eyebrow">pi-console · profile · ghostty</p>
+    <h1>Ghostty grid</h1>
+    <p class="lede">The terminal substrate drawn from the same tokens: three column widths,
+      the cell proportion, the 24-row skeleton, the ANSI-16 slots and the glyph set.
+      Layout is measured in cells — resizing the font changes the cell, not the column count.</p>
+    <p class="meta">reference renderer Ghostty · cell 1ch × 1.5 · rows 24 · keyboard only</p>
+  </header>
+
+  <!-- ── 01 · column rulers ──────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">01</span>column rulers</h2>
+      <p>80 · 100 · 120 — text budget is columns − 2 · scroll the canvas at narrow widths</p>
+    </div>
+
+    <figure class="spec">
+      <figcaption class="spec__label"><b>80 columns</b> — 78-cell budget · minimum · the header collapses</figcaption>
+      <div class="grid-scroll">
+        <div class="pc-win grid-win" style="--cols: 80">
+          <div class="pc-win__bar">
+            <span class="pc-win__path">80 columns</span>
+            <span class="pc-win__chip">minimum</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="ruler" data-cols="80" aria-hidden="true"></div>
+            <p class="pc-line"><span class="pc-line__text">[Context] ~/src/my-agent-skills/AGENTS.md</span></p>
+            <p class="pc-line"><span class="pc-line__text">read docs docs/extensions.md (ctrl+o to expand)</span></p>
+            <p class="pc-line"><span class="pc-line__text">$ pnpm test --filter guard --reporter=dot</span></p>
+            <p class="pc-line pc-line--meta">enter select · esc cancel</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="spec">
+      <figcaption class="spec__label"><b>100 columns</b> — 98-cell budget · default transcript · one extra band stays whole</figcaption>
+      <div class="grid-scroll">
+        <div class="pc-win grid-win" style="--cols: 100">
+          <div class="pc-win__bar">
+            <span class="pc-win__path">100 columns</span>
+            <span class="pc-win__chip">default</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="ruler" data-cols="100" aria-hidden="true"></div>
+            <p class="pc-line"><span class="pc-line__text">[Context] ~/src/my-agent-skills/AGENTS.md · 14.2k tokens</span></p>
+            <p class="pc-line"><span class="pc-line__text">$ pnpm test --filter guard --reporter=dot &amp;&amp; pnpm typecheck --noEmit</span></p>
+            <p class="pc-line"><span class="pc-line__text">● src/guard.test.ts (12 tests) 214ms · 1 file, 12 tests</span></p>
+            <p class="pc-line pc-line--meta">↑↓ move · enter select · esc cancel</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="spec">
+      <figcaption class="spec__label"><b>120 columns</b> — 118-cell budget · wide tool output · the status row does not move</figcaption>
+      <div class="grid-scroll">
+        <div class="pc-win grid-win" style="--cols: 120">
+          <div class="pc-win__bar">
+            <span class="pc-win__path">120 columns</span>
+            <span class="pc-win__chip">wide</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="ruler" data-cols="120" aria-hidden="true"></div>
+            <p class="pc-line"><span class="pc-line__text">[Context] ~/src/my-agent-skills/AGENTS.md · 14.2k tokens · 3 resources · system theme</span></p>
+            <p class="pc-line"><span class="pc-line__text">$ pnpm test --filter guard --reporter=dot &amp;&amp; pnpm typecheck --noEmit &amp;&amp; pnpm lint --max-warnings 0</span></p>
+            <p class="pc-line"><span class="pc-line__text">● src/guard.test.ts (12 tests) 214ms · src/lane.test.ts (4 tests) 96ms · 2 files, 16 tests</span></p>
+            <p class="pc-line pc-line--meta">↑↓ move · enter select · ctrl+o expand · esc cancel</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </section>
+
+  <!-- ── 02 · cell ──────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">02</span>cell proportion</h2>
+      <p>1ch × 1.5em · --sp-2 padding on all four sides</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">cell · 1ch × 1.5em</span>
+          <span class="pc-win__chip">grid</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="cell-row" aria-hidden="true">
+            <span class="cell">M</span><span class="cell">o</span><span class="cell">n</span><span class="cell">o</span><span class="cell">.</span><span class="cell">M</span>
+          </div>
+          <div class="facts">
+            <span class="facts__k">width</span><span class="facts__v">1ch — the width of one character</span>
+            <span class="facts__k">height</span><span class="facts__v">1.5em — line-height × one line</span>
+            <span class="facts__k">padding</span><span class="facts__v">--sp-2 on all four sides of the window</span>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>the cell is the unit</b> — the column count survives a font-size change; the window is 80 / 100 / 120 cells wide, never a pixel width</p>
+    </div>
+  </section>
+
+  <!-- ── 03 · 24 rows ───────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">03</span>24-row skeleton</h2>
+      <p>at 100 columns · rows 21-24 never move</p>
+    </div>
+    <div class="spec">
+      <div class="grid-scroll">
+        <div class="pc-win grid-win grid-win--skeleton" style="--cols: 100">
+          <div class="pc-win__bar">
+            <span class="pc-win__path">24 rows · one screen</span>
+            <span class="pc-win__chip">100 cols</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="skel" data-skeleton></div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>row 1 header · 2-3 meta · 4-20 transcript · 21 working · 22 input · 23 keybar · 24 status</b></p>
+    </div>
+  </section>
+
+  <!-- ── 04 · ANSI-16 ───────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">04</span>ANSI-16</h2>
+      <p>from the token palette · 9-15 are aliases</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">ANSI-16 · look tokens</span>
+          <span class="pc-win__chip">no 256-colour</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="ansi">
+            <div class="ansi__cell"><span class="ansi__swatch sw--0" aria-hidden="true"></span><span class="ansi__label"><b>0</b> black · ink</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--1" aria-hidden="true"></span><span class="ansi__label"><b>1</b> red · error</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--2" aria-hidden="true"></span><span class="ansi__label"><b>2</b> green · ok</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--3" aria-hidden="true"></span><span class="ansi__label"><b>3</b> yellow · warn</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--4" aria-hidden="true"></span><span class="ansi__label"><b>4</b> blue · accent</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--5" aria-hidden="true"></span><span class="ansi__label"><b>5</b> magenta · spin</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--6" aria-hidden="true"></span><span class="ansi__label"><b>6</b> cyan · accent</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--7" aria-hidden="true"></span><span class="ansi__label"><b>7</b> white · text</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--8" aria-hidden="true"></span><span class="ansi__label"><b>8</b> br-black · dim</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--9" aria-hidden="true"></span><span class="ansi__label"><b>9</b> br-red · alias 1</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--10" aria-hidden="true"></span><span class="ansi__label"><b>10</b> br-green · alias 2</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--11" aria-hidden="true"></span><span class="ansi__label"><b>11</b> br-yellow · alias 3</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--12" aria-hidden="true"></span><span class="ansi__label"><b>12</b> br-blue · alias 4</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--13" aria-hidden="true"></span><span class="ansi__label"><b>13</b> br-magenta · alias 5</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--14" aria-hidden="true"></span><span class="ansi__label"><b>14</b> br-cyan · alias 6</span></div>
+            <div class="ansi__cell"><span class="ansi__swatch sw--15" aria-hidden="true"></span><span class="ansi__label"><b>15</b> br-white · alias 7</span></div>
+          </div>
+          <p class="pc-line pc-line--meta">the look never emits bright SGR: 9-15 alias 1-7, so a program cannot drift outside the palette</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 05 · glyphs ────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">05</span>glyph set</h2>
+      <p>single-cell BMP · any mono · no Nerd Font, no emoji</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">glyphs · BMP only</span>
+          <span class="pc-win__chip">21 cells</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="glyphs">
+            <div class="glyph"><span class="glyph__char">─</span><span class="glyph__name">2500 rule</span></div>
+            <div class="glyph"><span class="glyph__char">│</span><span class="glyph__name">2502 divider</span></div>
+            <div class="glyph"><span class="glyph__char">┌</span><span class="glyph__name">250C corner</span></div>
+            <div class="glyph"><span class="glyph__char">┐</span><span class="glyph__name">2510 corner</span></div>
+            <div class="glyph"><span class="glyph__char">└</span><span class="glyph__name">2514 corner</span></div>
+            <div class="glyph"><span class="glyph__char">┘</span><span class="glyph__name">2518 corner</span></div>
+            <div class="glyph"><span class="glyph__char">├</span><span class="glyph__name">251C junction</span></div>
+            <div class="glyph"><span class="glyph__char">┤</span><span class="glyph__name">2524 junction</span></div>
+            <div class="glyph"><span class="glyph__char">┬</span><span class="glyph__name">252C junction</span></div>
+            <div class="glyph"><span class="glyph__char">┴</span><span class="glyph__name">2534 junction</span></div>
+            <div class="glyph"><span class="glyph__char">┼</span><span class="glyph__name">253C junction</span></div>
+            <div class="glyph"><span class="glyph__char">·</span><span class="glyph__name">00B7 separator</span></div>
+            <div class="glyph"><span class="glyph__char">●</span><span class="glyph__name">25CF filled</span></div>
+            <div class="glyph"><span class="glyph__char">○</span><span class="glyph__name">25CB hollow</span></div>
+            <div class="glyph"><span class="glyph__char">◐</span><span class="glyph__name">25D0 working</span></div>
+            <div class="glyph"><span class="glyph__char">▸</span><span class="glyph__name">25B8 collapsed</span></div>
+            <div class="glyph"><span class="glyph__char">›</span><span class="glyph__name">203A prompt</span></div>
+            <div class="glyph"><span class="glyph__char">$</span><span class="glyph__name">0024 shell</span></div>
+            <div class="glyph"><span class="glyph__char">&gt;</span><span class="glyph__name">003E input</span></div>
+            <div class="glyph"><span class="glyph__char">…</span><span class="glyph__name">2026 ellipsis</span></div>
+            <div class="glyph"><span class="glyph__char">∴</span><span class="glyph__name">2234 optional</span></div>
+          </div>
+          <p class="pc-line pc-line--meta">the ellipsis is one cell U+2026, never three dots; ligatures off so =&gt; never collapses</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── status line: every page ends here ───────────────────────── -->
+  <footer class="pc-win" aria-label="status line">
+    <div class="pc-win__body">
+      <div class="pc-meter">
+        <span class="pc-meter__seg"><span class="pc-spin" aria-hidden="true">◐</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+        <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+        <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+        <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+      </div>
+      <div class="pc-status">
+        <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--idle">○</span><span>ghostty grid · 80 / 100 / 120</span></span>
+        <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B</span><span class="pc-status__sep">·</span><span class="pc-status__meta">10.3%</span></span>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script>
+  (function () {
+    document.querySelectorAll("[data-cols]").forEach(function (el) {
+      var n = Number(el.getAttribute("data-cols"));
+      for (var i = 1; i <= n; i += 1) {
+        var cell = document.createElement("i");
+        if (i % 10 === 0) cell.className = "ruler__major";
+        else if (i % 5 === 0) cell.className = "ruler__minor";
+        el.appendChild(cell);
+      }
+      var labels = document.createElement("div");
+      labels.className = "ruler__labels";
+      for (var j = 10; j <= n; j += 10) {
+        var tick = document.createElement("span");
+        tick.textContent = String(j);
+        labels.appendChild(tick);
+      }
+      el.insertAdjacentElement("afterend", labels);
+    });
+
+    var rows = [
+      ["01", "head", "34ch", "header / resource title"],
+      ["02", "meta", "26ch", "startup or session meta"],
+      ["03", "meta", "22ch", ""]
+    ];
+    for (var k = 4; k <= 20; k += 1) {
+      rows.push([
+        String(k).padStart(2, "0"),
+        k % 2 === 0 ? "band" : "out",
+        (k % 2 === 0 ? 56 : 44) + "ch",
+        k === 4 ? "transcript · bands and output" : ""
+      ]);
+    }
+    rows.push(["21", "work", "26ch", "working line"]);
+    rows.push(["22", "input", "46ch", "input row"]);
+    rows.push(["23", "keys", "30ch", "keybar"]);
+    rows.push(["24", "status", "54ch", "status line · mandatory"]);
+
+    var host = document.querySelector("[data-skeleton]");
+    rows.forEach(function (row) {
+      var el = document.createElement("div");
+      el.className = "skel__row skel__row--" + row[1];
+      el.innerHTML =
+        '<span class="skel__n">' + row[0] + "</span>" +
+        '<span class="skel__bar" style="--w:' + row[2] + '"></span>' +
+        '<span class="skel__label">' + row[3] + "</span>";
+      host.appendChild(el);
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+[
+  {
+    "file": "ref_01_window.png",
+    "x": 600,
+    "y": 240,
+    "hex": "#000000",
+    "role": "ink",
+    "source_px": [700, 300],
+    "note": "window body / page background; flat 5x5 patch"
+  },
+  {
+    "file": "ref_01_window.png",
+    "x": 600,
+    "y": 540,
+    "hex": "#000000",
+    "role": "panel",
+    "source_px": [700, 600],
+    "note": "window body; identical to ink in this capture - the theme has one background"
+  },
+  {
+    "file": "ref_01_window.png",
+    "x": 40,
+    "y": 48,
+    "hex": "#ec6765",
+    "role": "error",
+    "source_px": [140, 108],
+    "note": "macOS traffic-light red (window chrome); no error surface exists in this capture"
+  },
+  {
+    "file": "ref_01_window.png",
+    "x": 90,
+    "y": 48,
+    "hex": "#f2ca44",
+    "role": "warn",
+    "source_px": [190, 108],
+    "note": "macOS traffic-light yellow (window chrome); the only saturated yellow text in content is the line-range blend below"
+  },
+  {
+    "file": "ref_01_window.png",
+    "x": 136,
+    "y": 48,
+    "hex": "#65c466",
+    "role": "ok",
+    "source_px": [236, 108],
+    "note": "macOS traffic-light green (window chrome); no green tool/output text exists in this capture"
+  },
+  {
+    "file": "ref_01_window.png",
+    "x": 184,
+    "y": 40,
+    "hex": "#88cbf1",
+    "role": "accent",
+    "source_px": [284, 100],
+    "note": "title-bar folder glyph (gradient emoji); the only blue in the capture - content links/paths render teal #95bdb7"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 14,
+    "y": 16,
+    "hex": "#333333",
+    "role": "border",
+    "source_px": [114, 716],
+    "note": "left window frame at the prompt-band junction; the frame is 2 px, so a 5x5 median only resolves at a junction where the adjacent fill supplies five more values at or above the frame value"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 600,
+    "y": 60,
+    "hex": "#343540",
+    "role": "prompt",
+    "source_px": [700, 760],
+    "note": "user-prompt band fill (blue-grey); flat 5x5 patch"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 513,
+    "y": 136,
+    "hex": "#808080",
+    "role": "mid",
+    "source_px": [613, 836],
+    "note": "italic planning line and tool-output body text; secondary above dim"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 600,
+    "y": 400,
+    "hex": "#2a3229",
+    "role": "band",
+    "source_px": [700, 1100],
+    "note": "tool-result band fill (green-grey); flat 5x5 patch"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 112,
+    "y": 309,
+    "hex": "#d4d4d4",
+    "role": "text",
+    "source_px": [212, 1009],
+    "note": "bold command glyph interior; regular-weight glyphs are too thin for a stable 5x5 median"
+  },
+  {
+    "file": "ref_02_transcript.png",
+    "x": 411,
+    "y": 673,
+    "hex": "#dfe04e",
+    "role": "highlight",
+    "source_px": [511, 1373],
+    "note": "5x5 median of the yellow line-range numerals; source stroke is #ffff54, so this is an anti-aliased blend, not a flat palette colour"
+  },
+  {
+    "file": "ref_03_footer.png",
+    "x": 1205,
+    "y": 148,
+    "hex": "#666666",
+    "role": "dim",
+    "source_px": [1305, 1558],
+    "note": "footer status glyph interior; body/hint text in the capture"
+  }
+]

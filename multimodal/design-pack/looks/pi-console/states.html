@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi-console · states and primitives</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* pi-console · state matrix
+     principle: tokens-only-surface — changed: every colour, size, radius and
+     duration resolves through tokens.css; no component value is written
+     literally, so a palette change moves the whole matrix.
+     principle: dim-never-on-band — changed: band and prompt copy uses --text
+     (8.93:1 / 8.19:1); --dim is restricted to the ink ground and --panel. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  h1, h2, h3, p, figure { margin: 0; }
+
+  /* ── page shell ─────────────────────────────────────────────────── */
+  .page {
+    max-width: calc(var(--win-max-w) + var(--sp-8));
+    margin: 0 auto;
+    display: grid;
+    gap: var(--sp-8);
+  }
+  .page__head { display: grid; gap: var(--sp-2); }
+  .eyebrow {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  h1 {
+    font-size: var(--fs-2xl);
+    font-weight: 600;
+    line-height: var(--lh);
+  }
+  .lede {
+    max-width: 68ch;
+    color: var(--text);
+  }
+  .meta {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .matrix { display: grid; gap: var(--sp-3); }
+  .matrix__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    padding-top: var(--sp-2);
+    border-top: var(--bw-1) solid var(--border);
+  }
+  .matrix__head h2 {
+    font-size: var(--fs-xl);
+    font-weight: 600;
+  }
+  .matrix__n {
+    color: var(--dim);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    margin-right: var(--sp-1);
+  }
+  .matrix__head p {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+
+  /* ── specimen frame ─────────────────────────────────────────────── */
+  .spec { display: grid; gap: var(--sp-1); min-width: 0; }
+  .spec__label {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .spec__label b { color: var(--text); font-weight: 600; }
+  .spec-cap {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+
+  /* ── .pc-win ────────────────────────────────────────────────────── */
+  .pc-win {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+  }
+  .pc-win__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-bottom: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-win__lights { display: flex; flex: none; gap: var(--sp-1); }
+  .pc-win__light {
+    display: block;
+    width: var(--sp-2);
+    height: var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--border);
+  }
+  .pc-win__light--error { background: var(--error); }
+  .pc-win__light--warn { background: var(--warn); }
+  .pc-win__light--ok { background: var(--ok); }
+  .pc-win__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .pc-win__chip {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-win__body {
+    display: grid;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-2);
+  }
+  .pc-win__body--tight { padding: var(--sp-1) var(--sp-2); gap: 0; }
+  .pc-win.is-focused { border-color: var(--text); }
+  .pc-win.is-focused .pc-win__path {
+    padding: 0 var(--sp-1);
+    border-radius: var(--r-sm);
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-win--inset {
+    background: var(--panel);
+    border-radius: var(--r-sm);
+  }
+
+  /* ── .pc-line ───────────────────────────────────────────────────── */
+  .pc-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    min-width: 0;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-line__mark { flex: none; }
+  .pc-line__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line__tag {
+    flex: none;
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-line--prompt .pc-line__mark { color: var(--accent); }
+  .pc-line--tool .pc-line__mark { color: var(--ok); }
+  .pc-line--out .pc-line__mark { color: var(--dim); }
+  .pc-line--meta {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-line--error .pc-line__mark { color: var(--error); }
+  .pc-line--error .pc-line__text { color: var(--text); }
+
+  /* ── .pc-band ───────────────────────────────────────────────────── */
+  .pc-band {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--band);
+    color: var(--text);
+  }
+  .pc-band--prompt { background: var(--prompt); }
+  .pc-band--error {
+    background: var(--panel);
+    border-left: var(--sp-1) solid var(--error);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  }
+  .pc-band__meta {
+    font-size: var(--fs-xs);
+    color: var(--text);
+  }
+  .pc-band__title { font-weight: 600; }
+
+  /* ── .pc-key / keybar ───────────────────────────────────────────── */
+  .pc-key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-2);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    line-height: var(--lh);
+    color: var(--dim);
+    background: transparent;
+    white-space: nowrap;
+  }
+  .pc-key b { color: var(--text); font-weight: 600; }
+  .pc-key.is-active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--ink);
+  }
+  .pc-key.is-active b { color: var(--ink); }
+  .pc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+  }
+  .pc-row--keys { gap: var(--sp-1); justify-content: flex-end; }
+  .pc-keybar { border-top: var(--bw-1) solid var(--border); padding-top: var(--sp-1); }
+
+  /* ── .pc-meter ──────────────────────────────────────────────────── */
+  .pc-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-meter__seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+  .pc-meter__seg--tight { gap: 0; }
+  .pc-meter__value { color: var(--text); }
+  .pc-meter__sep { color: var(--dim); }
+  .pc-meter__bar {
+    display: inline-block;
+    align-self: center;
+    width: 8ch;
+    height: calc(var(--bw-1) * 2);
+    background: var(--border);
+  }
+  .pc-meter__bar i {
+    display: block;
+    height: 100%;
+    width: var(--fill, 0%);
+    background: var(--dim);
+  }
+  .pc-meter.is-working .pc-meter__bar i { background: var(--accent); }
+
+  /* ── .pc-status ─────────────────────────────────────────────────── */
+  .pc-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    min-width: 0;
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-status__group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-status__dot { flex: none; }
+  .pc-status__dot--idle { color: var(--dim); }
+  .pc-status__dot--blocked { color: var(--error); }
+  .pc-status__dot--working { color: var(--spin); }
+  .pc-status__meta { color: var(--dim); }
+  .pc-status__sep { color: var(--dim); }
+
+  /* ── motion: stepped only ───────────────────────────────────────── */
+  .pc-caret {
+    display: inline-block;
+    width: var(--cell-w);
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: var(--text);
+    animation: pc-blink var(--blink-caret) steps(2) infinite;
+  }
+  .pc-spin {
+    display: inline-block;
+    color: var(--spin);
+    animation: pc-spin var(--spin-cycle) steps(8) infinite;
+  }
+  @keyframes pc-blink { to { opacity: 0; } }
+  @keyframes pc-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* ── .pc-dialog over a dimmed transcript ────────────────────────── */
+  .pc-scene { position: relative; min-width: 0; }
+  .pc-scene__transcript {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-2);
+    color: var(--dim);
+  }
+  .pc-scene__transcript .pc-line { color: var(--dim); }
+  .pc-scene__transcript .pc-line__mark { color: var(--dim); }
+  .pc-scene__layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--sp-2);
+  }
+  .pc-dialog {
+    display: grid;
+    gap: var(--sp-2);
+    width: min(50ch, 100%);
+    min-width: 0;
+    padding: var(--sp-3);
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .pc-dialog__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pc-dialog__title span:last-child {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--dim);
+  }
+  .pc-dialog__body {
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-dialog__rule { border-top: var(--bw-1) solid var(--border); }
+  .pc-dialog__choice {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--dim);
+  }
+  .pc-dialog__choice.is-selected {
+    border-radius: var(--r-sm);
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-dialog__choice.is-selected * { color: var(--ink); }
+  .pc-dialog__hint {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+
+  /* ── .pc-diff ───────────────────────────────────────────────────── */
+  .pc-diff {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) 0;
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+  }
+  .pc-diff__row {
+    display: flex;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: 0 var(--sp-2);
+  }
+  .pc-diff__mark { flex: none; width: 1ch; }
+  .pc-diff__text {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-diff__add { color: var(--ok); }
+  .pc-diff__rem { color: var(--error); }
+  .pc-diff__hunk { color: var(--accent); }
+  .pc-diff__ctx { color: var(--dim); }
+
+  /* ── .pc-config ─────────────────────────────────────────────────── */
+  .pc-config {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+  }
+  .pc-config__group {
+    padding: var(--sp-1) var(--sp-2);
+    border-top: var(--bw-1) solid var(--border);
+    background: var(--panel);
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+  .pc-config__group:first-child { border-top: 0; }
+  .pc-config__row {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) auto auto;
+    gap: var(--sp-2);
+    align-items: baseline;
+    min-width: 0;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .pc-config__mark { color: var(--dim); }
+  .pc-config__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pc-config__meta {
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-config__state {
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .pc-config__state--on { color: var(--ok); }
+  .pc-config__state--off { color: var(--dim); }
+  .pc-config__state--ask { color: var(--warn); }
+  .pc-config__row.is-selected {
+    background: var(--text);
+    color: var(--ink);
+  }
+  .pc-config__row.is-selected .pc-config__mark,
+  .pc-config__row.is-selected .pc-config__meta,
+  .pc-config__row.is-selected .pc-config__state { color: var(--ink); }
+
+  /* ── .pc-tool ───────────────────────────────────────────────────── */
+  .pc-tool {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--band);
+    border-radius: var(--r-sm);
+    color: var(--text);
+  }
+  .pc-tool__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    min-width: 0;
+  }
+  .pc-tool__mark { flex: none; color: var(--ok); }
+  .pc-tool__name { font-weight: 600; }
+  .pc-tool__meta {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .pc-tool__body { display: grid; gap: 0; min-width: 0; }
+  .pc-tool__line {
+    font-size: var(--fs-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-tool__line--meta { font-size: var(--fs-xs); }
+  .pc-tool__mark { color: var(--ok); }
+
+  /* ── narrow view ────────────────────────────────────────────────── */
+  .pc-panes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--sp-3);
+    align-items: start;
+    min-width: 0;
+  }
+  .pc-col { display: grid; gap: var(--sp-2); min-width: 0; }
+  .pc-col--tight { gap: var(--sp-1); }
+  .pc-stack { display: grid; gap: 0; min-width: 0; }
+
+  @media (min-width: 701px) {
+    .pc-scene { min-height: calc(var(--cell-h) * 14); }
+  }
+  @media (max-width: 700px) {
+    body { padding: var(--sp-3) var(--sp-2); }
+    .page { gap: var(--sp-7); }
+    .pc-panes { grid-template-columns: minmax(0, 1fr); }
+    .pc-scene { display: grid; gap: var(--sp-2); }
+    .pc-scene__layer { position: static; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page__head">
+    <p class="eyebrow">pi-console · state matrix</p>
+    <h1>States &amp; primitives</h1>
+    <p class="lede">Six primitives and four blocks, each rendered in every state the
+      look declares. Nothing is a web control: the matrix is the executable part of
+      the contract, and every value below comes from <code>tokens.css</code>.</p>
+    <p class="meta">dark only · type floor 12 · stepped motion · 80 / 100 / 120 columns</p>
+  </header>
+
+  <!-- ── 01 · .pc-win ─────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">01</span>.pc-win</h2>
+      <p>default · focused · inset</p>
+    </div>
+    <div class="pc-panes">
+      <figure class="spec">
+        <div class="pc-win">
+          <div class="pc-win__bar">
+            <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+            <span class="pc-win__path">π › pi › session</span>
+            <span class="pc-win__chip">default</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="pc-stack">
+              <p class="pc-line"><span class="pc-line__mark">›</span><span class="pc-line__text">~/src/my-agent-skills</span></p>
+              <p class="pc-line pc-line--meta">AGENTS.md · 14.2k tokens · 3 resources</p>
+            </div>
+          </div>
+        </div>
+        <figcaption class="spec__label"><b>default</b> — ink ground, hairline frame, r-md</figcaption>
+      </figure>
+
+      <figure class="spec">
+        <div class="pc-win is-focused">
+          <div class="pc-win__bar">
+            <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+            <span class="pc-win__path">π › pi › session</span>
+            <span class="pc-win__chip">focused</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="pc-stack">
+              <p class="pc-line pc-line--prompt"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">add a guard rule</span></p>
+              <p class="pc-line"><span class="pc-caret" aria-hidden="true"></span></p>
+            </div>
+          </div>
+        </div>
+        <figcaption class="spec__label"><b>focused</b> — text-colour frame, reverse-video title cell</figcaption>
+      </figure>
+
+      <figure class="spec">
+        <div class="pc-win pc-win--inset">
+          <div class="pc-win__bar">
+            <span class="pc-win__path">read · src/guard.ts</span>
+            <span class="pc-win__chip">inset</span>
+          </div>
+          <div class="pc-win__body">
+            <div class="pc-stack">
+              <p class="pc-line"><span class="pc-line__mark">●</span><span class="pc-line__text">[Context] ~/src/my-agent-skills/AGENTS.md</span></p>
+              <p class="pc-line pc-line--meta">3 resources loaded · 0 errors</p>
+            </div>
+          </div>
+        </div>
+        <figcaption class="spec__label"><b>inset</b> — panel ground, nested one step, no lights</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ── 02 · .pc-line ────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">02</span>.pc-line</h2>
+      <p>prompt · tool · output · dim meta · error</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">~ › pi › session</span>
+          <span class="pc-win__chip">5 line states</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-stack">
+            <p class="pc-line pc-line--prompt"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">write the guard rule</span><span class="pc-line__tag">prompt</span></p>
+            <p class="pc-line pc-line--tool"><span class="pc-line__mark">●</span><span class="pc-line__text">read  src/guard.ts</span><span class="pc-line__tag">tool</span></p>
+            <p class="pc-line pc-line--out"><span class="pc-line__mark">$</span><span class="pc-line__text">pnpm test --filter guard</span><span class="pc-line__tag">output</span></p>
+            <p class="pc-line pc-line--meta"><span class="pc-line__mark">·</span><span class="pc-line__text">8 earlier lines, ctrl+o to expand</span><span class="pc-line__tag">dim meta</span></p>
+            <p class="pc-line pc-line--error"><span class="pc-line__mark">✗</span><span class="pc-line__text">commit blocked by kem-guard</span><span class="pc-line__tag">error</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>one line, one row</b> — the marker is functional colour; the state name sits in the gutter tag</p>
+    </div>
+  </section>
+
+  <!-- ── 03 · .pc-band ────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">03</span>.pc-band</h2>
+      <p>tool · prompt · error</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">~ › pi › session</span>
+          <span class="pc-win__chip">3 band states</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-col">
+            <div class="pc-col pc-col--tight">
+              <p class="spec-cap">tool · --band</p>
+              <div class="pc-band">
+                <p class="pc-line"><span class="pc-line__mark">▸</span><span class="pc-line__text"><b class="pc-band__title">read</b>  src/guard.ts</span></p>
+                <p class="pc-band__meta">42 lines · ctrl+o to expand</p>
+              </div>
+            </div>
+            <div class="pc-col pc-col--tight">
+              <p class="spec-cap">prompt · --prompt</p>
+              <div class="pc-band pc-band--prompt">
+                <p class="pc-line pc-line--prompt"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">add a guard rule that blocks commits touching src/guard.ts</span></p>
+              </div>
+            </div>
+            <div class="pc-col pc-col--tight">
+              <p class="spec-cap">error · --panel + --error rule</p>
+              <div class="pc-band pc-band--error">
+                <p class="pc-line pc-line--error"><span class="pc-line__mark">✗</span><span class="pc-line__text">commit refused · kem-guard R2 · no-write-outside-tests</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>band copy is --text</b> — dim measures 3.55:1 on band and 3.26:1 on prompt, so it is never used there</p>
+    </div>
+  </section>
+
+  <!-- ── 04 · .pc-key ─────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">04</span>.pc-key</h2>
+      <p>default · active</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">keybar · enter select</span>
+          <span class="pc-win__chip">2 key states</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-col pc-col--tight">
+            <p class="spec-cap">default · key name in --text, action in --dim</p>
+            <div class="pc-row pc-row--keys">
+              <span class="pc-key"><b>↑↓</b> move</span>
+              <span class="pc-key"><b>enter</b> select</span>
+              <span class="pc-key"><b>esc</b> cancel</span>
+            </div>
+            <p class="spec-cap">active · reverse video, exactly one at a time</p>
+            <div class="pc-row pc-row--keys">
+              <span class="pc-key"><b>↑↓</b> move</span>
+              <span class="pc-key is-active"><b>enter</b> select</span>
+              <span class="pc-key"><b>esc</b> cancel</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>keyboard only</b> — the keybar is the interaction layer; there are no controls inside the window</p>
+    </div>
+  </section>
+
+  <!-- ── 05 · .pc-meter ───────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">05</span>.pc-meter</h2>
+      <p>idle · working</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">footer · context meter</span>
+          <span class="pc-win__chip">2 meter states</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-col pc-col--tight">
+            <p class="spec-cap">idle</p>
+            <div class="pc-meter">
+              <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+              <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+              <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+              <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+              <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+              <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+            </div>
+            <p class="spec-cap">working</p>
+            <div class="pc-meter is-working">
+              <span class="pc-meter__seg"><span class="pc-spin" aria-hidden="true">◐</span></span>
+              <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+              <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+              <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+              <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+              <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+              <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>CH is context headroom</b> — the bar is a whole-cell indicator, never a half-cell mark</p>
+    </div>
+  </section>
+
+  <!-- ── 06 · .pc-status ──────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">06</span>.pc-status</h2>
+      <p>○ idle · ● blocked · ◐ working</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">status line · row 24</span>
+          <span class="pc-win__chip">3 status states</span>
+        </div>
+        <div class="pc-win__body">
+          <p class="spec-cap">idle</p>
+          <div class="pc-status">
+            <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--idle">○</span><span>idle · 22 min</span></span>
+            <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B · 10.3%</span></span>
+          </div>
+          <p class="spec-cap">blocked</p>
+          <div class="pc-status">
+            <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--blocked">●</span><span>kem-guard 1 blocked</span></span>
+            <span class="pc-status__group"><span class="pc-status__meta">R2 · no-write-outside-tests</span></span>
+          </div>
+          <p class="spec-cap">working</p>
+          <div class="pc-status">
+            <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--working">◐</span><span>Woolgathering…</span></span>
+            <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B · 10.3%</span></span>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>the dot is functional colour</b> — dim idle, error blocked, spin working; never decoration</p>
+    </div>
+  </section>
+
+  <!-- ── 07 · .pc-dialog ──────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">07</span>.pc-dialog</h2>
+      <p>confirm over a dimmed transcript</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">kem-guard · confirm</span>
+          <span class="pc-win__chip">block · dialog</span>
+        </div>
+        <div class="pc-scene">
+          <div class="pc-scene__transcript">
+            <p class="pc-line"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">commit the guard rule</span></p>
+            <p class="pc-line"><span class="pc-line__mark">●</span><span class="pc-line__text">write  src/guard.ts · 42 lines</span></p>
+            <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">Took 0.4s · 3 rules loaded</span></p>
+            <p class="pc-line"><span class="pc-line__mark">&gt;</span><span class="pc-line__text">commit it</span></p>
+            <p class="pc-line"><span class="pc-line__mark">·</span><span class="pc-line__text">waiting on kem-guard</span></p>
+          </div>
+          <div class="pc-scene__layer">
+            <div class="pc-dialog">
+              <p class="pc-dialog__title">kem-guard <span>confirm</span></p>
+              <p class="pc-dialog__body">Allow this action?</p>
+              <div class="pc-dialog__rule"></div>
+              <div class="pc-band pc-band--prompt">
+                <p class="pc-line"><span class="pc-line__mark">$</span><span class="pc-line__text">git commit -m "guard: block writes"</span></p>
+              </div>
+              <p class="pc-dialog__hint">R2 · no-write-outside-tests · src/guard.ts</p>
+              <div class="pc-dialog__choice is-selected"><span>▸</span><span>allow once</span></div>
+              <div class="pc-dialog__choice"><span> </span><span>deny</span></div>
+              <div class="pc-dialog__rule"></div>
+              <p class="pc-dialog__hint">enter allow · esc deny</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>confirm</b> — panel ground, one reverse-video choice, keybar inside the block</p>
+    </div>
+  </section>
+
+  <!-- ── 08 · .pc-diff ────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">08</span>.pc-diff</h2>
+      <p>add · remove · context</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">src/guard.ts</span>
+          <span class="pc-win__chip">block · diff</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-diff">
+            <p class="pc-diff__row pc-diff__ctx"><span class="pc-diff__mark">▸</span><span class="pc-diff__text">src/guard.ts · rules()</span></p>
+            <p class="pc-diff__row pc-diff__hunk"><span class="pc-diff__mark">@</span><span class="pc-diff__text">38,6 · 39,7</span></p>
+            <p class="pc-diff__row pc-diff__ctx"><span class="pc-diff__mark"> </span><span class="pc-diff__text">  const rules = loadRules();</span></p>
+            <p class="pc-diff__row pc-diff__rem"><span class="pc-diff__mark">-</span><span class="pc-diff__text">  return rules.length;</span></p>
+            <p class="pc-diff__row pc-diff__add"><span class="pc-diff__mark">+</span><span class="pc-diff__text">  return rules.filter((r) =&gt; r.active).length;</span></p>
+            <p class="pc-diff__row pc-diff__add"><span class="pc-diff__mark">+</span><span class="pc-diff__text">  // R2 · no-write-outside-tests</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>add is --ok, remove is --error</b> — context is --dim on --panel (5.22:1), never on a band</p>
+    </div>
+  </section>
+
+  <!-- ── 09 · .pc-config ──────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">09</span>.pc-config</h2>
+      <p>resource list with toggles</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">~ › pi › config</span>
+          <span class="pc-win__chip">block · config</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-config">
+            <p class="pc-config__group">[Extensions]</p>
+            <div class="pc-config__row is-selected">
+              <span class="pc-config__mark">›</span>
+              <span class="pc-config__name">guard.ts</span>
+              <span class="pc-config__meta">commit guard · 1 rule</span>
+              <span class="pc-config__state pc-config__state--on">● on</span>
+            </div>
+            <div class="pc-config__row">
+              <span class="pc-config__mark"> </span>
+              <span class="pc-config__name">lane.ts</span>
+              <span class="pc-config__meta">lane routing</span>
+              <span class="pc-config__state pc-config__state--off">○ off</span>
+            </div>
+            <p class="pc-config__group">[Skills]</p>
+            <div class="pc-config__row">
+              <span class="pc-config__mark"> </span>
+              <span class="pc-config__name">guard-hooks-pi</span>
+              <span class="pc-config__meta">3 hooks</span>
+              <span class="pc-config__state pc-config__state--on">● on</span>
+            </div>
+            <p class="pc-config__group">[Prompts]</p>
+            <div class="pc-config__row">
+              <span class="pc-config__mark"> </span>
+              <span class="pc-config__name">/verify</span>
+              <span class="pc-config__meta">runs guard tests</span>
+              <span class="pc-config__state pc-config__state--on">● on</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>selected row is reverse video</b> — the only bright fill in the matrix; toggles are ● / ○</p>
+    </div>
+  </section>
+
+  <!-- ── 10 · .pc-tool ────────────────────────────────────────────── -->
+  <section class="matrix">
+    <div class="matrix__head">
+      <h2><span class="matrix__n">10</span>.pc-tool</h2>
+      <p>collapsed · expanded</p>
+    </div>
+    <div class="spec">
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-win__lights" aria-hidden="true"><i class="pc-win__light pc-win__light--error"></i><i class="pc-win__light pc-win__light--warn"></i><i class="pc-win__light pc-win__light--ok"></i></span>
+          <span class="pc-win__path">tool cards · ctrl+o</span>
+          <span class="pc-win__chip">block · tool</span>
+        </div>
+        <div class="pc-win__body">
+          <p class="spec-cap">collapsed · ▸</p>
+          <div class="pc-tool">
+            <div class="pc-tool__head">
+              <span class="pc-tool__mark">▸</span>
+              <span class="pc-tool__name">read</span>
+              <span class="pc-tool__path">src/guard.ts</span>
+              <span class="pc-tool__meta">42 lines · ctrl+o</span>
+            </div>
+          </div>
+          <p class="spec-cap">expanded · ●</p>
+          <div class="pc-tool">
+            <div class="pc-tool__head">
+              <span class="pc-tool__mark">●</span>
+              <span class="pc-tool__name">bash</span>
+              <span class="pc-tool__path">pnpm test --filter guard</span>
+              <span class="pc-tool__meta">214ms · ctrl+o</span>
+            </div>
+            <div class="pc-tool__body">
+              <p class="pc-tool__line">$ pnpm test --filter guard --reporter=dot</p>
+              <p class="pc-tool__line"><span class="pc-tool__mark">●</span> src/guard.test.ts (12 tests) 214ms</p>
+              <p class="pc-tool__line"><span class="pc-tool__mark">●</span> 1 file, 12 tests</p>
+              <p class="pc-tool__line pc-tool__line--meta">… (8 earlier lines, ctrl+o to collapse)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="spec__label"><b>folded, not cut</b> — the card grows by whole rows; the earlier lines are counted, never reflowed</p>
+    </div>
+  </section>
+
+  <!-- ── status line: every page ends here ────────────────────────── -->
+  <footer class="pc-win" aria-label="status line">
+    <div class="pc-win__body pc-win__body--tight">
+      <div class="pc-meter">
+        <span class="pc-meter__seg"><span class="pc-meter__value">↑14k</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">↓206</span></span>
+        <span class="pc-meter__seg"><span class="pc-meter__value">R1.4k</span></span>
+        <span class="pc-meter__seg pc-meter__seg--tight">CH<span class="pc-meter__value">10.3%</span></span>
+        <span class="pc-meter__bar" aria-hidden="true"><i style="--fill:10.3%"></i></span>
+        <span class="pc-meter__seg"><span class="pc-meter__sep">·</span>(llama-router) Vesper-26B<span class="pc-meter__sep">·</span>high</span>
+      </div>
+      <div class="pc-status">
+        <span class="pc-status__group"><span class="pc-status__dot pc-status__dot--idle">○</span><span>state matrix · 6 primitives + 4 blocks</span></span>
+        <span class="pc-status__group"><span class="pc-status__meta">Vesper-26B</span><span class="pc-status__sep">·</span><span class="pc-status__meta">10.3%</span></span>
+      </div>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>pi-console · design pack</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    letter-spacing: var(--tracking);
+  }
+  ::selection { background: var(--text); color: var(--ink); }
+  :focus-visible { outline: var(--bw-1) solid var(--accent); outline-offset: var(--sp-1); }
+
+  .page { width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-10); }
+
+  /* ── page masthead: the only place a 28px line is allowed ──────── */
+  .masthead { margin-bottom: var(--sp-5); }
+  .masthead__title { margin: 0 0 var(--sp-1); font-size: var(--fs-2xl); font-weight: 600; line-height: var(--lh); }
+  .masthead__mark { color: var(--accent); }
+  .masthead__meta { margin: 0; color: var(--dim); font-size: var(--fs-xs); }
+
+  /* ── window: the only shadow in the look ───────────────────────── */
+  .pc-win {
+    width: 100%;
+    max-width: var(--win-max-w);
+    margin: 0 auto;
+    background: var(--ink);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: 0 var(--sp-1) 0 0 var(--border);
+    overflow: hidden;
+  }
+  .pc-win__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--panel);
+    border-bottom: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-mark { color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }
+  .pc-path { color: var(--text); }
+  .pc-chip { margin-left: auto; color: var(--dim); }
+  .pc-win__body { display: flex; flex-direction: column; padding: var(--sp-2); }
+
+  /* ── line, band, prompt ────────────────────────────────────────── */
+  .pc-line {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: var(--lh);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pc-line.is-sm, .pc-band .pc-line, .pc-prompt .pc-line { font-size: var(--fs-sm); }
+  .pc-band {
+    margin: var(--sp-1) 0;
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--band);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+  }
+  .pc-prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-1);
+    padding: 0 var(--sp-2);
+    background: var(--prompt);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+    color: var(--text);
+    min-height: calc(var(--lh) * 1em);
+  }
+
+  /* ── keys: inline triggers, never web buttons ──────────────────── */
+  .pc-keybar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-1) var(--sp-2);
+    margin-top: var(--sp-2);
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+  }
+  .pc-key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-1);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pc-key b { color: var(--text); font-weight: 600; }
+
+  /* ── status row: dot, model, context, cost ─────────────────────── */
+  .pc-statusline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    margin-top: var(--sp-2);
+    padding-top: var(--sp-1);
+    border-top: var(--bw-1) solid var(--border);
+    font-size: var(--fs-sm);
+  }
+  .pc-status { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--text); white-space: nowrap; }
+  .pc-status--muted { color: var(--dim); }
+  .pc-status--right { margin-left: auto; }
+  .pc-meter { display: inline-flex; align-items: center; gap: var(--bw-1); }
+  .pc-meter i { display: block; width: 2ch; height: var(--sp-2); background: var(--border); }
+  .pc-meter i.on { background: var(--accent); }
+  .pc-meter i.warn { background: var(--warn); }
+  .pc-meter i.err { background: var(--error); }
+
+  /* ── utility colour: every value is a token ────────────────────── */
+  .is-dim { color: var(--dim); }
+  .is-accent { color: var(--accent); }
+  .is-ok { color: var(--ok); }
+  .is-warn { color: var(--warn); }
+  .is-error { color: var(--error); }
+  .pc-dot { color: var(--dim); }
+  .pc-dot.is-ok { color: var(--ok); }
+  .pc-dot.is-warn { color: var(--warn); }
+  .pc-dot.is-err { color: var(--error); }
+
+  /* ── blocks: dialog, config, diff ──────────────────────────────── */
+  .pc-dialog {
+    margin: var(--sp-1) 0;
+    padding: var(--sp-3);
+    max-width: 64ch;
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .pc-dialog__title { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--warn); }
+  .pc-config {
+    margin: var(--sp-1) 0;
+    padding: var(--sp-1) 0;
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+  }
+  .pc-config__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+  .pc-config__name { width: 12ch; flex: none; color: var(--text); font-weight: 600; }
+  .pc-config__path { color: var(--dim); }
+  .pc-config__count { margin-left: auto; color: var(--dim); }
+  .pc-config__row--sel { background: var(--accent); }
+  .pc-config__row--sel .pc-config__name,
+  .pc-config__row--sel .pc-config__path,
+  .pc-config__row--sel .pc-config__count { color: var(--ink); }
+  .pc-diff {
+    margin: var(--sp-1) 0;
+    padding: var(--sp-1) 0;
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+  }
+  .pc-diff__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2) var(--sp-1);
+    margin-bottom: var(--sp-1);
+    border-bottom: var(--bw-1) solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--dim);
+  }
+  .pc-diff__row { display: flex; gap: var(--sp-1); padding: 0 var(--sp-2); }
+  .pc-diff__gutter { width: 3ch; flex: none; text-align: right; color: var(--dim); }
+  .pc-diff__body { min-width: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pc-diff__row--add .pc-diff__gutter { color: var(--ok); }
+  .pc-diff__row--del .pc-diff__gutter { color: var(--error); }
+
+  /* ── stepped motion: three timings, all from tokens ────────────── */
+  .pc-spinner { display: inline-flex; gap: var(--bw-1); vertical-align: middle; }
+  .pc-spinner i {
+    display: block;
+    width: 1ch;
+    height: var(--sp-1);
+    background: var(--border);
+    animation: pc-tick var(--spin-cycle) steps(1, end) infinite;
+  }
+  .pc-spinner i:nth-child(2) { animation-delay: calc(var(--step-frame) * 1); }
+  .pc-spinner i:nth-child(3) { animation-delay: calc(var(--step-frame) * 2); }
+  .pc-spinner i:nth-child(4) { animation-delay: calc(var(--step-frame) * 3); }
+  .pc-spinner i:nth-child(5) { animation-delay: calc(var(--step-frame) * 4); }
+  .pc-spinner i:nth-child(6) { animation-delay: calc(var(--step-frame) * 5); }
+  .pc-spinner i:nth-child(7) { animation-delay: calc(var(--step-frame) * 6); }
+  .pc-spinner i:nth-child(8) { animation-delay: calc(var(--step-frame) * 7); }
+  @keyframes pc-tick {
+    0% { background-color: var(--spin); }
+    12.5% { background-color: var(--border); }
+    100% { background-color: var(--border); }
+  }
+  .pc-caret {
+    display: inline-block;
+    width: 1ch;
+    height: 1em;
+    background: var(--text);
+    vertical-align: text-bottom;
+    animation: pc-blink var(--blink-caret) steps(2) infinite;
+  }
+  @keyframes pc-blink {
+    0%, 49.9% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pc-caret, .pc-spinner i { animation: none; }
+  }
+
+  /* ── style-sheet furniture ─────────────────────────────────────── */
+  .sec { margin-top: var(--sp-10); }
+  .sec__head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--sp-4);
+    padding-bottom: var(--sp-1);
+    border-bottom: var(--bw-1) solid var(--border);
+  }
+  .sec__n { color: var(--dim); font-size: var(--fs-sm); }
+  .sec__title { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: var(--tracking); }
+  .sec__note { margin-left: auto; color: var(--dim); font-size: var(--fs-xs); }
+  .lede { max-width: 76ch; margin: 0 0 var(--sp-4); font-size: var(--fs-lg); }
+  .prose { max-width: 76ch; }
+  .prose p { margin: 0 0 var(--sp-3); }
+  .prose p:last-child { margin: 0; }
+  .prose b { font-weight: 600; }
+  code { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--accent); }
+  .rules { margin: var(--sp-2) 0 0; padding: 0 0 0 var(--sp-4); }
+  .rules li { margin: 0 0 var(--sp-1); }
+  .rules li::marker { color: var(--dim); }
+  .rules li:last-child { margin: 0; }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+  .card { background: var(--panel); border: var(--bw-1) solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); }
+  .card__label { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); color: var(--dim); }
+  .card p:last-child { margin: 0; }
+
+  .never {
+    margin: var(--sp-4) 0 0;
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--panel);
+    border-left: var(--sp-1) solid var(--error);
+    border-radius: var(--r-sm);
+  }
+  .never__label { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); color: var(--error); }
+
+  .table-wrap { overflow-x: auto; margin: var(--sp-3) 0; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  th, td { padding: var(--sp-1) var(--sp-2); border-bottom: var(--bw-1) solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--dim); font-size: var(--fs-xs); font-weight: 500; white-space: nowrap; }
+  td { color: var(--text); }
+  td.ok { color: var(--ok); }
+  td.no { color: var(--error); }
+  td.ok code, td.no code { color: inherit; }
+
+  .marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-2); margin: var(--sp-4) 0; }
+  .mark { background: var(--panel); border: var(--bw-1) solid var(--border); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+  .mark__g { font-size: var(--fs-xl); line-height: var(--lh); color: var(--text); }
+  .mark__n { font-size: var(--fs-xs); color: var(--dim); }
+
+  .prop {
+    display: flex;
+    height: var(--sp-8);
+    margin: var(--sp-3) 0 var(--sp-2);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+  }
+  .prop span { display: block; }
+  .prop__ink { flex: 86; background: var(--ink); }
+  .prop__dim { flex: 8; background: var(--dim); }
+  .prop__accent { flex: 4; background: var(--accent); }
+  .prop__status { flex: 2; background: var(--ok); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--dim); }
+  .legend b { color: var(--text); font-weight: 600; }
+
+  .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+  .pair { display: flex; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border: var(--bw-1) solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-xs); }
+  .pair b { font-weight: 600; color: var(--text); }
+
+  .ladder { border-top: var(--bw-1) solid var(--border); margin: var(--sp-3) 0; }
+  .ladder__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); padding: var(--sp-2) 0; border-bottom: var(--bw-1) solid var(--border); }
+  .ladder__spec { width: 18ch; flex: none; font-size: var(--fs-xs); color: var(--dim); }
+
+  .spec {
+    margin: var(--sp-3) 0;
+    padding: var(--sp-2);
+    background: var(--panel);
+    border: var(--bw-1) solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+    line-height: var(--lh);
+    color: var(--text);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .demo { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--panel); border: var(--bw-1) solid var(--border); border-radius: var(--r-sm); }
+  .demo__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+  .demo__label { width: 22ch; flex: none; font-size: var(--fs-xs); color: var(--dim); }
+
+  .inventory { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-4) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--dim); }
+  .inventory b { color: var(--text); font-weight: 600; }
+
+  .blocks { display: flex; flex-direction: column; gap: var(--sp-5); margin-top: var(--sp-4); }
+
+  @media (max-width: 720px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="masthead">
+    <h1 class="masthead__title"><span class="masthead__mark">π</span> pi-console</h1>
+    <p class="masthead__meta">design pack · read this before designing anything · dark only · ghostty is the reference renderer</p>
+  </header>
+
+  <!-- ── cover: the look explaining itself ──────────────────────── -->
+  <div class="pc-win">
+    <div class="pc-win__bar">
+      <span class="pc-mark">π</span>
+      <span class="pc-path">~/pi › console</span>
+      <span class="pc-chip">[design pack]</span>
+    </div>
+    <div class="pc-win__body">
+      <p class="pc-line is-dim">pi 1.7.0 · 24 rows · 100 columns · one surface</p>
+      <p class="pc-line"><span class="is-accent">▸</span> a measuring instrument, not a web app.</p>
+      <p class="pc-line">the screen reports its own state: model, context, guard, cost.</p>
+      <p class="pc-line is-dim">8 sections · 6 primitives · 4 blocks · 0 sprites</p>
+      <div class="pc-keybar">
+        <span class="pc-key"><b>ctrl+f</b> find</span>
+        <span class="pc-key"><b>ctrl+o</b> more</span>
+        <span class="pc-key"><b>esc</b> close</span>
+      </div>
+      <div class="pc-statusline">
+        <span class="pc-status"><span class="pc-dot is-ok">●</span> gpt-5.6-sol</span>
+        <span class="pc-status pc-status--muted">reading</span>
+        <span class="pc-meter" aria-label="context 10.3%"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="pc-status pc-status--right">10.3% · $0.076</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 01 idea ────────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">01</span>
+      <h2 class="sec__title">idea</h2>
+      <span class="sec__note">the constraint before the sheet</span>
+    </div>
+
+    <p class="lede">
+      A measuring instrument, not a web app. The terminal is the substrate: it draws
+      cells, owns the rows, and never gives a pointer. The screen reports its own
+      state and the reader reads it — nothing important lives behind hover, a menu
+      or a page transition.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <p class="card__label">substrate</p>
+        <p>A terminal draws text cells. 80, 100 or 120 columns, one row per logical line. No pointer, no hover, no scrollbar inside a pane.</p>
+      </div>
+      <div class="card">
+        <p class="card__label">instrument</p>
+        <p>The screen is a readout. Model, context, guard and cost sit on row 24 and are repainted every frame; nothing important is a tooltip.</p>
+      </div>
+      <div class="card">
+        <p class="card__label">reader</p>
+        <p>A developer watching a run, not a visitor browsing a page. Density is the feature: more state per row, fewer chrome pixels.</p>
+      </div>
+      <div class="card">
+        <p class="card__label">non-goal</p>
+        <p>Not a marketing page, not a second glitch-console, not a theme. No sprites, no illustration, no light mode.</p>
+      </div>
+    </div>
+
+    <div class="never">
+      <p class="never__label">never</p>
+      <ul class="rules">
+        <li>no <code>&lt;button&gt;</code>, <code>&lt;input&gt;</code>, <code>&lt;select&gt;</code> or <code>&lt;textarea&gt;</code> inside a window</li>
+        <li>no gradients, soft shadows, pills, or a shadow anywhere but the window</li>
+        <li>no colour outside the ten sampled tokens in <code>tokens.css</code></li>
+        <li>no easing, springs or smooth interpolation</li>
+        <li>no second theme and no light theme; the look is dark only</li>
+        <li>no sprites, icons, images or emoji — the mark is text</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── 02 voice ───────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">02</span>
+      <h2 class="sec__title">voice</h2>
+      <span class="sec__note">labels lowercase or bracketed · verbs one word</span>
+    </div>
+
+    <p class="lede">
+      Terse terminal copy. If a line can be a label and a value, it is; if it needs
+      a sentence, it earns one line and stops.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>surface</th><th>copy</th><th>why</th></tr>
+        <tr><td>pane labels</td><td><code>[Skills]</code> <code>[Prompts]</code> <code>[Extensions]</code></td><td>bracketed noun, capitalised, one cell of punctuation</td></tr>
+        <tr><td>status verbs</td><td><code>working</code> <code>waiting</code> <code>blocked</code> <code>failed</code> <code>done</code></td><td>one word, present tense, no adverb</td></tr>
+        <tr><td>commands</td><td><code>/config</code> <code>/model</code> <code>/guard</code></td><td>slash, lowercase, no sentence around it</td></tr>
+        <tr><td>keys</td><td><code>enter select</code> <code>esc cancel</code> <code>ctrl+o more</code></td><td>key capitalised, action lowercase imperative</td></tr>
+        <tr><td>numbers</td><td><code>10.3%</code> <code>$0.076</code> <code>12 of 14</code></td><td>unit on the number, no thousands separator</td></tr>
+        <tr><td>truncation</td><td><code>… (3 earlier lines, ctrl+o to expand)</code></td><td>the ellipsis is one cell, never three dots</td></tr>
+      </table>
+    </div>
+
+    <ul class="rules">
+      <li>No thanks, please, sorry or “successfully”. The instrument does not apologise.</li>
+      <li>An error states the rule and the fix, one line each, in that order.</li>
+      <li>A working line is a verb plus ellipsis: <code>working…</code>, never a progress adjective.</li>
+      <li>No exclamation marks and no marketing verbs. <code>blocked</code> is a complete sentence.</li>
+      <li>Paths are paths, not prose: <code>~/src/guard.ts</code>.</li>
+    </ul>
+
+    <div class="pc-band" style="margin-top:var(--sp-4)">
+      <p class="pc-line">error: write outside worktree</p>
+      <p class="pc-line">fix: approve ~/src/other or cancel</p>
+    </div>
+  </section>
+
+  <!-- ── 03 mark ────────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">03</span>
+      <h2 class="sec__title">mark</h2>
+      <span class="sec__note">text only · there are no sprites</span>
+    </div>
+
+    <p class="lede">
+      The mark is text. <b>π</b> is a label, the dot is state, the cursor and caret
+      are cells. Nothing here is drawn, so nothing here can drift off the grid.
+    </p>
+
+    <div class="marks">
+      <div class="mark"><p class="mark__g"><span class="is-accent">π</span></p><p class="mark__n">product mark</p></div>
+      <div class="mark"><p class="mark__g"><span class="pc-dot is-ok">●</span> <span class="pc-dot">○</span></p><p class="mark__n">state dot · filled / hollow</p></div>
+      <div class="mark"><p class="mark__g">▸</p><p class="mark__n">cursor · collapsed tool card</p></div>
+      <div class="mark"><p class="mark__g">▌</p><p class="mark__n">caret · input row, block</p></div>
+      <div class="mark"><p class="mark__g">›</p><p class="mark__n">breadcrumb · path continuation</p></div>
+      <div class="mark"><p class="mark__g">·</p><p class="mark__n">separator · keybar, status</p></div>
+      <div class="mark"><p class="mark__g">┌─┐ └─┘</p><p class="mark__n">box drawing · dialog, config</p></div>
+      <div class="mark"><p class="mark__g">├─┼─┤</p><p class="mark__n">rules and junctions · diff, tables</p></div>
+    </div>
+
+    <ul class="rules">
+      <li>One <b>π</b> per window, in the title bar, in <code>--accent</code>, at the size of the path beside it.</li>
+      <li>The dot carries state and nothing else: <span class="is-ok">●</span> working, <span class="is-warn">●</span> waiting, <span class="is-error">●</span> failed, <span class="is-dim">○</span> idle.</li>
+      <li><b>▸</b> marks a collapsed tool card or the selected row; one per row, never as a bullet.</li>
+      <li>The caret is a block, one cell wide, that blinks 1 s <code>steps(2)</code>. Never a bar, never an underline.</li>
+      <li>No emoji, SVG, canvas, icon font or Nerd Font. Box drawing comes from the profile’s fixed glyph set.</li>
+      <li>The ellipsis is <code>…</code> (one cell), never three dots and never a wrapped line.</li>
+    </ul>
+  </section>
+
+  <!-- ── 04 colour ──────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">04</span>
+      <h2 class="sec__title">colour</h2>
+      <span class="sec__note">by proportion, not swatches · contrast measured</span>
+    </div>
+
+    <p class="lede">
+      Colour is a budget. The screen is mostly ink; accent is a focus signal, and
+      status colour is a warning light, not decoration.
+    </p>
+
+    <div class="prop" aria-hidden="true">
+      <span class="prop__ink"></span><span class="prop__dim"></span><span class="prop__accent"></span><span class="prop__status"></span>
+    </div>
+    <ul class="legend">
+      <li><b>86%</b> ink</li>
+      <li><b>8%</b> dim text</li>
+      <li><b>4%</b> accent</li>
+      <li><b>2%</b> status</li>
+    </ul>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>share</th><th>spend</th><th>token</th></tr>
+        <tr><td>86%</td><td>ground, window body, untouched rows</td><td><code>--ink</code></td></tr>
+        <tr><td>8%</td><td>paths, hints, labels, hairlines and rules</td><td><code>--dim</code>, <code>--border</code></td></tr>
+        <tr><td>4%</td><td>focus, selection, one active key, links, the mark</td><td><code>--accent</code></td></tr>
+        <tr><td>2%</td><td>state dots, meters, guards, diff gutters</td><td><code>--ok</code>, <code>--warn</code>, <code>--error</code></td></tr>
+      </table>
+    </div>
+
+    <div class="pairs">
+      <div class="pair"><span>text on ink</span><b>14.17:1</b></div>
+      <div class="pair"><span>text on band</span><b>8.93:1</b></div>
+      <div class="pair"><span>text on prompt</span><b>8.19:1</b></div>
+      <div class="pair"><span>dim on ink</span><b>5.63:1</b></div>
+      <div class="pair"><span>dim on panel</span><b>5.22:1</b></div>
+      <div class="pair"><span>accent on ink</span><b>10.24:1</b></div>
+    </div>
+
+    <div class="prose">
+      <p><b>The rule that falls out of the numbers.</b> <code>--dim</code> measures
+      3.55:1 on <code>--band</code> and 3.26:1 on <code>--prompt</code>, so it may
+      never carry copy on a band. Bands use <code>--text</code>; <code>--dim</code>
+      stays on the ground and on the panel. This is a rule, not an exception, and
+      no contrast skip is declared for it.</p>
+      <p>Status colour is a signal. If a screen is more than 4% accent, it has
+      stopped reading as Pi; if a status colour appears without a state behind it,
+      it has stopped meaning anything.</p>
+    </div>
+  </section>
+
+  <!-- ── 05 type ────────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">05</span>
+      <h2 class="sec__title">type</h2>
+      <span class="sec__note">one mono stack · six steps · 12px floor</span>
+    </div>
+
+    <p class="lede">
+      One stack, one ladder, no display face. Weight is the only emphasis, and
+      every size is a token so the grid survives a font swap.
+    </p>
+
+    <div class="ladder">
+      <div class="ladder__row"><span class="ladder__spec">--fs-2xl · 28</span><span style="font-size:var(--fs-2xl);font-weight:600">π console</span></div>
+      <div class="ladder__row"><span class="ladder__spec">--fs-xl · 20</span><span style="font-size:var(--fs-xl)">transcript</span></div>
+      <div class="ladder__row"><span class="ladder__spec">--fs-lg · 16</span><span style="font-size:var(--fs-lg)">commands and headings</span></div>
+      <div class="ladder__row"><span class="ladder__spec">--fs-md · 14</span><span style="font-size:var(--fs-md)">the body of a session, one line per row</span></div>
+      <div class="ladder__row"><span class="ladder__spec">--fs-sm · 13</span><span style="font-size:var(--fs-sm)">keybar · status · band output</span></div>
+      <div class="ladder__row"><span class="ladder__spec">--fs-xs · 12</span><span style="font-size:var(--fs-xs);color:var(--dim)">labels, gutter marks, meta — the floor</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>property</th><th>value</th></tr>
+        <tr><td>stack</td><td><code>--font-mono</code> — ui-monospace, JetBrains Mono, IBM Plex Mono, SFMono-Regular, monospace</td></tr>
+        <tr><td>ladder</td><td>12 / 13 / 14 / 16 / 20 / 28 px, no intermediate sizes</td></tr>
+        <tr><td>line-height</td><td><code>--lh</code> = 1.5 on every size</td></tr>
+        <tr><td>tracking</td><td><code>--tracking</code> = 0; no letter-spaced labels</td></tr>
+        <tr><td>floor</td><td>12 px; nothing renders smaller, at any viewport</td></tr>
+        <tr><td>emphasis</td><td>weight 600 only; no italic, no second family</td></tr>
+      </table>
+    </div>
+
+    <pre class="spec">model      ctx     cost
+gpt-5.6    10.3%   $0.076</pre>
+  </section>
+
+  <!-- ── 06 layout ──────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">06</span>
+      <h2 class="sec__title">layout</h2>
+      <span class="sec__note">80 / 100 / 120 columns · 24 rows · fixed last four</span>
+    </div>
+
+    <p class="lede">
+      The grid is measured in cells, not pixels. Resizing the font changes the cell
+      size, not the column count — so a screenshot and a terminal agree.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>columns</th><th>text budget</th><th>grid at 14px</th><th>window at 14px</th><th>use</th></tr>
+        <tr><td>80</td><td>78 cells</td><td>672 px</td><td>688 px</td><td>minimum; header collapses</td></tr>
+        <tr><td>100</td><td>98 cells</td><td>840 px</td><td>856 px</td><td>default transcript</td></tr>
+        <tr><td>120</td><td>118 cells</td><td>1008 px</td><td>1024 px</td><td>wide tool output</td></tr>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>row</th><th>content</th><th>example</th></tr>
+        <tr><td>1</td><td>header / resource title</td><td><code>[Session] π</code></td></tr>
+        <tr><td>2–3</td><td>startup or session meta</td><td>model, cwd, mode</td></tr>
+        <tr><td>4–20</td><td>transcript — bands, output, tool cards</td><td>the only growing region</td></tr>
+        <tr><td>21</td><td>working line</td><td>spinner + one-word verb</td></tr>
+        <tr><td>22</td><td>input row</td><td><code>&gt;</code> prompt + block caret</td></tr>
+        <tr><td>23</td><td>keybar, right-aligned</td><td><code>enter select · esc cancel</code></td></tr>
+        <tr><td>24</td><td>status line, mandatory</td><td>dot · model · context % · cost</td></tr>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-3)">
+      <p class="card__label">keybar · right-aligned to the last column</p>
+      <div class="pc-keybar" style="margin-top:0;border-top:0;padding-top:0">
+        <span class="pc-key"><b>↑↓</b> move</span>
+        <span class="pc-key"><b>enter</b> select</span>
+        <span class="pc-key"><b>esc</b> cancel</span>
+      </div>
+    </div>
+
+    <ul class="rules">
+      <li>Cell = <code>1ch × 1.5</code>; padding is 8 px on all four sides; band text budget is <code>columns − 2</code>.</li>
+      <li>Window max width is <code>--win-max-w</code> (120 cells). Round down to whole cells and rows; the remainder is outer inset, not a fractional cell.</li>
+      <li>Below 80 × 24, say so in the status line. Never shrink type to fit.</li>
+      <li>The terminal owns vertical scrollback; the app owns the viewport. No horizontal scroll, no wrapped bands.</li>
+      <li>Target viewports: 375×812, 480×320, 640×400, 768×1024, 800×600, 1280×800, 1440×900. The HTML mirror wraps and reflows below 80 columns; the terminal truncates instead.</li>
+    </ul>
+  </section>
+
+  <!-- ── 07 imagery ─────────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">07</span>
+      <h2 class="sec__title">imagery</h2>
+      <span class="sec__note">none · data is the picture</span>
+    </div>
+
+    <p class="lede">
+      There is no imagery. No sprites, no illustration, no inline images, no
+      sixel or kitty graphics. The only “illustration” is the shape of the work:
+      a diff, a test table, a box drawn in cells.
+    </p>
+
+    <pre class="spec">┌─ guard ──────────────────┐
+│ write   ~/src/other      │
+│ rule    outside worktree │
+└──────────────────────────┘
+
+  src/guard.ts    12 passed   0 failed
++ guard            3 added    1 removed
+- guard            0 failed</pre>
+
+    <ul class="rules">
+      <li>No <code>&lt;img&gt;</code>, <code>&lt;svg&gt;</code>, <code>&lt;canvas&gt;</code>, icon font or emoji. Ever.</li>
+      <li>Box drawing and arrows come from the profile’s glyph set; no Nerd Font, no private-use codepoints.</li>
+      <li>One logical line is one row. Truncate with <code>…</code>; fold tool output with <code>… (N earlier lines, ctrl+o to expand)</code>.</li>
+      <li>A chart, if one is needed, is a table of numbers or a meter of cells — never a gradient or a bar with rounded ends.</li>
+    </ul>
+  </section>
+
+  <!-- ── 08 texture & motion ────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">08</span>
+      <h2 class="sec__title">texture &amp; motion</h2>
+      <span class="sec__note">hairline · stepped · frozen when asked</span>
+    </div>
+
+    <p class="lede">
+      Flat fills, hairline rules, one hard-edged shadow under the window. Motion
+      is a clock, not an animation: every change lands on a step.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>timing</th><th>token</th><th>value</th><th>function</th><th>where</th></tr>
+        <tr><td>caret</td><td><code>--blink-caret</code></td><td>1000 ms</td><td><code>steps(2)</code></td><td>block caret on the input row</td></tr>
+        <tr><td>spinner</td><td><code>--step-frame</code> × 8 = <code>--spin-cycle</code></td><td>80 ms per frame, 640 ms per cycle</td><td><code>steps(8)</code></td><td>working line, one cell lit per frame</td></tr>
+        <tr><td>stream</td><td><code>--caret-stream</code></td><td>120 ms</td><td>per glyph, no easing</td><td>caret advance while text streams</td></tr>
+      </table>
+    </div>
+
+    <div class="demo" style="margin:var(--sp-3) 0">
+      <div class="demo__row">
+        <span class="demo__label">caret · 1s steps(2)</span>
+        <span class="is-dim">input</span><span class="pc-caret" aria-hidden="true"></span>
+      </div>
+      <div class="demo__row">
+        <span class="demo__label">spinner · 640ms</span>
+        <span class="pc-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="is-dim">working…</span>
+      </div>
+    </div>
+
+    <ul class="rules">
+      <li>Borders are <code>--bw-1</code> hairlines; the window frame is the same 1 px. Radii: <code>--r-sm</code> for keys, bands, config and diff; <code>--r-md</code> for windows and dialogs.</li>
+      <li>No gradients, no blur, no alpha tints. <code>--dim</code> is a colour, not a transparency.</li>
+      <li>The window’s shadow is one hard offset step (<code>0 var(--sp-1) 0 0 var(--border)</code>). Nothing else casts one.</li>
+      <li>Under <code>prefers-reduced-motion: reduce</code>, every animation is <code>none</code>. The caret freezes visible; the spinner freezes on one cell.</li>
+    </ul>
+
+    <div class="sec__head" style="margin-top:var(--sp-6);border-bottom:0;padding-bottom:0">
+      <h3 class="sec__title" style="font-size:var(--fs-lg)">do / don’t</h3>
+      <span class="sec__note">one line each · the reason is structural</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>axis</th><th>do</th><th>don’t</th></tr>
+        <tr><td>ground</td><td class="ok">ink, full bleed, one surface</td><td class="no">cards floating on a gradient</td></tr>
+        <tr><td>type</td><td class="ok">one mono ladder, 12px floor</td><td class="no">display face, letter-spaced caps</td></tr>
+        <tr><td>colour</td><td class="ok">accent on focus, 4% of the screen</td><td class="no">accent as a surface fill</td></tr>
+        <tr><td>action</td><td class="ok">a <code>.pc-key</code> on the keybar</td><td class="no">a button inside the window</td></tr>
+        <tr><td>state</td><td class="ok">dot · model · context % on row 24</td><td class="no">status hidden in a menu</td></tr>
+        <tr><td>overflow</td><td class="ok">… (N earlier lines, ctrl+o)</td><td class="no">horizontal scroll, wrapped bands</td></tr>
+        <tr><td>motion</td><td class="ok">steps(2), steps(8), 120ms advance</td><td class="no">ease-in-out fades</td></tr>
+        <tr><td>marks</td><td class="ok">text glyphs on the cell grid</td><td class="no">SVG icon set or sprites</td></tr>
+        <tr><td>density</td><td class="ok">24 rows of transcript</td><td class="no">hero section, empty-state art</td></tr>
+        <tr><td>theme</td><td class="ok">dark only, one palette</td><td class="no">theme toggle, light variant</td></tr>
+      </table>
+    </div>
+
+    <ul class="inventory">
+      <li><b>6</b> primitives</li>
+      <li><b>4</b> blocks</li>
+      <li><b>13</b> glyphs</li>
+      <li><b>3</b> timings</li>
+      <li><b>7</b> viewports</li>
+      <li><b>0</b> sprites</li>
+    </ul>
+  </section>
+
+  <!-- ── appendix: four screens, every one ends on the status line ─ -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="sec__n">app</span>
+      <h2 class="sec__title">blocks</h2>
+      <span class="sec__note">the same primitives · four screens · status row last</span>
+    </div>
+
+    <div class="blocks">
+
+      <!-- 1 · session transcript -->
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-mark">π</span>
+          <span class="pc-path">~/src/pi › session</span>
+          <span class="pc-chip">[transcript]</span>
+        </div>
+        <div class="pc-win__body">
+          <p class="pc-line"><span class="is-accent">$</span> pi "guard writes outside the worktree"</p>
+          <p class="pc-line is-dim">session 0f3a · 100 cols · dark only</p>
+          <p class="pc-line"><span class="pc-dot is-ok">●</span> read 6 files</p>
+          <div class="pc-band">
+            <p class="pc-line">▸ grep guard src/</p>
+            <p class="pc-line">3 matches in src/guard.ts</p>
+            <p class="pc-line">… (2 earlier lines, ctrl+o to expand)</p>
+          </div>
+          <p class="pc-line"><span class="pc-dot is-ok">●</span> patch src/guard.ts <span class="is-dim">+18 −4</span></p>
+          <p class="pc-line"><span class="pc-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> working…</p>
+          <div class="pc-prompt">
+            <span class="is-accent">&gt;</span>
+            <span>esc to interrupt</span>
+            <span class="pc-caret" aria-hidden="true"></span>
+          </div>
+          <div class="pc-keybar">
+            <span class="pc-key"><b>enter</b> send</span>
+            <span class="pc-key"><b>ctrl+o</b> more</span>
+            <span class="pc-key"><b>esc</b> stop</span>
+          </div>
+          <div class="pc-statusline">
+            <span class="pc-status"><span class="pc-dot is-ok">●</span> gpt-5.6-sol</span>
+            <span class="pc-status pc-status--muted">main</span>
+            <span class="pc-meter" aria-label="context 10.3%"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="pc-status pc-status--right">10.3% · $0.076</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 · guard dialog -->
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-mark">π</span>
+          <span class="pc-path">~/src/pi › guard</span>
+          <span class="pc-chip">[blocked]</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-dialog">
+            <p class="pc-dialog__title">guard · blocked</p>
+            <p class="pc-line is-sm is-dim">target ~/src/other/notes.md</p>
+            <p class="pc-line is-sm"><span class="is-error">error:</span> write outside worktree</p>
+            <p class="pc-line is-sm"><span class="is-accent">fix:</span> approve the path, or cancel and re-run with --worktree</p>
+          </div>
+          <div class="pc-keybar">
+            <span class="pc-key"><b>enter</b> approve</span>
+            <span class="pc-key"><b>esc</b> cancel</span>
+          </div>
+          <div class="pc-statusline">
+            <span class="pc-status"><span class="pc-dot is-err">●</span> blocked</span>
+            <span class="pc-status pc-status--muted">0 writes</span>
+            <span class="pc-meter" aria-label="context 2.1%"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="pc-status pc-status--right">2.1% · guard</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 · pi config resource list -->
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-mark">π</span>
+          <span class="pc-path">~/pi › config</span>
+          <span class="pc-chip">[resources]</span>
+        </div>
+        <div class="pc-win__body">
+          <p class="pc-line is-dim">23 items · 4 resources · ~/.pi</p>
+          <div class="pc-config">
+            <div class="pc-config__row pc-config__row--sel">
+              <span class="pc-config__name">[Skills]</span>
+              <span class="pc-config__path">~/.pi/skills</span>
+              <span class="pc-config__count">12</span>
+            </div>
+            <div class="pc-config__row">
+              <span class="pc-config__name">[Prompts]</span>
+              <span class="pc-config__path">~/.pi/prompts</span>
+              <span class="pc-config__count">4</span>
+            </div>
+            <div class="pc-config__row">
+              <span class="pc-config__name">[Extensions]</span>
+              <span class="pc-config__path">~/.pi/extensions</span>
+              <span class="pc-config__count">7</span>
+            </div>
+            <div class="pc-config__row">
+              <span class="pc-config__name">[Themes]</span>
+              <span class="pc-config__path">~/.pi/themes</span>
+              <span class="pc-config__count">0</span>
+            </div>
+          </div>
+          <p class="pc-line is-sm is-dim">enter opens · esc closes · one active row</p>
+          <div class="pc-keybar">
+            <span class="pc-key"><b>↑↓</b> move</span>
+            <span class="pc-key"><b>enter</b> open</span>
+            <span class="pc-key"><b>esc</b> close</span>
+          </div>
+          <div class="pc-statusline">
+            <span class="pc-status"><span class="pc-dot">○</span> idle</span>
+            <span class="pc-status pc-status--muted">[Skills] 12</span>
+            <span class="pc-meter" aria-label="context 0%"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="pc-status pc-status--right">0% · 23 items</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 · diff + tests -->
+      <div class="pc-win">
+        <div class="pc-win__bar">
+          <span class="pc-mark">π</span>
+          <span class="pc-path">~/src/pi › patch</span>
+          <span class="pc-chip">[diff]</span>
+        </div>
+        <div class="pc-win__body">
+          <div class="pc-diff">
+            <div class="pc-diff__head"><span>src/guard.ts</span><span>+3 −1</span></div>
+            <div class="pc-diff__row"><span class="pc-diff__gutter">18</span><span class="pc-diff__body">if (writesOutside(path)) {</span></div>
+            <div class="pc-diff__row pc-diff__row--del"><span class="pc-diff__gutter">−</span><span class="pc-diff__body">  return allow(path);</span></div>
+            <div class="pc-diff__row pc-diff__row--add"><span class="pc-diff__gutter">+</span><span class="pc-diff__body">  return confirm(path) ? allow(path) : deny(path);</span></div>
+            <div class="pc-diff__row pc-diff__row--add"><span class="pc-diff__gutter">+</span><span class="pc-diff__body">}</span></div>
+          </div>
+          <p class="pc-line is-sm is-dim">guard.test.ts · 12 passed · 0 failed</p>
+          <p class="pc-line is-sm"><span class="pc-dot is-ok">●</span> tests pass · patch applied</p>
+          <div class="pc-keybar">
+            <span class="pc-key"><b>enter</b> open</span>
+            <span class="pc-key"><b>esc</b> back</span>
+          </div>
+          <div class="pc-statusline">
+            <span class="pc-status"><span class="pc-dot is-ok">●</span> done</span>
+            <span class="pc-status pc-status--muted">12 passed</span>
+            <span class="pc-meter" aria-label="context 41.2%"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="pc-status pc-status--right">41.2% · 0 failed</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
