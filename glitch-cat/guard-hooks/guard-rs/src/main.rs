@@ -1,7 +1,9 @@
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
+use std::time::{SystemTime, UNIX_EPOCH};
 use clap::{Parser, Subcommand};
 use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
@@ -37,6 +39,17 @@ struct Config {
     secret_leak_patterns: Vec<String>,
     #[serde(default)]
     comment_keep_list: Vec<CommentKeepEntry>,
+    #[serde(default)]
+    path_tiers: Vec<PathTier>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+struct PathTier {
+    name: String,
+    #[serde(rename = "match", default)]
+    patterns: Vec<String>,
+    #[serde(default)]
+    decision: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -95,6 +108,242 @@ fn is_protected_file(file_path: &str, config: &Config) -> bool {
     false
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TierDecision {
+    Deny,
+    EscalateTier,
+    EscalateUnclassified,
+    AllowAudit,
+}
+
+impl TierDecision {
+    fn severity(self) -> u8 {
+        match self {
+            TierDecision::Deny => 4,
+            TierDecision::EscalateTier => 3,
+            TierDecision::EscalateUnclassified => 2,
+            TierDecision::AllowAudit => 1,
+        }
+    }
+
+    fn ledger_name(self) -> &'static str {
+        match self {
+            TierDecision::Deny => "deny",
+            TierDecision::EscalateTier | TierDecision::EscalateUnclassified => "escalate",
+            TierDecision::AllowAudit => "allow-audit",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct TierOutcome {
+    decision: TierDecision,
+    tier: String,
+    target: String,
+}
+
+fn normalize_path_token(raw: &str) -> String {
+    let mut token = raw.trim_matches(|c| c == '\'' || c == '"').to_string();
+    if token.starts_with('~') && (token.len() == 1 || token.as_bytes()[1] == b'/') {
+        if let Ok(home) = std::env::var("HOME") {
+            if !home.is_empty() {
+                token = format!("{}{}", home, &token[1..]);
+            }
+        }
+    }
+    for (var, fallback) in [("HOME", None), ("TMPDIR", Some("/tmp"))] {
+        let value = std::env::var(var)
+            .ok()
+            .filter(|v| !v.is_empty())
+            .or_else(|| fallback.map(str::to_string));
+        if let Some(value) = value {
+            token = token.replace(&format!("${}", var), &value);
+        }
+    }
+    while token.len() > 1 && token.ends_with('/') {
+        token.pop();
+    }
+    token
+}
+
+fn is_absolute_ish(cleaned: &str) -> bool {
+    cleaned.starts_with('/')
+        || cleaned.starts_with('~')
+        || cleaned.starts_with("$HOME")
+        || cleaned.starts_with("$TMPDIR")
+        || cleaned.starts_with('*')
+}
+
+fn tier_glob_match(pattern: &str, token: &str) -> bool {
+    if let Some(prefix) = pattern.strip_suffix("/**") {
+        // `/**` requires the separator: a tier root never matches itself, so
+        // /tmp stays unclassified even though /tmp/** is a scratch tier.
+        return token.starts_with(prefix)
+            && token.len() > prefix.len() + 1
+            && token.as_bytes()[prefix.len()] == b'/'
+            && glob_match::glob_match(pattern, token);
+    }
+    glob_match::glob_match(pattern, token)
+}
+
+fn tier_matches(tier: &PathTier, token: &str) -> bool {
+    let basename = Path::new(token)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(token);
+    for raw_pattern in &tier.patterns {
+        let pattern = normalize_path_token(raw_pattern);
+        let full_path = if pattern.contains('/') {
+            tier_glob_match(&pattern, token)
+        } else {
+            glob_match::glob_match(&pattern, token)
+        };
+        if full_path
+            || glob_match::glob_match(&pattern, basename)
+            || basename.eq_ignore_ascii_case(&pattern)
+            || token.eq_ignore_ascii_case(&pattern)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn classify_target(cleaned_token: &str, config: &Config) -> TierOutcome {
+    let token = normalize_path_token(cleaned_token);
+    for tier in &config.path_tiers {
+        if tier_matches(tier, &token) {
+            let decision = match tier.decision.as_str() {
+                "deny" => TierDecision::Deny,
+                "allow-audit" => TierDecision::AllowAudit,
+                // Unknown decision strings keep the default-deny posture
+                // rather than silently permitting a path.
+                _ => TierDecision::EscalateTier,
+            };
+            return TierOutcome {
+                decision,
+                tier: tier.name.clone(),
+                target: token,
+            };
+        }
+    }
+    TierOutcome {
+        decision: TierDecision::EscalateUnclassified,
+        tier: "unclassified".to_string(),
+        target: token,
+    }
+}
+
+fn evaluate_rm_tiers(cmd: &str, config: &Config) -> Option<TierOutcome> {
+    if config.path_tiers.is_empty() {
+        return None;
+    }
+    let rm_re = Regex::new(r"\brm\s").ok()?;
+    let start = rm_re.find(cmd)?.start();
+    let mut tokens = cmd[start..].split_whitespace();
+    tokens.next()?;
+    let mut recursive_flag = false;
+    let mut targets: Vec<&str> = Vec::new();
+    for token in tokens {
+        if token == "--" {
+            continue;
+        }
+        if token.starts_with('-') {
+            // Letters before `=` only: the old pattern over-matched flags here
+            // (--interactive=never counted) and parity keeps that.
+            let letters = token.split('=').next().unwrap_or("");
+            if letters.contains('r') || letters.contains('R') {
+                recursive_flag = true;
+            }
+        } else {
+            targets.push(token);
+        }
+    }
+    if !recursive_flag {
+        return None;
+    }
+    let mut worst: Option<TierOutcome> = None;
+    for target in targets {
+        let cleaned = target.trim_matches(|c| c == '\'' || c == '"');
+        if !is_absolute_ish(cleaned) {
+            continue;
+        }
+        let outcome = classify_target(cleaned, config);
+        let tougher = worst
+            .as_ref()
+            .map_or(true, |w| outcome.decision.severity() > w.decision.severity());
+        if tougher {
+            worst = Some(outcome);
+        }
+    }
+    worst
+}
+
+#[derive(Serialize)]
+struct AuditEntry {
+    at: String,
+    decision: String,
+    tier: String,
+    command: String,
+    reason: String,
+}
+
+fn utc_now_iso() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let days = secs.div_euclid(86_400);
+    let secs_of_day = secs.rem_euclid(86_400);
+    let (hour, minute, second) = (
+        secs_of_day / 3_600,
+        (secs_of_day % 3_600) / 60,
+        secs_of_day % 60,
+    );
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut year = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    if month <= 2 {
+        year += 1;
+    }
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+fn append_audit(decision: &str, tier: &str, command: &str, reason: &str) {
+    let path = match std::env::var("GUARD_AUDIT_LOG") {
+        Ok(p) if !p.is_empty() => PathBuf::from(p),
+        _ => PathBuf::from(format!(
+            "{}/.local/state/guard-hooks/decisions.jsonl",
+            std::env::var("HOME").unwrap_or_else(|_| ".".to_string())
+        )),
+    };
+    let entry = AuditEntry {
+        at: utc_now_iso(),
+        decision: decision.to_string(),
+        tier: tier.to_string(),
+        command: command.to_string(),
+        reason: reason.to_string(),
+    };
+    // Tripwire, not dependency: a ledger failure must never flip a decision,
+    // so every append is wrapped and its error dropped.
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(line) = serde_json::to_string(&entry) {
+        let _ = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .and_then(|mut file| file.write_all(format!("{}\n", line).as_bytes()));
+    }
+}
+
 fn check_file_action(action: &str, file: &str, config: &Config) -> Result<(), String> {
     let act = action.to_lowercase();
     if act == "delete" || act == "remove" || act == "overwrite" || act == "truncate" {
@@ -108,7 +357,7 @@ fn check_file_action(action: &str, file: &str, config: &Config) -> Result<(), St
     Ok(())
 }
 
-fn check_command(cmd: &str, config: &Config) -> Result<(), String> {
+fn forbidden_sweep(cmd: &str, config: &Config) -> Result<(), String> {
     for item in &config.forbidden_commands {
         if let Ok(re) = RegexBuilder::new(&item.pattern).case_insensitive(true).build() {
             if re.is_match(cmd) {
@@ -119,7 +368,10 @@ fn check_command(cmd: &str, config: &Config) -> Result<(), String> {
             }
         }
     }
+    Ok(())
+}
 
+fn rm_protected_sweep(cmd: &str, config: &Config) -> Result<(), String> {
     if let Ok(rm_re) = Regex::new(r"\brm\s+.*") {
         if rm_re.is_match(cmd) {
             for token in cmd.split_whitespace() {
@@ -133,7 +385,10 @@ fn check_command(cmd: &str, config: &Config) -> Result<(), String> {
             }
         }
     }
+    Ok(())
+}
 
+fn secret_sweep(cmd: &str, config: &Config) -> Result<(), String> {
     for sec_pat in &config.secret_leak_patterns {
         if let Ok(re) = Regex::new(sec_pat) {
             if re.is_match(cmd) {
@@ -143,20 +398,104 @@ fn check_command(cmd: &str, config: &Config) -> Result<(), String> {
             }
         }
     }
-
     Ok(())
 }
 
-fn wrap_execution(cmd_tokens: &[String], config: &Config) -> i32 {
-    let cmd_str = cmd_tokens.join(" ");
-    if let Err(msg) = check_command(&cmd_str, config) {
-        eprintln!("{}", msg);
-        return 1;
+fn classic_gates(cmd: &str, config: &Config) -> Result<(), String> {
+    forbidden_sweep(cmd, config)?;
+    rm_protected_sweep(cmd, config)?;
+    secret_sweep(cmd, config)
+}
+
+fn tier_block_message(outcome: &TierOutcome, cmd: &str) -> String {
+    match outcome.decision {
+        TierDecision::Deny => format!(
+            "🛑 [GUARD-HOOK BLOCKED] Tier '{}' denies recursive rm on protected target '{}'! Intercepted before execution.",
+            outcome.tier, outcome.target
+        ),
+        TierDecision::EscalateTier => format!(
+            "🛑 [GUARD-HOOK ESCALATED] Tier '{}' requires the operator's approval for recursive rm on '{}'. Ask the operator before running: {}",
+            outcome.tier, outcome.target, cmd
+        ),
+        TierDecision::EscalateUnclassified => format!(
+            "🛑 [GUARD-HOOK ESCALATED] No path tier classifies recursive rm target '{}' (default-deny). Ask the operator before running: {}",
+            outcome.target, cmd
+        ),
+        TierDecision::AllowAudit => String::new(),
+    }
+}
+
+fn check_command(cmd: &str, config: &Config) -> Result<(), String> {
+    forbidden_sweep(cmd, config)?;
+
+    let mut deferred: Option<TierOutcome> = None;
+    if !config.path_tiers.is_empty() {
+        if let Some(outcome) = evaluate_rm_tiers(cmd, config) {
+            match outcome.decision {
+                TierDecision::Deny => {
+                    append_audit(
+                        outcome.decision.ledger_name(),
+                        &outcome.tier,
+                        cmd,
+                        &format!(
+                            "tier '{}' denies recursive rm on protected target {}",
+                            outcome.tier, outcome.target
+                        ),
+                    );
+                    return Err(tier_block_message(&outcome, cmd));
+                }
+                TierDecision::EscalateTier => {
+                    append_audit(
+                        outcome.decision.ledger_name(),
+                        &outcome.tier,
+                        cmd,
+                        &format!(
+                            "tier '{}' requires operator approval for recursive rm on {}",
+                            outcome.tier, outcome.target
+                        ),
+                    );
+                    return Err(tier_block_message(&outcome, cmd));
+                }
+                TierDecision::EscalateUnclassified => {
+                    append_audit(
+                        outcome.decision.ledger_name(),
+                        "unclassified",
+                        cmd,
+                        "no path tier classifies the recursive rm target (default-deny)",
+                    );
+                    return Err(tier_block_message(&outcome, cmd));
+                }
+                TierDecision::AllowAudit => {
+                    // Deferred: the classic gates still run and stay hard, and
+                    // the ledger entry lands only if the command is finally
+                    // permitted.
+                    deferred = Some(outcome);
+                }
+            }
+        }
     }
 
+    rm_protected_sweep(cmd, config)?;
+    secret_sweep(cmd, config)?;
+
+    if let Some(outcome) = deferred {
+        append_audit(
+            outcome.decision.ledger_name(),
+            &outcome.tier,
+            cmd,
+            &format!(
+                "tier '{}' permits recursive rm on {}; audited",
+                outcome.tier, outcome.target
+            ),
+        );
+    }
+    Ok(())
+}
+
+fn run_via_shell(cmd_str: &str) -> i32 {
     match Command::new("sh")
         .arg("-c")
-        .arg(&cmd_str)
+        .arg(cmd_str)
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -168,6 +507,80 @@ fn wrap_execution(cmd_tokens: &[String], config: &Config) -> i32 {
             1
         }
     }
+}
+
+fn wrap_execution(cmd_tokens: &[String], config: &Config) -> i32 {
+    let cmd_str = cmd_tokens.join(" ");
+    if let Err(msg) = check_command(&cmd_str, config) {
+        eprintln!("{}", msg);
+        return 1;
+    }
+
+    run_via_shell(&cmd_str)
+}
+
+fn allow_execution(reason: &str, cmd_tokens: &[String], config: &Config) -> i32 {
+    let cmd_str = cmd_tokens.join(" ");
+    let operator_run_it = format!(
+        "🛑 [guard-hooks] 'allow' cannot override this decision. If the operator approves, run the command yourself in your own shell: {}",
+        cmd_str
+    );
+    let mut bypass_tier = String::from("unclassified");
+
+    if !config.path_tiers.is_empty() {
+        if let Some(outcome) = evaluate_rm_tiers(&cmd_str, config) {
+            match outcome.decision {
+                TierDecision::Deny => {
+                    append_audit(
+                        outcome.decision.ledger_name(),
+                        &outcome.tier,
+                        &cmd_str,
+                        &format!(
+                            "allow attempted (reason: {}) but tier '{}' denies recursive rm on {}",
+                            reason, outcome.tier, outcome.target
+                        ),
+                    );
+                    eprintln!("{}", tier_block_message(&outcome, &cmd_str));
+                    eprintln!("{}", operator_run_it);
+                    return 1;
+                }
+                TierDecision::EscalateTier => {
+                    append_audit(
+                        outcome.decision.ledger_name(),
+                        &outcome.tier,
+                        &cmd_str,
+                        &format!(
+                            "allow attempted (reason: {}) but tier '{}' requires operator approval for recursive rm on {}",
+                            reason, outcome.tier, outcome.target
+                        ),
+                    );
+                    eprintln!("{}", tier_block_message(&outcome, &cmd_str));
+                    eprintln!("{}", operator_run_it);
+                    return 1;
+                }
+                TierDecision::AllowAudit | TierDecision::EscalateUnclassified => {
+                    // `allow` overrides only the rule-5 default-deny for
+                    // unclassified paths; tier-matched decisions keep their
+                    // values and classic gates stay hard either way.
+                    bypass_tier = outcome.tier.clone();
+                }
+            }
+        }
+    }
+
+    if let Err(msg) = classic_gates(&cmd_str, config) {
+        eprintln!("{}", msg);
+        eprintln!("{}", operator_run_it);
+        return 1;
+    }
+
+    append_audit(
+        "bypass",
+        &bypass_tier,
+        &cmd_str,
+        &format!("operator allow (reason: {})", reason),
+    );
+    run_via_shell(&cmd_str)
 }
 
 fn protect_file(file_name: &str) {
@@ -630,6 +1043,13 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true, help = "Command to safely execute")]
         command: Vec<String>,
     },
+    #[command(about = "Bypass the rule-5 default-deny with an operator reason")]
+    Allow {
+        #[arg(long, value_name = "TEXT", required = true, help = "Why this command may run")]
+        reason: String,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true, help = "Command to run under the bypass gate")]
+        command: Vec<String>,
+    },
     #[command(about = "Add file to protected targets in current repo")]
     Protect {
         #[arg(help = "Filename or pattern to lock (e.g. KeepMD, *.key)")]
@@ -688,6 +1108,14 @@ fn main() -> ExitCode {
         },
         Commands::Wrap { command } => {
             let code = wrap_execution(&command, &config);
+            if code == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(code as u8)
+            }
+        }
+        Commands::Allow { reason, command } => {
+            let code = allow_execution(&reason, &command, &config);
             if code == 0 {
                 ExitCode::SUCCESS
             } else {

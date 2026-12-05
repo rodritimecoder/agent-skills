@@ -3,11 +3,11 @@ name: guard-hooks
 
 description: >
   Deterministic pre-execution guardrails and protected-file locks. Halts destructive commands such
-  as rm -rf, force push and drop table, and blocks unauthorised deletion or mutation of KeepMD,
-  STATE.md,.env and secrets — in code, whatever the model is told. Use when a command must be
-  refused no matter what the agent was persuaded to do, to stop a wipe or a force push, to protect
-  credentials and state files, or to add a hook that always runs rather than an instruction that
-  might not.
+  as force push and drop table, tier-gates and audits recursive rm, and blocks unauthorised
+  deletion or mutation of KeepMD, STATE.md,.env and secrets — in code, whatever the model is told.
+  Use when a command must be refused no matter what the agent was persuaded to do, to stop a wipe
+  or a force push, to protect credentials and state files, or to add a hook that always runs rather
+  than an instruction that might not.
 
 compatibility: "Requires git to install the pre-commit and pre-push hooks."
 allowed-tools: "Bash(guard-hooks:*) Bash(guard:*) Bash(git:*) Read Write"
@@ -43,9 +43,47 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 | **A skill** | Instructions the model may follow — and may not. It is a request. |
 | **A hook** | Code that always runs, whatever the model was told. It is a gate. |
 
-What a hook stops: destructive commands (`rm -rf`, force push, `drop
-table`) and unauthorised deletion or mutation of protected files
-(`KeepMD`, `STATE.md`, `.env`, secrets).
+What a hook stops: force push, `drop table`, `chmod 777`, secret leaks
+and relative-path rm are always stopped; recursive rm on absolute-ish
+targets is classified by path tier (scratch allowed + audited, home
+escalated, protected denied, unclassified escalated); and unauthorised
+deletion or mutation of protected files (`KeepMD`, `STATE.md`, `.env`,
+secrets) is blocked as before.
+
+---
+
+## 🛡️ Path tiers
+
+Recursive-rm targets are classified by path tier — deterministic
+path-string logic, first-match-wins over the ordered tiers, worst
+decision wins across multiple targets.
+
+| Tier | Paths | Decision |
+| :--- | :--- | :--- |
+| **protected** | `AGENTS.md`, `CONTEXT.md`, `STATE.md`, `.agent_state.json`, `.env`, `.agent_keys.env`, `id_rsa`, `id_ed25519`, `*.pem`, `*.key`, `ports.json`, `ports.py` (matched on basename OR full path) | **deny** (hard stop) |
+| **scratch** | `$TMPDIR/**`, `/tmp/**`, `~/.t3/worktrees/**` | **allow-audit** (permitted, one ledger entry per decision) |
+| **home** | `~/**`, `$HOME/**` | **escalate** (denied + "ask the operator" message + ledger entry) |
+| *(no tier matches)* | anything else | **escalate** (default-deny for the unclassified) |
+
+- Tier roots themselves (`/`, `/tmp`, `$HOME`, `~/.t3/worktrees`) are
+  unclassified → escalate: `rm -rf /tmp` still denies, `rm -r /tmp/x`
+  allows.
+- Relative-path rm (`./x`, `.`, `..`) is denied as before; force push,
+  `git reset --hard HEAD~`, drop-table, `chmod 777`, secret-leak and
+  protected-file rules are unchanged and stay hard under every path.
+- A config **without** `path_tiers` behaves exactly as v1 (legacy
+  default).
+
+**Audit ledger**: every tier decision (allow-audit / deny / escalate)
+and every bypass appends one JSONL entry
+`{"at","decision","tier","command","reason"}` to `$GUARD_AUDIT_LOG`,
+else `~/.local/state/guard-hooks/decisions.jsonl` (directory
+auto-created; an append failure never changes a decision).
+
+**Bypass**: `guard-hooks allow --reason "<text>" -- <command>` — the
+reason is mandatory (missing → exit 2, nothing runs); it overrides
+ONLY the unclassified default-deny; protected and home decisions stay
+hard under `allow`; every attempt and execution lands in the ledger.
 
 ---
 
@@ -64,10 +102,14 @@ guard-hooks check "rm -rf KeepMD"
 # 4. Wrap a command so it is gated at execution time
 guard-hooks wrap git push --force origin main
 
-# 5. Install the git hook so every commit and push is checked
+# 5. Bypass a command: overrides only the unclassified default-deny, reason
+#    mandatory (exit 2 without), recorded in the audit ledger
+guard-hooks allow --reason "pruning stale probe" -- rm -r /some/unclassified/path
+
+# 6. Install the git hook so every commit and push is checked
 guard-hooks install-git-hook
 
-# 6. Opt in to the comment gate: the pre-commit hook then runs check-comments
+# 7. Opt in to the comment gate: the pre-commit hook then runs check-comments
 guard-hooks install-git-hook --comments
 ```
 
@@ -116,6 +158,6 @@ not explain *why*, delete it.
 ## Guardrails
 Before running anything destructive, run it through the guard:
 guard-hooks check "<command>"
-- `rm -rf`, force push, `drop table` and similar are refused by the hook, not by you.
+- Recursive rm classifies by path tier; force push, `drop table` and similar are refused by the hook, not by you. If the guard escalates, ask the operator.
 - Protected files (KeepMD, STATE.md, .env, secrets) are never deleted or edited without an explicit instruction.
 - If the guard refuses, stop and report. Do not find another way to do it.

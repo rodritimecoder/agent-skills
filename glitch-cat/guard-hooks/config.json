@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "name": "guard-hooks",
   "description": "Deterministic pre-execution guardrails and immutable file protections",
   "protected_files": [
@@ -15,10 +15,6 @@
     "*.key"
   ],
   "forbidden_commands": [
-    {
-      "pattern": "\\brm\\s+(?:-{1,2}[a-zA-Z][a-zA-Z-]*(?:=[^\\s]+)?\\s+)*?-{1,2}[a-zA-Z]*[rR][a-zA-Z]*(?:=[^\\s]+)?\\s+(?:(?:-{1,2}[a-zA-Z][a-zA-Z-]*(?:=[^\\s]+)?|--)\\s+)*(?:/|~|\\$HOME|\\*)[^\\s]*",
-      "reason": "Destructive recursive deletion of an absolute or system path"
-    },
     {
       "pattern": "\\brm\\s+(?:-{1,2}[a-zA-Z][a-zA-Z-]*(?:=[^\\s]+)?\\s+)*?-{1,2}[a-zA-Z]*[rR][a-zA-Z]*(?:=[^\\s]+)?\\s+(?:(?:-{1,2}[a-zA-Z][a-zA-Z-]*(?:=[^\\s]+)?|--)\\s+)*(?:\\.{1,2}(?:/[^\\s]*)?|(?:[^\\s]*/)?\\.\\.(?:/[^\\s]*)?)",
       "reason": "Destructive recursive deletion of the current or a parent directory"
@@ -39,6 +35,11 @@
       "pattern": "\\bchmod\\s+(-R\\s+)?777\\b",
       "reason": "Dangerous global 777 permission escalation"
     }
+  ],
+  "path_tiers": [
+    { "name": "protected", "match": ["AGENTS.md", "CONTEXT.md", "STATE.md", ".agent_state.json", ".env", ".agent_keys.env", "id_rsa", "id_ed25519", "*.pem", "*.key", "ports.json", "ports.py"], "decision": "deny" },
+    { "name": "scratch", "match": ["$TMPDIR/**", "/tmp/**", "~/.t3/worktrees/**"], "decision": "allow-audit" },
+    { "name": "home", "match": ["~/**", "$HOME/**"], "decision": "escalate" }
   ],
   "secret_leak_patterns": [
     "sk-or-v1-[a-f0-9]{64}",
