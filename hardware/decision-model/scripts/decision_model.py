@@ -155,7 +155,9 @@ def build_payload(context: str, question: Dict[str, Any], image: Optional[Path] 
                   port: int = DECISION_PORT) -> dict:
     """Shape one request for whichever backend holds the slot.
 
-    h2o reads `state.context` and a named `assets` map. Valen reads
+    h2o reads `state.context` and takes plain questions with images in the
+    top-level `images` data-URL array; a named `assets` map is only needed when
+    a question references the image (the `box` payload does). Valen reads
     `state.messages` and expects images inline as data URLs, because the model
     evaluates state and questions in one shared pass.
     """
@@ -173,9 +175,7 @@ def build_payload(context: str, question: Dict[str, Any], image: Optional[Path] 
 
     payload: Dict[str, Any] = {"state": {"context": context}, "questions": {"q": question}}
     if image and image.is_file():
-        fmt, b64 = image_to_base64(image)
-        payload["assets"] = {"img": {"type": "image", "format": fmt, "data_base64": b64}}
-        payload["questions"]["q"]["image"] = "img"
+        payload["images"] = [image_data_url(image)]
     return payload
 
 

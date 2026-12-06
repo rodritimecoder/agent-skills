@@ -24,7 +24,7 @@ request from the model id, not from the port.
 
 | Backend | Wire state | Box type | Answer shape |
 |---|---|---|---|
-| h2o-lightning-4b | `state.context` + `assets` map | `box` | `box{left,top,right,bottom}`, `present`, `confidence` |
+| h2o-lightning-4b | `state.context` + top-level `images` (box: `assets` map) | `box` | `box{left,top,right,bottom}`, `present`, `confidence` |
 | Valen-Decision-1.5 | `state.messages`, inline `data:image/...` URLs | `bbox` | `bbox[x1,y1,x2,y2]`, `point`, `confidence` (no presence) |
 | Valen-Decision-1.5-int4 | `state.messages` | unsupported | text only (noul, choice, score) |
 | GLiDE-0.4B | `state.context` | unsupported | text only |
@@ -33,7 +33,10 @@ The CLI primitive is always `box`. Only the wire type differs.
 
 h2o v2 keeps this exact shape: the v2 shim serves the same `state.context` +
 `assets` map and `box` answer, defaults to `jevbench`, accepts `"mode": "aa"` per
-request, and pins `--image-max-tokens 1600`.
+request, and pins `--image-max-tokens 1600`. Plain `noul`/`choice`/`score`
+questions carry images in the top-level `images` data-URL array; only a question
+that names the image (the `box` payload) needs the `assets` map, because the shim
+counts an asset as referenced only when its name appears in a request string.
 
 ## Process: add or serve a backend
 
