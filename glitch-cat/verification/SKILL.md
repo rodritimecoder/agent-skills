@@ -44,12 +44,13 @@ Read the specific reference card when needed for details:
 | **Pass Contract** | [references/pass-schema.md](references/pass-schema.md) | The 5 questions, `pass.json` schema, Journey & Expectation DSL |
 | **Forge & Control** | [references/forge.md](references/forge.md) | Repo scaffolding (`forge`), adoption (`--adopt`), fault injection (`control`) |
 | **Gotchas** | [references/gotchas.md](references/gotchas.md) | Viewports, occluded clicks, text-transform, canvas eval, traps |
+| **Claim map** | [references/coverage.md](references/coverage.md) | Every capability claim mapped to a named test or an explicit untested marker |
 
 ---
 
 ## 🖐️👁️ The Five Layers
 
-1. **`hands`**: CDP trusted mouse & keyboard input at real coordinates (`elementFromPoint` geometry).
+1. **`hands`**: CDP trusted mouse, keyboard, and touch input at real coordinates (`elementFromPoint` geometry). A mobile viewport (width < 768) dispatches touch; desktop dispatches mouse.
 2. **`eyes`**: CDP `Runtime`, `Log`, `Network` protocol events (status codes, exceptions, console errors).
 3. **`pixels`**: FFmpeg byte-exact decode & visual regression against committed baselines.
 4. **`states`**: Storybook crawler testing component mount states against `/index.json`.

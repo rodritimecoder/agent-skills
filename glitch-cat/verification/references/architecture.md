@@ -40,7 +40,8 @@ The reel's demo is a button cut off in mobile view. Two failure modes, both real
    nothing. Only input dispatched at real coordinates, or a geometric check against the
    declared viewport, catches it.
 
-The gate therefore dispatches trusted input through CDP `Input.dispatchMouseEvent` and
+The gate therefore dispatches trusted input through CDP `Input.dispatchMouseEvent` — or
+`Input.dispatchTouchEvent` on a mobile viewport, because a tap is not a mouse click — and
 checks the element's box against the declared viewport *before* the click lands. That
 finding is `kind: "viewport"` and reads like this against the fixture:
 
@@ -69,8 +70,26 @@ Each layer is `[D]` deterministic — no generative step, so a failure is attrib
 | `states` | `<storybook>/index.json` | one render per story, per-story problems | any story mounts with an error |
 | `errors` | Sentry API | unresolved issues in the window | count > `max_issues` |
 
-`[H]` human turns are exactly two: approving a new baseline, and reading `verify.json` when
-a layer fails for a reason the report cannot name.
+`[H]` human turns are exactly two: approving a new baseline — committed deliberately, never
+auto-accepted — and reading `verify.json` when a layer fails for a reason the report cannot name.
+
+### Input and journey contract
+
+The input path follows the viewport, because a mobile run whose click arrives as a mouse event
+proves nothing about a person tapping glass:
+
+- **Mobile** (`width < 768`, the mobile flag returned by `_parse_viewport`) — two
+  `Input.dispatchTouchEvent` calls at the element centre: `touchStart`, then `touchEnd` with an
+  empty `touchPoints`.
+- **Desktop** — `Input.dispatchMouseEvent`: `mouseMoved`, `mousePressed`, `mouseReleased`.
+- **Reset every run** — `Emulation.setTouchEmulationEnabled` is sent unconditionally: enabled with
+  `maxTouchPoints: 1` for mobile, disabled otherwise. Without the disabled branch a reused tab
+  carries touch state into the next desktop run and turns its mouse click into touch.
+
+Journey failures name where they broke. Steps are numbered 1-based, and the label is the action as
+it is logged (`click <sel>`, `fill <sel>`, `press <key>`, `eval`, `wait <n>ms`). A step that raises
+becomes `Dependency("step N (<action>): ...")`. Problems appended by that step get the same
+`step N (<action>): ` prefix, so the text points at one line of `pass.json`.
 
 ### Observation substrate
 
@@ -236,31 +255,11 @@ that mutates a credential is a worse bug than the one it was testing for.
 
 ## 9. Verification of this skill
 
-`tests/test_verification.py`, 29 tests, stdlib `unittest`:
-
-| Test | Proves |
-| :--- | :--- |
-| 01–04 | pixel arithmetic: identical, one pixel, tolerance, size change |
-| 05–07 | viewport parsing, five questions, partial-gate rule |
-| 08 | `doctor` runs with no app and no browser |
-| 10 | a cut-off button is caught on `390x844` |
-| 11 | the fixed page passes the text + request assertions |
-| 12 | a 500 behind a healthy screen is named |
-| 13 | the Storybook walker isolates the one broken story |
-| 14 | full gate: pass case green, buggy case red, artifact written |
-| 15 | `text-transform` is matched case-insensitively, and `case_sensitive` still fails it |
-| 16 | shrink-to-fit is named as a layout problem |
-| 17 | `expect.eval` passes and fails on the right expressions |
-| 18 | a covered button is reported as `occluded`, naming the overlay |
-| 20 | `forge` reads a repo: surface, run command, harness, routes, and the open questions |
-| 20c | static `.html` pages become features, with `404.html` skipped |
-| 21 | `--apply` writes a six-heading skill, the feature contract, an executable shim, and a pass skeleton |
-| 22 | an empty repo names every open question and exits `4` instead of guessing |
-| 23 | regenerating never overwrites a hand-edited `SKILL.md` |
-| 24 | `control` passes when the gate is seen red and the restore is byte-identical |
-| 25 | `control` fails when the gate stays green on a broken feature |
-| 26 | `control` fails when the gate never goes green again |
-| 27 | `control` refuses ambiguous finds, credential files, and paths outside the repo |
+`tests/`, 33 tests, stdlib `unittest`: 32 behavioural tests in `test_verification.py` plus the
+claim-map checker `test_coverage_map.py`. Every capability claim in this skill is mapped to a
+named test or an explicit `untested:` marker in [coverage.md](coverage.md). That table — not a
+hand-maintained list here — is the source of truth, and the checker fails when a row loses its
+proof, cites a method that does not exist, or marks an untested claim as `pass`.
 
 Live tests skip — not fail — when nothing answers on `:9222`, because a stopped daemon is
 not a broken gate.
@@ -268,5 +267,7 @@ not a broken gate.
 Run it:
 
 ```bash
-python3 tests/test_verification.py
+playwright-rs daemon start && playwright-rs open about:blank
+python3 -m unittest discover -s verification/tests -p 'test_*.py'
+playwright-rs close && playwright-rs daemon stop
 ```

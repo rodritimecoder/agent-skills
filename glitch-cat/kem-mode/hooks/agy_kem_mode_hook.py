@@ -208,8 +208,9 @@ def _is_kem_mode_command(text: object) -> bool:
 
 
 def _first_principle_match(user_text: str, slug: str) -> int | None:
+    joined = r"[-\s]+".join(re.escape(part) for part in slug.split("-"))
     pattern = re.compile(
-        rf"(?<![A-Za-z0-9_-]){re.escape(slug)}(?![A-Za-z0-9_-])", re.IGNORECASE
+        rf"(?<![A-Za-z0-9_-]){joined}(?![A-Za-z0-9_-])", re.IGNORECASE
     )
     match = pattern.search(user_text)
     return match.start() if match else None

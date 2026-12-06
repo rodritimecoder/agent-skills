@@ -154,6 +154,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 |---|---|---|---|---|---|---|
 | `llm` | `:8080` | `inkling-unbound` | `inkling-2-mini-gsq-iq3s.sh` | Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored) (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate)) | `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf` | local-llm, omnicli |
 | `audio` | `:8081` | `local-audio-audiocpp` | `run-audiocpp.sh` | nemotron-asr | — | audiocpp |
+| `audio-cpu` | `:8087` | `local-audio-kitten2` | `run-audiocpp-kitten2-cpu.sh` | Kitten-TTS-2-TQ2_1 (TQ2_1 (ternary CPU-only)) | — | — |
 | `decision` | `:8083` | `local-decide` | `h2o.sh` | h2o-lightning-4b (Q4_K_M + mmproj F16) | — | jev-decision, decision-model, frontend-uat |
 | `decision-aux` | `:8089` | `local-decide-aux` | `imajev-decider.sh` | Imajev-4B (Q4_K_M + mmproj f16) | `models/mindchain/imajev-4b-GGUF/imajev-4b-Q4_K_M.gguf`<br>`models/mindchain/imajev-4b-GGUF/imajev-4b-mmproj-f16.gguf` | jev-decision |
 | `ocr` | `:8082` | `local-ocr` | `lighton-ocr.sh` | LightOnOCR-3-0.8B (Q4_K_M + mmproj q8_0) | `models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.Q4_K_M.gguf`<br>`models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.mmproj-q8_0.gguf` | ocr-cli, doc-layout, canvas-cli |
@@ -172,7 +173,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Owner:** `local-llm` · **Used by:** local-llm, omnicli
 - **Weights:** `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf`
 - **Quirks:** maya-ik2 v1.1.84 on ONE RX 9060 XT: experts stay RESIDENT in VRAM (path=resident, no pinned host pool), so the box's 30 GB RAM is no longer the limit and the DSpark drafter can run.
-- **Candidates:** `Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-MTP` (MXFP4 experts (FFN 1-38) + Q8_0, MTP draft, candidate) · `Clover-35B-A3B-Preview` (Q4_K_M, candidate) · `SenseNova-Loop-9B-abliterated` (Q4_K_M + DFlash drafter-2 Q4_K_M, candidate) · `Qwen3.8-27B-GSQ-RCO + DFlash2 draft` (IQ3_XXS target, Q4_K_M draft, candidate) · `Swift-1.5-Qwen3.8-27B-heretic` (IQ3_XXS + MTP draft, candidate) · `Qwen3.8-27B-Uncensored-HauhauCS-Aggressive` (Q4_K_P, candidate) · `Qwen3.8-27B-Aggressive + Pi LoRA` (Q4_K_P + F16 adapter (alpha 64), candidate) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Qwen3.6-35B-A3B-MTP` (UD-Q3_K_M, candidate) · `ThinkingCap-Qwen3.6-27B` (Q4_K_M + f16 mmproj, candidate) · `Inkling-2-Mini` (UD-Q3_K_XL (no draft, no mmproj), candidate) · `llama-router (multi-model multiplexer)` (n/a — presets live in hardware/model-layer/config/llama-router.ini, candidate) · `Inkling-2-Mini-Unbound-v2` (UD-Q4_K_XL (NVFP4 experts, Unbound v2 finetune), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored)` (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S 262K (two-GPU split)` (IQ3_S, experts on GPU 1, dense + FP8 KV on GPU 0, candidate) · `Inkling-2-Mini-GSQ-RCO-IQ3_S + Pi-Tuned LoRA (s034)` (IQ3_S + rank-16 LoRA adapter (F16 GGUF), candidate)
+- **Candidates:** `Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-MTP` (MXFP4 experts (FFN 1-38) + Q8_0, MTP draft, candidate) · `Clover-35B-A3B-Preview` (Q4_K_M, candidate) · `SenseNova-Loop-9B-abliterated` (Q4_K_M + DFlash drafter-2 Q4_K_M, candidate) · `Qwen3.8-27B-GSQ-RCO + DFlash2 draft` (IQ3_XXS target, Q4_K_M draft, candidate) · `Swift-1.5-Qwen3.8-27B-heretic` (IQ3_XXS + MTP draft, candidate) · `Qwen3.8-27B-Uncensored-HauhauCS-Aggressive` (Q4_K_P, candidate) · `Qwen3.8-27B-Aggressive + Pi LoRA` (Q4_K_P + F16 adapter (alpha 64), candidate) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced` (Q4_K_M, legacy) · `Vesper-26B-A4B-Nocturne` (i1-Q4_K_M_hb16, candidate) · `Qwen3.6-35B-A3B-MTP` (UD-Q3_K_M, candidate) · `ThinkingCap-Qwen3.6-27B` (Q4_K_M + f16 mmproj, candidate) · `Inkling-2-Mini` (UD-Q3_K_XL (no draft, no mmproj), candidate) · `llama-router (multi-model multiplexer)` (n/a — presets live in hardware/model-layer/config/llama-router.ini, candidate) · `Inkling-2-Mini-Unbound-v2` (UD-Q4_K_XL (NVFP4 experts, Unbound v2 finetune), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored)` (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S 262K (two-GPU split)` (IQ3_S, experts on GPU 1, dense + FP8 KV on GPU 0, candidate) · `Inkling-2-Mini-GSQ-RCO-IQ3_S + Pi-Tuned LoRA (s034)` (IQ3_S + rank-16 LoRA adapter (F16 GGUF), candidate) · `Qwen4-35B-A3B-UD-Q4_K_XL` (UD-Q4_K_XL, split 1/2 weights 24.7 GB + engram 11.5 GB, candidate)
 
 ### `:8081` audio — `local-audio-audiocpp`
 
@@ -185,6 +186,16 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Quirks:** server.json registers 14 GGUFs; models load lazily, max_loaded_models keeps 3 warm 40 locales; streaming live transcription endpoint.
 - **Candidates:** `nemotron-asr` (, current) · `kokoro-v1.0` (, current) · `qwen3-forced-aligner` (, current)
 
+### `:8087` audio-cpu — `local-audio-kitten2`
+
+- **Role:** CPU-only ternary TTS (Kitten TTS 2: expressions + zero-shot voice cloning, 0 VRAM)
+- **Service:** audio.cpp 0.9.7-portable (CPU Zen4)
+- **Start:** `run-audiocpp-kitten2-cpu.sh` (volume `sh/`; in-repo copy `launchers/run-audiocpp-kitten2-cpu.sh`)
+- **Health:** `curl -s http://127.0.0.1:8087/health`
+- **API:** `/v1/audio/speech`
+- **Owner:** `audiocpp` · **Used by:** —
+- **Quirks:** Kitten TTS 2 (1.7B ternary Qwen3 + S3 MeanFlow + HiFT) running on Zen4 AVX-512 CPU via audio.cpp 0.9.7 vulkan-portable (0 VRAM, idle_unload_ms=600000).
+
 ### `:8083` decision — `local-decide`
 
 - **Role:** The decision engine slot - bool / choice / score primitives
@@ -194,7 +205,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **API:** `/v1/systemone (native, calibrated); vision via mmproj`
 - **Owner:** `jev-decision` · **Used by:** jev-decision, decision-model, frontend-uat
 - **Quirks:** Native /v1/systemone (Q4_K_M) + visual box locator via h2o-serve shim (:8761). vision projector attached
-- **Candidates:** `h2o-lightning-4b` (Q4_K_M + mmproj F16, current) · `Valen-Decision-1.5-0.8B` (Q5_K_M + vision Q8_0, candidate) · `gliclass-v4-edge` (Q8_ONNX (617 MB) / FP32_ONNX (1.68 GB), candidate) · `GLiDE-0.4B` (Q8_0 (421 MB) + readout bf16 (522 KB), candidate) · `pplx-decider-flash-v1.2` (Q4_K_M + mmproj F16, retired) · `vllm-d3-mini` (Q4_K_M + mmproj Q8_0, candidate)
+- **Candidates:** `h2o-lightning-4b` (Q4_K_M + mmproj F16, current) · `Valen-Decision-1.5-0.8B` (Q5_K_M + vision Q8_0, candidate) · `Valen-Decision-1.5-0.8B-int4` (Q4_K_M (stock llama.cpp) + fp32 MixerHead, candidate) · `gliclass-v4-edge` (Q8_ONNX (617 MB) / FP32_ONNX (1.68 GB), candidate) · `GLiDE-0.4B` (Q8_0 (421 MB) + readout bf16 (522 KB), candidate) · `pplx-decider-flash-v1.2` (Q4_K_M + mmproj F16, retired) · `vllm-d3-mini` (Q4_K_M + mmproj Q8_0, candidate)
 
 ### `:8089` decision-aux — `local-decide-aux`
 

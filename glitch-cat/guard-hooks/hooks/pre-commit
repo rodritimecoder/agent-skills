@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# guard-hooks · no-comments gate, scoped to code files.
+#
+# Source of truth: glitch-cat/guard-hooks/hooks/pre-commit
+# Install (keeps any existing pre-push in .git/hooks):
+#   cp glitch-cat/guard-hooks/hooks/pre-commit .git/hooks/pre-commit
+#   chmod 755 .git/hooks/pre-commit
+#
+# Why a pathspec and not the whole staged diff: `check-comments` is
+# language-blind — it counts a markdown `## Heading` and a YAML `# note` as
+# comments. Filtering to code extensions keeps the gate honest on prose repos
+# without weakening it on code.
+#
+# Fail closed on purpose: if `guard-hooks` is missing, the commit stops.
+set -eo pipefail
+
+CODE=(
+  '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.py' '*.rs' '*.go'
+  '*.java' '*.c' '*.h' '*.cc' '*.cpp' '*.rb' '*.sh' '*.php' '*.kt' '*.swift'
+)
+
+diff=$(git diff --cached -U3 --diff-filter=ACMR -- "${CODE[@]}")
+
+# Nothing staged in a code file: nothing to judge.
+[ -z "$diff" ] && exit 0
+
+# The failure is the JIT load. When the gate fires, the reason arrives in the
+# same breath as the offence — no principle has to have been in context first.
+if ! printf '%s\n' "$diff" | guard-hooks check-comments --diff /dev/stdin; then
+  cat >&2 <<'WHY'
+   why: 99% of the time a comment describes some historical thing that is
+        irrelevant to the code. The code is the record; a stale comment is a
+        context bug persisted into the repo.
+   fix: delete the line. Do not rephrase it, and do not ask — a comment that
+        is not explaining *why* has no defence.
+WHY
+  exit 1
+fi

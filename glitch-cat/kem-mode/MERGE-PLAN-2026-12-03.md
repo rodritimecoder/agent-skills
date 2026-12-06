@@ -20,6 +20,14 @@ Two owner decisions, taken 2026-12-03:
   Merge on claim, not on topic.
 - **Cluster 8 not merged** (stale-fact retrieval vs lossy summary are different failures).
 
+**Landed deviation (recorded 2026-12-06):** the tree finished at **29**, not 28. Slice D
+absorbed `state-the-invariant-first` but not `hold-out-the-tests`, whose trigger
+("dispatching a builder — write and register the acceptance scenarios it will never see")
+is a distinct claim from spec-first test writing, and which carries six rows in
+`references/routing.md`. The `KEM_MODE_PRINCIPLE_BASELINE` constant records 29, so this is
+a decision, not drift. Baseline moved to 30 on 2026-12-06 when `no-code-comments` was
+promoted out of the "Mechanism provenance" section of `SOURCES.md`.
+
 ## 2. Read first (context is cleared after this file)
 
 - `MERGE-PROPOSAL-2026-12-03.md` — the per-cluster sentences and abort criteria.

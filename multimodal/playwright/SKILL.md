@@ -140,6 +140,23 @@ Rules that keep this honest:
 
 ## Workflow routing
 
+### Choose the right tool
+
+Two tools meet on the same page: one proves the verdict, the other finds the target.
+
+| Need | Use |
+| :--- | :--- |
+| Prove a journey with evidence, the five layers, a `verify.json`, and a verdict you can fail on | **`verify-app`** — the gate |
+| Accessible locators, codegen, a headed browser a person can see, or JavaScript eval | **`playwright-rs`** — the driver |
+
+When the gate fails on a selector, the selector is the guess — take the driver's ref and put it back into the journey:
+
+```bash
+verify-app eyes --url http://localhost:3000/cart --click "#pay" --expect-text "Order confirmed"
+playwright-rs snapshot
+playwright-rs click e7 --expect-text "Order confirmed"
+```
+
 This skill owns browser operations. For an intent-based journey, use the separate
 `frontend-uat` skill, which composes this CLI with JEV:
 
@@ -183,3 +200,12 @@ options, auto-wait semantics, adding the crate and installing its browsers, and
 capturing traces for failure diagnosis (vendored from
 [padamson/playwright-rust](https://github.com/padamson/playwright-rust/tree/main/skills/playwright-rs-usage),
 Apache-2.0).
+
+---
+
+## Verification
+
+```bash
+python3 -m unittest discover -s playwright/tests
+```
+

@@ -374,6 +374,41 @@ class AgyKemModeHookTest(unittest.TestCase):
             ],
         )
 
+    def test_jit_matches_space_separated_words_for_a_principle_slug(self) -> None:
+        session_id = "ses-agy-jit-principle-space"
+        self.assertIn(
+            "injectSteps",
+            hook.handle_pre_invocation(
+                {"conversationId": session_id, "invocationNum": 0, "initialNumSteps": 0, "lastUserInput": "hi"}
+            ),
+        )
+
+        neg = hook.handle_pre_invocation(
+            {
+                "conversationId": session_id,
+                "invocationNum": 1,
+                "initialNumSteps": 2,
+                "lastUserInput": "no_code_comments and my-no-code-comments writeup",
+            }
+        )
+        self.assertNotIn("injectSteps", neg)
+
+        pos = hook.handle_pre_invocation(
+            {
+                "conversationId": session_id,
+                "invocationNum": 2,
+                "initialNumSteps": 4,
+                "lastUserInput": "lets follow no code comments on this one",
+            }
+        )
+        steps = pos.get("injectSteps", [])
+        self.assertEqual(len(steps), 1)
+        self.assertTrue(
+            steps[0]["systemMessage"]["systemMessage"].startswith(
+                "[kem mode:principle:no-code-comments]\n"
+            )
+        )
+
     def test_jit_matches_space_separated_hyphenated_skill_with_full_body(self) -> None:
         session_id = "ses-agy-jit-space"
         self.assertIn(

@@ -12,8 +12,9 @@ passes through. Where the paraphrase and the quote disagree, the quote wins.
 **Coverage note:** the principle set is derived from the entries mined through
 **2026-11-17** (46 of the 56 in the vault at that baseline), plus
 `2026-12-01_verification_stack_never_mark_own_work`. The remaining 9 entries mined between
-2026-11-18 and 2026-11-30 are not yet folded into the principles; the 2026-11-30 pstack reel's
-mechanism is recorded under "Mechanism provenance", not as a principle.
+2026-11-18 and 2026-11-30 are not yet folded into the principles; the 2026-11-30 pstack reel
+contributed the catalogue mechanism (recorded under "Mechanism provenance") and one principle,
+`no-code-comments`.
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).
 A quote is still verbatim, warts included: a transcription fault is resolved in `[brackets]` or in a
@@ -65,6 +66,7 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `measure-then-claim` | Demystifying Orchestration | `DerYoQDt8nI` | 02:28 | `2026-10-21_demystifying_orchestration` |
 | `decide-what-good-looks-like-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `hold-out-the-tests` | How I Develop With AI | `DemLMidtxxj` | 01:40 | `2026-10-18_how_i_develop_with_ai_high_level` |
+| `no-code-comments` | Poteto's pstack: Prove It Works, Then Steer With Principle Skills | `DgVK_JVtzDU` | 01:53 | `2026-11-30_pstack_verification_and_principle_skills` |
 
 ### `Dfhog8VtWDx` additional feeds
 
@@ -191,9 +193,11 @@ The catalogue-and-cite mechanism this suite now runs on, and the comment ban its
 come from one reel: **Poteto's pstack: Prove It Works, Then Steer With Principle Skills**, reel
 `DgVK_JVtzDU`, vault entry
 `kem_glitch/2026-11-30_pstack_verification_and_principle_skills/`. This section records the
-mechanism, not a new principle: it is why `principles/INDEX.md` exists, why
+mechanism: it is why `principles/INDEX.md` exists, why
 `scripts/mode_cite.py` requires a named principle and the choice it changed, and why the
-no-comments check fails a diff that adds a code comment.
+no-comments check fails a diff that adds a code comment. The rule that check enforces is
+promoted out of this section to `principles/no-code-comments.md` — a rule you can name is
+steerable, and the gate alone could not be.
 
 | Claim | Quote | Time |
 | :--- | :--- | :---: |

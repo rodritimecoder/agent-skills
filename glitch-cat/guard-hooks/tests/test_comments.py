@@ -7,6 +7,7 @@ not a gate either. Every probe drives the compiled binary through a saved
 patch (--diff), so no git index is touched.
 """
 
+import json
 import subprocess
 import tempfile
 import unittest
@@ -78,6 +79,39 @@ class CommentGate(unittest.TestCase):
             "-const gone = 1;\n"
         )
         self.assertEqual(run_patch(patch), 0, "gate wrongly rejected a deletion-only diff")
+
+    def test_markdown_heading_is_not_a_comment(self):
+        patch = one_file_diff(["## Provenance", "Some prose."], path="notes.md")
+        self.assertEqual(
+            run_patch(patch), 0, "gate counted a markdown heading as a code comment"
+        )
+
+    def test_yaml_directive_is_not_a_comment(self):
+        patch = one_file_diff(["# deploy target", "key: 1"], path="deploy.yml")
+        self.assertEqual(
+            run_patch(patch), 0, "gate counted a YAML line as a code comment"
+        )
+
+    def test_prose_only_diff_reports_zero_added_lines(self):
+        patch = one_file_diff(["# Heading", "text"], path="README.md")
+        with tempfile.TemporaryDirectory() as tmp:
+            diff_path = Path(tmp) / "sample.patch"
+            diff_path.write_text(patch, encoding="utf-8")
+            out = subprocess.run(
+                [str(BIN), "check-comments", "--diff", str(diff_path), "--json"],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(out.returncode, 0)
+        report = json.loads(out.stdout)
+        self.assertEqual(report["added_lines"], 0, "prose lines were counted as code")
+        self.assertEqual(report["files_checked"], 0, "prose file was counted as judged")
+
+    def test_dockerfile_is_still_gated(self):
+        patch = one_file_diff(["# build stage", "FROM alpine"], path="Dockerfile")
+        self.assertEqual(
+            run_patch(patch), 1, "extension filter wrongly exempted a Dockerfile comment"
+        )
 
     def test_empty_patch_is_allowed(self):
         self.assertEqual(run_patch(""), 0, "gate wrongly rejected an empty patch")

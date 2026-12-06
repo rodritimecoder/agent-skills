@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -468,6 +469,36 @@ def cmd_status():
     print(json.dumps(report, indent=2))
 
 
+def _spawn_detached(cmd, out, description):
+    """Spawn a server in its own systemd user scope when available so caller cgroup teardown cannot kill it."""
+    systemd_run = shutil.which("systemd-run")
+    has_user_bus = bool(
+        os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+        or os.path.exists(f"/run/user/{os.getuid()}/bus")
+    )
+    if systemd_run and has_user_bus:
+        try:
+            return subprocess.Popen(
+                [
+                    systemd_run,
+                    "--user",
+                    "--scope",
+                    "--quiet",
+                    f"--description={description}",
+                    "--",
+                    "sh",
+                    "-c",
+                    cmd,
+                ],
+                stdout=out,
+                stderr=out,
+                start_new_session=True,
+            )
+        except OSError:
+            pass
+    return subprocess.Popen(cmd, shell=True, stdout=out, stderr=out, start_new_session=True)
+
+
 def cmd_llama_swap_up(port=8000):
     if is_port_open(port):
         print(f"ℹ️  llama-swap is already listening on port {port}.")
@@ -480,7 +511,7 @@ def cmd_llama_swap_up(port=8000):
     cmd = f"llama-swap -listen 127.0.0.1:{port} -config {LLAMA_SWAP_CONFIG} -watch-config"
     print(f"🚀 Starting llama-swap on port {port} (Logs: {log_file})...")
     with open(log_file, "ab") as out:
-        subprocess.Popen(cmd, shell=True, stdout=out, stderr=out, start_new_session=True)
+        _spawn_detached(cmd, out, f"llama-rig llama-swap :{port}")
 
     for _ in range(20):
         time.sleep(0.3)
@@ -613,7 +644,7 @@ def cmd_swap(target_arg, candidate_arg=None, dry_run=False, dim=None):
     log_file = LOG_DIR / f"port_{target_port}.log"
     print(f"🚀 Starting {slot['alias']} — {cand['model']} on port {target_port}...")
     with open(log_file, "ab") as out:
-        subprocess.Popen(cand["cmd"], shell=True, stdout=out, stderr=out, start_new_session=True)
+        _spawn_detached(cand["cmd"], out, f"llama-rig :{target_port} {cand['model']}")
 
     if len(slot["candidates"]) > 1 and cand is not slot["candidates"][0]:
         print(f"ℹ️  {cand['model']} is not the declared default for {slot['id']} "

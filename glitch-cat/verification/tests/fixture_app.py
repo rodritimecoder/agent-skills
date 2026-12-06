@@ -41,6 +41,22 @@ document.getElementById('pay').addEventListener('click', async () => {
 });
 </script></body></html>"""
 
+TOUCH = """<!doctype html><html><head><title>Touch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 16px; box-sizing: border-box; }
+  button#tap { display: block; width: 100%; height: 48px; margin-top: 24px; box-sizing: border-box; }
+</style></head><body>
+<h1>Touch</h1><p>Tap the button</p>
+<button id="tap">Tap me</button>
+<script>
+document.getElementById('tap').addEventListener('touchstart', () => {
+  const box = document.createElement('h2');
+  box.textContent = 'Touched';
+  document.body.appendChild(box);
+});
+</script></body></html>"""
+
 OCCLUDED = """<!doctype html><html><head><title>Occluded</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>body { margin: 0; }</style></head><body>
@@ -89,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, BUGGY)
         if path == "/fixed":
             return self._send(200, FIXED)
+        if path == "/touch":
+            return self._send(200, TOUCH)
         if path == "/wide":
             return self._send(200, WIDE)
         if path == "/occluded":

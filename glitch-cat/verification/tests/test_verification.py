@@ -12,6 +12,7 @@ browser answers on :9222, because a stopped daemon is not a broken gate.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import socket
 import sys
@@ -21,6 +22,7 @@ import unittest
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
@@ -252,6 +254,50 @@ class TestLiveGate(unittest.TestCase):
         self.assertIn("eyes", failed["failed"])
         self.assertIn("pixels", failed["failed"])
         self.assertTrue((self.tmp / "art-fail" / "verify.json").exists())
+
+    def test_28_mobile_dispatch_is_touch(self):
+        mobile = verify.probe(
+            self.fixture.url("/touch"), viewport="390x844",
+            journey=[{"click": "#tap"}], expect={"text": "Touched"},
+        )
+        self.assertEqual(mobile["status"], "pass", mobile["problems"])
+        desktop = verify.probe(
+            self.fixture.url("/touch"), viewport="1200x900",
+            journey=[{"click": "#tap"}], expect={"text": "Touched"},
+        )
+        self.assertEqual(desktop["status"], "fail", desktop["problems"])
+        self.assertIs(desktop["text"]["found"], False)
+        self.assertTrue(desktop["problems"])
+        self.assertEqual({problem["kind"] for problem in desktop["problems"]}, {"expectation"})
+
+    def test_29_journey_failure_names_the_step(self):
+        with self.assertRaises(verify.Dependency) as raised:
+            verify.probe(self.fixture.url("/fixed"), viewport="390x844",
+                         journey=[{"click": "#missing"}])
+        self.assertIn("step 1 (click #missing)", str(raised.exception))
+        report = verify.probe(
+            self.fixture.url("/occluded"), viewport="390x844",
+            journey=[{"click": "#pay"}],
+        )
+        self.assertTrue(report["problems"])
+        occluded = [p for p in report["problems"] if p["kind"] == "occluded"]
+        self.assertEqual(len(occluded), 1)
+        self.assertTrue(occluded[0]["text"].startswith("step 1 (click #pay): "))
+
+    def test_30_unconfigured_layers_are_not_a_pass(self):
+        tmp = Path(tempfile.mkdtemp(prefix="verify-unconfigured-"))
+        with mock.patch.dict(os.environ, {}, clear=False), \
+                mock.patch.object(Path, "home", lambda: tmp):
+            os.environ.pop("SENTRY_AUTH_TOKEN", None)
+            sentry = verify.sentry_errors("acme", "web")
+            self.assertEqual(sentry["status"], "unconfigured")
+            report = verify.run_pass(
+                {"name": "unconfigured-only",
+                 "errors": {"sentry": {"org": "acme", "project": "web"}}},
+                only=["errors"], out_dir=tmp / "art",
+            )
+        self.assertEqual(report["verdict"], "unconfigured", report)
+        self.assertEqual(report["exit"], verify.EXIT_UNCONFIGURED)
 
 
 class TestForge(unittest.TestCase):

@@ -21,11 +21,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL_ROOT = HERE.parent
 sys.path.insert(0, str(SKILL_ROOT))
-sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+sys.path.insert(0, str(HERE))
 
 import verify_agent_skills as vas  # noqa: E402
 
-VERIFY_SCRIPT = SKILL_ROOT / "scripts" / "verify_agent_skills.py"
+VERIFY_SCRIPT = HERE / "verify_agent_skills.py"
 
 GOOD_DESCRIPTION = (
     "Use this skill when you need to convert a document into clean markdown "

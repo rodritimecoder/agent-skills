@@ -26,5 +26,6 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Rewrites and migrations | `the-old-system-is-the-oracle`, `hold-out-the-tests` | `measure-then-claim` |
 | Adopting rules from repeated incidents | `a-miss-becomes-a-candidate-rule`, `a-gate-is-code-that-can-fail` | `rules-in-code-not-context`, `fresh-context-judges` |
 | Unsure which way to go, reversible work | `prototype-the-decision` | `decide-what-good-looks-like-first` |
+| Writing or reviewing code, or a `check-comments` failure | `no-code-comments` | `a-gate-is-code-that-can-fail`, `rules-in-code-not-context` |
 
 Every principle above has at least one row. When no row fits, name the principle directly: the table is the default route, not a whitelist.

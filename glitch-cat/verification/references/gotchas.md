@@ -8,9 +8,11 @@ Common edge cases, pitfalls, and failure modes when running or configuring the v
 - **`doctor` first, and read it**: `eyes` needs a live CDP target (`:9222`), `pixels` needs ffmpeg, and `states` needs a Storybook answering `/index.json`. A missing dependency exits `3`, which is an environment gap, not a test failure.
 - **Observations start when the gate attaches**: CDP sessions record events during and after attachment. Start the gate before triggering the journey.
 - **Auth flows are yours**: The gate does not perform login credentials entry for you; configure storage state, pre-seed test sessions, or use token URLs.
+- **Sentry silence is not proof**: With no `SENTRY_AUTH_TOKEN`, the `errors` layer reports `status: "unconfigured"`, never `pass`. Absence of reports is not absence of failures — an unconfigured layer says nothing about production.
 
 ### Geometry & Viewports
 - **One viewport per answer**: `390x844` is the standard mobile viewport. Testing on desktop proves nothing about mobile. Without `<meta name="viewport">`, Chrome on mobile lays out at 980px and reports false passes while visual viewports are cut off.
+- **Touch is decided by the viewport, not the app**: width < 768 is mobile and the gate dispatches trusted touch events (`touchStart`, `touchEnd`); wider viewports dispatch mouse events. `Emulation.setTouchEmulationEnabled` is reset on every run, so a reused tab cannot carry touch state into the next desktop run.
 - **Cut-off targets are caught before clicking**: The click is dispatched, but `viewport` in `problems` flags that the element center falls outside viewport bounds.
 - **Occluded clicks**: Before clicking, the gate calls `elementFromPoint`. If a cookie banner, header, or loading overlay covers the button center, the finding is `occluded` and names the covering element.
 - **Responsive shrink-to-fit vs overflow**: When content exceeds declared width, Chrome may expand the layout viewport and shrink-to-fit (`page needs 1150px but viewport is 390px ... read at 34% size`). A plain narrow window reports `horizontal_overflow`. Both are layout bugs; inspect `layout` in `verify.json`.
@@ -19,8 +21,13 @@ Common edge cases, pitfalls, and failure modes when running or configuring the v
 - **`innerText` vs Markup**: CSS `text-transform: uppercase` changes rendered characters. `expect.text` matches case-insensitively by default. Set `case_sensitive: true` only when casing is explicitly under test.
 - **Canvas / WebGL apps**: Canvas elements lack DOM text nodes. Use `expect.eval` to assert internal state variables (`nodeCount`, store state), and let the pixel layer handle visual assertions.
 
+### Journeys & Failures
+- **Failures name the step**: a step that throws becomes `Dependency("step N (<action>): ...")`, and problems appended by that step get the same `step N (<action>): ` prefix. The action is the logged label (`click #pay`, `fill #email`, `press Enter`, `eval`, `wait 800ms`), so a red report points at one line of `pass.json`.
+- **A journey failure is not a verdict**: `probe()` raises `Dependency` for a missing selector or bad viewport instead of writing a report; the CLI turns that into exit `3`. A run that never attached is not a failed app.
+
 ### Pixels & Baselines
 - **Baselines are deliberate decisions**: `max_changed: 0.0` requires pixel-for-pixel identity (ideal for refactors/bug fixes). UI redesigns require newly committed baselines.
+- **A human approves a new baseline**: the gate compares; it never auto-accepts a changed screenshot as the new baseline. Committing the diff is a review decision, not a retry. Auto-accept turns the pixel layer into a smoke test.
 - **Tolerance absorbs anti-aliasing**: Default tolerance `8` handles subpixel font rendering differences across GPU rasterizers without triggering false positives.
 
 ### Scaffolding & Control

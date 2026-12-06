@@ -141,6 +141,8 @@ class Eyes:
             self.client.send("Emulation.setDeviceMetricsOverride", {
                 "width": width, "height": height, "deviceScaleFactor": scale, "mobile": mobile,
             })
+            touch = {"enabled": True, "maxTouchPoints": 1} if mobile else {"enabled": False}
+            self.client.send("Emulation.setTouchEmulationEnabled", touch)
         self.client.drain()
         return self
 
@@ -274,11 +276,16 @@ class Eyes:
         })
         self.settle(0.15)
         box = self._box(selector)
-        for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
-            self.client.send("Input.dispatchMouseEvent", {
-                "type": kind, "x": box["x"], "y": box["y"],
-                "button": "left", "clickCount": 1,
-            })
+        if self.viewport and self.viewport[3]:
+            for kind in ("touchStart", "touchEnd"):
+                points = [{"x": box["x"], "y": box["y"]}] if kind == "touchStart" else []
+                self.client.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+        else:
+            for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+                self.client.send("Input.dispatchMouseEvent", {
+                    "type": kind, "x": box["x"], "y": box["y"],
+                    "button": "left", "clickCount": 1,
+                })
         self.settle(0.4)
 
     def fill(self, selector: str, value: str) -> None:
@@ -303,26 +310,29 @@ class Eyes:
 
     def run_journey(self, steps: list[dict]) -> list[dict]:
         log = []
-        for step in steps:
+        for i, step in enumerate(steps, 1):
+            label = _step_label(step)
             started = time.monotonic()
-            if "click" in step:
-                self.click(step["click"])
-                log.append({"step": f"click {step['click']}", "ms": _ms(started)})
-            elif "fill" in step:
-                selector, value = step["fill"]
-                self.fill(selector, value)
-                log.append({"step": f"fill {selector}", "ms": _ms(started)})
-            elif "press" in step:
-                self.press(step["press"])
-                log.append({"step": f"press {step['press']}", "ms": _ms(started)})
-            elif "eval" in step:
-                self.evaluate(step["eval"])
-                log.append({"step": "eval", "ms": _ms(started)})
-            elif "wait" in step:
-                self.settle(step["wait"] / 1000.0)
-                log.append({"step": f"wait {step['wait']}ms", "ms": _ms(started)})
-            else:
-                raise Dependency(f"unknown journey step: {step}")
+            failures_before = len(self.failures)
+            try:
+                if "click" in step:
+                    self.click(step["click"])
+                elif "fill" in step:
+                    selector, value = step["fill"]
+                    self.fill(selector, value)
+                elif "press" in step:
+                    self.press(step["press"])
+                elif "eval" in step:
+                    self.evaluate(step["eval"])
+                elif "wait" in step:
+                    self.settle(step["wait"] / 1000.0)
+                else:
+                    raise Dependency(f"unknown journey step: {step}")
+            except Dependency as exc:
+                raise Dependency(f"step {i} ({label}): {exc}") from exc
+            for failure in self.failures[failures_before:]:
+                failure["text"] = f"step {i} ({label}): {failure['text']}"
+            log.append({"step": label, "ms": _ms(started)})
         return log
 
     def layout(self) -> dict:
@@ -441,6 +451,20 @@ def _parse_viewport(value: str) -> tuple[int, int, float, bool]:
 
 def _ms(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
+
+
+def _step_label(step: dict) -> str:
+    if "click" in step:
+        return f"click {step['click']}"
+    if "fill" in step:
+        return f"fill {step['fill'][0]}"
+    if "press" in step:
+        return f"press {step['press']}"
+    if "eval" in step:
+        return "eval"
+    if "wait" in step:
+        return f"wait {step['wait']}ms"
+    return "unknown"
 
 
 def probe(url: str, viewport: str | None = None, settle_ms: int = 800,
@@ -677,7 +701,8 @@ def run_pass(config: dict, only: list[str] | None = None, port: int = 9222,
     verdict = "pass" if not failed and not errored else "fail"
     if verdict == "fail" and errored and not failed:
         exit_code = EXIT_DEPENDENCY
-    elif verdict == "pass" and all(layer.get("status") == "skip" for layer in layers.values()):
+    elif verdict == "pass" and all(layer.get("status") in ("skip", "unconfigured")
+                                   for layer in layers.values()):
         verdict, exit_code = "unconfigured", EXIT_UNCONFIGURED
     else:
         exit_code = EXIT_PASS if verdict == "pass" else EXIT_FAIL

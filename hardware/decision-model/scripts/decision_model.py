@@ -86,6 +86,8 @@ def box_capable(model_id: str) -> bool:
     the served model, not the port.
     """
     lowered = (model_id or "").lower()
+    if "int4" in lowered:
+        return False
     return "h2o" in lowered or "lightning" in lowered or "valen" in lowered
 
 

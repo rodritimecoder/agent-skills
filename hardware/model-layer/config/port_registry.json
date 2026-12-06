@@ -22,6 +22,14 @@
       "cmd": "bash $HOME/src/my-agent-skills/launchers/run-audiocpp.sh",
       "role": "Speech-to-text, text-to-speech, forced alignment, voice cloning"
     },
+    "8087": {
+      "alias": "local-audio-kitten2",
+      "vram_mb": 0,
+      "pinned": false,
+      "name": "Kitten-TTS-2-TQ2_1",
+      "cmd": "bash $HOME/src/my-agent-skills/launchers/run-audiocpp-kitten2-cpu.sh",
+      "role": "CPU-only ternary TTS (Kitten TTS 2: expressions + zero-shot voice cloning, 0 VRAM)"
+    },
     "8083": {
       "alias": "local-decide",
       "vram_mb": 3600,

@@ -11,6 +11,7 @@ Read it before touching a backend, a weight file, or a launcher.
 | Client | `scripts/decision_model.py` |
 | Tests | `tests/` |
 | h2o shim | `modules/h2o_serve.py` |
+| Valen int4 shim | `modules/valen_int4_serve.py` |
 | Slot registry | `../../ports.json` (`id: decision`) |
 | Launchers (authoritative) | `/run/media/rodri/AI/sh/` |
 | Weights | `/run/media/rodri/AI/models/` |
@@ -25,6 +26,7 @@ request from the model id, not from the port.
 |---|---|---|---|
 | h2o-lightning-4b | `state.context` + `assets` map | `box` | `box{left,top,right,bottom}`, `present`, `confidence` |
 | Valen-Decision-1.5 | `state.messages`, inline `data:image/...` URLs | `bbox` | `bbox[x1,y1,x2,y2]`, `point`, `confidence` (no presence) |
+| Valen-Decision-1.5-int4 | `state.messages` | unsupported | text only (noul, choice, score) |
 | GLiDE-0.4B | `state.context` | unsupported | text only |
 
 The CLI primitive is always `box`. Only the wire type differs.
@@ -87,6 +89,7 @@ If any of these fail, the backend is not done. Nothing else is the task.
 
 - Valen's wire type is `bbox`, not `box`. h2o's is `box`. The client maps both.
 - Valen has no presence head: `present` is `null`, and only `confidence` gates.
+- The int4 candidate is a stock-llama.cpp conversion (Qwen3.5 backbone + separate fp32 MixerHead), not the custom `valen` architecture. It is text-only and causal-only: no bbox head, and probabilities track the vendor's published *causal* reference, not the official block semantics. `box_capable()` withholds `box` for any model id containing `int4`.
 - Small images lose the grounding target at the default token budget.
   `valen.sh` pins `--image-min-tokens 1024`; keep it.
 - `sync-skills` rsyncs `AI/sh/` into `launchers/` with `--delete`. A runtime

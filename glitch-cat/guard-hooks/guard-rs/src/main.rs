@@ -843,6 +843,35 @@ fn doc_has_public_sibling(lines: &[DiffLine], index: usize) -> bool {
     false
 }
 
+fn is_code_file(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or("");
+    if matches!(name, "dockerfile" | "makefile" | "justfile") {
+        return true;
+    }
+    matches!(
+        lower.rsplit('.').next().unwrap_or(""),
+        "ts" | "tsx"
+            | "js"
+            | "jsx"
+            | "mjs"
+            | "cjs"
+            | "py"
+            | "rs"
+            | "go"
+            | "java"
+            | "c"
+            | "h"
+            | "cc"
+            | "cpp"
+            | "rb"
+            | "sh"
+            | "php"
+            | "kt"
+            | "swift"
+    )
+}
+
 fn analyze_comments(diff: &str, config: &Config) -> CommentReport {
     let lines = parse_unified_diff(diff);
     let keep = compiles_keep_list(config);
@@ -855,6 +884,9 @@ fn analyze_comments(diff: &str, config: &Config) -> CommentReport {
 
     for (index, line) in lines.iter().enumerate() {
         if line.kind != DiffLineKind::Added {
+            continue;
+        }
+        if !is_code_file(&line.file) {
             continue;
         }
         added_lines += 1;

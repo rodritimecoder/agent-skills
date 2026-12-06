@@ -67,6 +67,10 @@ Unanswered questions remain as `"unanswered"` and evaluate as a **partial gate**
 }
 ```
 
+A new baseline is approved by a human and committed deliberately; the gate never auto-accepts a
+changed screenshot as the new baseline. The `errors` block needs `SENTRY_AUTH_TOKEN`: without it
+the layer reports `unconfigured`, never `pass` — absence of reports is not absence of failures.
+
 ---
 
 ## 🕹️ Journey DSL
@@ -75,11 +79,14 @@ Journey actions are dispatched as real CDP events:
 
 | Action | Syntax | Behavior |
 | :--- | :--- | :--- |
-| `click` | `{"click": "#selector"}` | Checks geometry, confirms element is not occluded, dispatches real CDP mouse events at element center |
+| `click` | `{"click": "#selector"}` | Checks geometry, confirms element is not occluded, dispatches real CDP input at element centre — touch events on a mobile viewport (width < 768), mouse events otherwise |
 | `fill` | `{"fill": ["#selector", "text"]}` | Focuses input, clears existing content, types text via CDP Input |
 | `press` | `{"press": "Enter"}` | Dispatches keyboard press via CDP |
 | `eval` | `{"eval": "expression"}` | Evaluates JavaScript expression in page context |
 | `wait` | `{"wait": 800}` | Pauses execution for `N` milliseconds |
+
+Steps are numbered 1-based in failure text. A step that raises is reported as
+`step N (<action>): ...`; problems appended by that step carry the same prefix.
 
 ---
 

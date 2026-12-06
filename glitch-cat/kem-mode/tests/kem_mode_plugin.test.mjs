@@ -225,6 +225,33 @@ check(
   show(posSpaceSystem[1]?.text?.slice(0, 80)),
 );
 
+await jitPrompt({
+  sessionID: "ses-jit-principle",
+  messageID: "msg-neg-principle",
+  prompt: { text: "no_code_comments and my-no-code-comments writeup" },
+});
+const negPrincipleSystem = [];
+await jitContext({ sessionID: "ses-jit-principle", system: negPrincipleSystem });
+check(
+  "underscore/prefixed slug is not a principle match",
+  negPrincipleSystem.length === 1,
+  `got ${negPrincipleSystem.length}`,
+);
+
+await jitPrompt({
+  sessionID: "ses-jit-principle",
+  messageID: "msg-pos-principle",
+  prompt: { text: "lets follow no code comments on this one" },
+});
+const posPrincipleSystem = [{ type: "text", text: "[kem mode] already present" }];
+await jitContext({ sessionID: "ses-jit-principle", system: posPrincipleSystem });
+check(
+  "space-separated words inject principle:no-code-comments",
+  posPrincipleSystem.length === 2 &&
+    posPrincipleSystem[1]?.text?.startsWith("[kem mode:principle:no-code-comments]\n"),
+  show(posPrincipleSystem[1]?.text?.slice(0, 60)),
+);
+
 await rm(dir, { recursive: true, force: true });
 
 if (failed) {

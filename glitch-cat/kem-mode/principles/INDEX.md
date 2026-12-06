@@ -27,6 +27,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `model-the-domain` | Filling a store or graph with data — decide the ontology and schema first and gate entity creation. | `DcTIPKyt7Am` |
 | `mutate-the-test` | Calling code or a test done — break the code on purpose and watch the test go red. | `DfSJyHpNyBe` |
 | `never-let-a-summary-be-the-handoff` | Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary. | `DdyqnietB8C` |
+| `no-code-comments` | Writing or reviewing code — before adding a comment, or when the `check-comments` gate names one. | `DgVK_JVtzDU` |
 | `prototype-the-decision` | Unsure which way to go on reversible work — build a throwaway spike to prove the choice instead of asking. | `DgXrTEBAGWv` |
 | `rules-in-code-not-context` | A rule must always happen — implement it as a hook, not a prompt the model may forget — or handing a job to an agent, where you push it one rung down the stack, from model to harness to script to code — or reaching for a subagent, where a script or local model handles the job when it is small and deterministic. | `DclKZARteCP` |
 | `start-low-step-up` | Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails. | `De4PXaltWfP` |

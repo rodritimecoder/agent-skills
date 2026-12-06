@@ -60,7 +60,8 @@ function escapeRegExp(text) {
 }
 
 function firstPrincipleMatch(userText, slug) {
-  const re = new RegExp(`(?<![A-Za-z0-9_-])${escapeRegExp(slug)}(?![A-Za-z0-9_-])`, "i");
+  const joined = slug.split("-").map(escapeRegExp).join("[-\\s]+");
+  const re = new RegExp(`(?<![A-Za-z0-9_-])${joined}(?![A-Za-z0-9_-])`, "i");
   const m = re.exec(userText);
   return m ? m.index : null;
 }

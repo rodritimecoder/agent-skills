@@ -151,6 +151,24 @@ only when an added `export`, `pub ` or top-level `def ` appears within the
 next three diff lines. Everything else is a violation: if the comment does
 not explain *why*, delete it.
 
+### Scope it to code (`hooks/pre-commit`)
+
+The gate is **language-blind**: it has no file-extension filter, so a markdown
+`## Heading` and a YAML `# note` count as comments. On a prose or mixed repo
+that makes `install-git-hook --comments` unusable.
+
+`hooks/pre-commit` is the scoped variant — it feeds only staged code files to
+the gate and skips everything else:
+
+```bash
+cp glitch-cat/guard-hooks/hooks/pre-commit .git/hooks/pre-commit
+chmod 755 .git/hooks/pre-commit
+```
+
+It writes to `.git/hooks/pre-commit` directly rather than moving
+`core.hooksPath`, so an existing `pre-push` hook keeps running. Fail-closed: if
+`guard-hooks` is not on `PATH`, the commit stops.
+
 ---
 
 ## AGENTS.md rule
