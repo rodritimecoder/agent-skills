@@ -31,6 +31,10 @@ request from the model id, not from the port.
 
 The CLI primitive is always `box`. Only the wire type differs.
 
+h2o v2 keeps this exact shape: the v2 shim serves the same `state.context` +
+`assets` map and `box` answer, defaults to `jevbench`, accepts `"mode": "aa"` per
+request, and pins `--image-max-tokens 1600`.
+
 ## Process: add or serve a backend
 
 1. **Read the vendor guide and the runtime's startup log.** The log states

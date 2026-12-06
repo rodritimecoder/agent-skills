@@ -10,13 +10,13 @@ description: >
   ~26 ms median). A stock-llama.cpp int4 Valen variant answers text decisions only. Answers typed bool, choice, score and bounding-box queries (normalized
   4-corner coordinates with calibrated confidence) without open-ended prose. The client
   names the served model in every result. The server roster and swapping belongs to model-layer.
-compatibility: "Requires a decision server on :8083 answering /v1/systemone (noul | choice | score). h2o-lightning-4b runs behind the h2o-serve shim with its pinned llama.cpp on :8621; Valen-Decision-1.5 runs on its own `valen` runtime (gguf-runtime 0.2.0, CPU) with bbox served natively; Valen int4 is stock llama.cpp + valen_int4_serve (text only); GLiDE-0.4B runs behind glide-serve with a private llama.cpp encoder. Set DECISION_REQUIRE_H2O=1 to reject any other slot occupant."
+compatibility: "Requires a decision server on :8083 answering /v1/systemone (noul | choice | score). h2o-lightning-4b v2 (stock Q5_K_M + F16 projector) runs behind the h2o-serve shim with its pinned llama.cpp on :8621; Valen-Decision-1.5 runs on its own `valen` runtime (gguf-runtime 0.2.0, CPU) with bbox served natively; Valen int4 is stock llama.cpp + valen_int4_serve (text only); GLiDE-0.4B runs behind glide-serve with a private llama.cpp encoder. Set DECISION_REQUIRE_H2O=1 to reject any other slot occupant."
 allowed-tools: "Bash(python3:*) Bash(decision-model:*) Bash(h2o-serve:*) Bash(glide-serve:*) Read Write"
 ---
 
 # Decision Model (`decision-model`)
 
-The workstation's decision and visual perception engine. The slot normally holds **h2o-lightning-4b** (4B) with **`mmproj-lightning-f16`**; **Valen-Decision-1.5-0.8B** is the small CPU alternative with a native bbox head.
+The workstation's decision and visual perception engine. The slot normally holds **h2o-lightning-4b v2** (4B, stock `Q5_K_M` + `mmproj-lightning-f16`) behind the h2o-serve shim; **Valen-Decision-1.5-0.8B** is the small CPU alternative with a native bbox head.
 
 A calibrated decision model never generates open-ended prose. It evaluates a context and typed questions, returning probabilities over a closed answer set in sub-second latency. h2o and Valen both understand structured text and visual assets (screenshots, documents, UI elements).
 
@@ -134,7 +134,7 @@ $DM box \
 
 # 6. What can this slot actually answer?
 $DM caps
-# model       /models/h2o-lightning-4b-Q4_K_M.gguf
+# model       h2oai/h2o-lightning-4b (stock Q5_K_M + F16 projector)
 # slot        :8083  (box on :8083)
 # primitives  bool, choice, score, box
 ```
@@ -148,12 +148,12 @@ the same primitive under the "where is X" routing vocabulary.
 
 ## 🚀 Server Launchers
 
-### h2o-lightning-4b on the decision slot
+### h2o-lightning-4b (v2) on the decision slot
 ```bash
-/run/media/rodri/AI/sh/h2o.sh              # :8083, shim + pinned llama.cpp on :8621
+/run/media/rodri/AI/sh/h2o.sh              # :8083, v2 shim + pinned llama.cpp on :8621
 /run/media/rodri/AI/sh/decide.sh glide    # rotate the slot to another candidate
 ```
-`llama.cpp` has no backend for `qwen35.decision.type=h2o-lightning` — a stock `llama-server` rejects this GGUF at load. The decision head and the box readout live in h2oai's shim, so `h2o.sh` drives `h2o-serve` (Python front on `:8083`, pinned Vulkan backend on `:8621`). The shim serves decisions and boxes on the same port, so the box primitive follows `DECISION_PORT`; a standalone front on `:8761` is the fallback when another candidate occupies the slot, selected with `CLIP_BOX_PORT=8761`.
+v2 has two paths. The **native** GGUF loads in a stock `llama-server` and answers text and images, but has no `box` primitive — the decision head and the box readout live in h2oai's package server. The **shim** path drives stock `Q5_K_M` + `mmproj-lightning-f16` through `h2o-serve` (Python front on `:8083`, pinned Vulkan backend on `:8621`, llama.cpp `7e3eeee0` / build b11773) and adds `box` on top of `noul`/`choice`/`score`. `h2o.sh` uses the shim so the box primitive survives. It defaults to the `jevbench` mode, accepts `"mode": "aa"` per request, and serves images at a 1600-token budget. The shim serves decisions and boxes on the same port, so the box primitive follows `DECISION_PORT`; a standalone front on `:8761` is the fallback when another candidate occupies the slot, selected with `CLIP_BOX_PORT=8761`.
 
 ### Valen-Decision-1.5-0.8B on the decision slot
 ```bash

@@ -32,7 +32,7 @@
     },
     "8083": {
       "alias": "local-decide",
-      "vram_mb": 3600,
+      "vram_mb": 5800,
       "pinned": false,
       "name": "h2o-lightning-4b",
       "cmd": "bash $HOME/src/my-agent-skills/launchers/h2o.sh",
