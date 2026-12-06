@@ -123,7 +123,11 @@ inspects **added body lines only** — deletions, file headers and hunk headers
 are ignored.
 
 A line counts as a comment when, after trimming, it starts with `//`, `/*`,
-`*`, `#` (but not `#!`) or `--`.
+`#` (but not `#!`) or `--`, **or** when it sits inside a `/* … */` block that
+an earlier line in the same hunk opened. Block state advances over unchanged
+(Context) lines as well as added ones, so the line containing `*/` is still
+comment text. A bare `*` never opens a comment: only block membership makes a
+`*` line comment text.
 
 ```bash
 # Gate the staged diff (what the opt-in pre-commit hook runs)
@@ -146,10 +150,11 @@ Kept by default (`comment_keep_list` in `config.json`, regex per line):
 | `# type:`, `# noqa`, `eslint-disable`, `@ts-`, `prettier-`, `biome-ignore` | Tool directives honoured by linters, type checkers, formatters |
 | `#!` | Shebang |
 
-Doc comments (`///`, `//!`, `/**`, `*/`, and `*` continuation lines) are kept
-only when an added `export`, `pub ` or top-level `def ` appears within the
-next three diff lines. Everything else is a violation: if the comment does
-not explain *why*, delete it.
+Doc comments (`///`, `//!`, `/**`, `*/`, and `*` continuation lines inside the
+block) are kept only when the comment is attached to a public or exported
+definition — an added `export`, `pub ` or top-level `def ` within the next
+three diff lines. Everything else is a violation: a comment is kept only when
+it matches the keep-list above or is such a doc comment. Delete anything else.
 
 ### Scope it to code (`hooks/pre-commit`)
 

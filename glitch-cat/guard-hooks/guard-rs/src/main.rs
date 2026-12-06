@@ -778,7 +778,6 @@ fn parse_unified_diff(diff: &str) -> Vec<DiffLine> {
 fn is_comment_line(trimmed: &str) -> bool {
     trimmed.starts_with("//")
         || trimmed.starts_with("/*")
-        || trimmed.starts_with('*')
         || (trimmed.starts_with('#') && !trimmed.starts_with("#!"))
         || trimmed.starts_with("--")
 }
@@ -800,7 +799,6 @@ fn kept_by_list(trimmed: &str, keep: &[Regex]) -> bool {
     keep.iter().any(|re| re.is_match(trimmed))
 }
 
-/// Index of the added line that closes a `/** ... */` block opened at `start`.
 /// Returns `start` for a single-line block or an unterminated one.
 fn doc_block_end(lines: &[DiffLine], start: usize) -> usize {
     let opener = lines[start].content.trim();
@@ -811,7 +809,7 @@ fn doc_block_end(lines: &[DiffLine], start: usize) -> usize {
         if line.file != lines[start].file {
             break;
         }
-        if line.kind == DiffLineKind::Added && line.content.contains("*/") {
+        if line.content.contains("*/") {
             return offset;
         }
     }
@@ -879,64 +877,79 @@ fn analyze_comments(diff: &str, config: &Config) -> CommentReport {
     let mut added_lines = 0usize;
     let mut added_comment_lines = 0usize;
     let mut files: Vec<String> = Vec::new();
+    let mut open_block = false;
     let mut in_doc_block = false;
     let mut doc_block_kept = false;
+    let mut current_file = String::new();
 
     for (index, line) in lines.iter().enumerate() {
-        if line.kind != DiffLineKind::Added {
-            continue;
+        if line.file != current_file {
+            current_file = line.file.clone();
+            open_block = false;
+            in_doc_block = false;
+            doc_block_kept = false;
         }
         if !is_code_file(&line.file) {
             continue;
         }
-        added_lines += 1;
-        if !files.iter().any(|f| f == &line.file) {
-            files.push(line.file.clone());
-        }
 
         let trimmed = line.content.trim();
-        if !is_comment_line(trimmed) {
-            in_doc_block = false;
-            doc_block_kept = false;
-            continue;
-        }
-        added_comment_lines += 1;
-        if trimmed.is_empty() {
-            continue;
-        }
 
-        // Doc comments are a single decision per construct: the block opener
-        // looks ahead from its closing marker, and every `*` continuation
-        // line inherits that verdict.
-        let opens_block = trimmed.starts_with("/**");
-        let closes_block = trimmed.contains("*/");
-        let mut doc_kept = false;
+        let comment_text = open_block || is_comment_line(trimmed);
+        let opens_block = !open_block && trimmed.starts_with("/*");
+        let closes_block = comment_text && trimmed.contains("*/");
+
         if opens_block {
-            let end = doc_block_end(&lines, index);
-            doc_block_kept = doc_has_public_sibling(&lines, end);
-            in_doc_block = !closes_block && end != index;
-            doc_kept = doc_block_kept;
-        } else if in_doc_block {
-            doc_kept = doc_block_kept;
-            if closes_block {
+            if trimmed.starts_with("/**") {
+                let end = doc_block_end(&lines, index);
+                doc_block_kept = doc_has_public_sibling(&lines, end);
+                in_doc_block = !closes_block && end != index;
+            } else {
+                doc_block_kept = false;
                 in_doc_block = false;
             }
-        } else if trimmed.starts_with("///")
-            || trimmed.starts_with("//!")
-            || trimmed.starts_with("*/")
-        {
-            doc_kept = doc_has_public_sibling(&lines, index);
         }
 
-        if doc_kept || kept_by_list(trimmed, &keep) {
-            continue;
+        if line.kind == DiffLineKind::Added {
+            added_lines += 1;
+            if !files.iter().any(|f| f == &line.file) {
+                files.push(line.file.clone());
+            }
+            if comment_text {
+                added_comment_lines += 1;
+                if !trimmed.is_empty() {
+                    let doc_kept = if opens_block {
+                        trimmed.starts_with("/**") && doc_block_kept
+                    } else if in_doc_block {
+                        doc_block_kept
+                    } else if trimmed.starts_with("///")
+                        || trimmed.starts_with("//!")
+                        || trimmed.starts_with("*/")
+                    {
+                        doc_has_public_sibling(&lines, index)
+                    } else {
+                        false
+                    };
+
+                    if !(doc_kept || kept_by_list(trimmed, &keep)) {
+                        violations.push(CommentViolation {
+                            file: line.file.clone(),
+                            line: line.lineno,
+                            text: trimmed.to_string(),
+                        });
+                    }
+                }
+            }
         }
 
-        violations.push(CommentViolation {
-            file: line.file.clone(),
-            line: line.lineno,
-            text: trimmed.to_string(),
-        });
+        if open_block && closes_block {
+            open_block = false;
+        } else if opens_block && !closes_block {
+            open_block = true;
+        }
+        if in_doc_block && closes_block {
+            in_doc_block = false;
+        }
     }
 
     CommentReport {
@@ -998,7 +1011,7 @@ fn check_comments_gate(config: &Config, diff_file: Option<&Path>, json: bool) ->
             println!("{}:{}: {}", v.file, v.line, v.text);
         }
         println!(
-            "🛑 [guard-hooks] Comment gate: {} violation(s) in {} added line(s). Keep a comment only when it explains why; otherwise delete it.",
+            "🛑 [guard-hooks] Comment gate: {} violation(s) in {} added line(s). A comment is kept only when it matches the keep-list (license/copyright, tool directives, shebang) or is a doc comment attached to a public or exported definition; everything else is a violation.",
             report.violations.len(),
             report.added_lines
         );

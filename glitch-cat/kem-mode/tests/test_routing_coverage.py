@@ -129,6 +129,19 @@ def count_routing_data_rows(markdown: str) -> int:
     return sum(1 for line in table_lines[1:] if not is_table_separator_row(line))
 
 
+def markdown_section(markdown: str, heading: str) -> str:
+    """Text from `heading` up to the next `## ` heading, both parsed by content."""
+    lines = markdown.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.strip() == heading), None)
+    if start is None:
+        return ""
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+
 def prose_count_violations(
     filename: str,
     text: str,
@@ -219,6 +232,26 @@ class RoutingCoverageTest(unittest.TestCase):
             "stated prose counts disagree with disk:\n" + "\n".join(violations),
         )
 
+    def test_readme_names_every_principle(self) -> None:
+        section = markdown_section(
+            README_MD.read_text(encoding="utf-8"), "## The principles"
+        )
+        self.assertTrue(section, "README.md must keep a `## The principles` section")
+        named = {
+            token
+            for token in TOKEN_RE.findall(section)
+            if re.fullmatch(r"[a-z][a-z0-9-]+", token)
+        }
+        principles = load_principle_slugs()
+        missing = sorted(principles - named)
+        extra = sorted(named - principles)
+        self.assertFalse(
+            missing or extra,
+            f"{README_MD.name} `## The principles` must name exactly the "
+            f"{len(principles)} principle files on disk; "
+            f"missing={missing} extra={extra}",
+        )
+
     def test_skill_md_fits_byte_budget(self) -> None:
         raw = SKILL_MD.read_bytes()
         self.assertFalse(
@@ -304,6 +337,28 @@ class RoutingCoverageTest(unittest.TestCase):
         self.assertTrue(
             any(f"{stale}/{stale} routes" in violation for violation in violations),
             f"drifted route count went unreported: {violations}",
+        )
+
+    def test_sources_row_count_matches_table(self) -> None:
+        section = markdown_section(SOURCES.read_text(encoding="utf-8"), "## Talks mined")
+        self.assertTrue(section, "SOURCES.md must keep a `## Talks mined` section")
+        table_lines = [
+            line for line in section.splitlines() if line.lstrip().startswith("|")
+        ]
+        self.assertGreaterEqual(len(table_lines), 2, "Talks-mined table is missing")
+        data_rows = [
+            line for line in table_lines[1:] if not is_table_separator_row(line)
+        ]
+        stated = re.search(r"\((\d+) rows", section)
+        self.assertIsNotNone(
+            stated,
+            "SOURCES.md `## Talks mined` intro must state its row count as `(N rows, …)`",
+        )
+        self.assertEqual(
+            int(stated.group(1)),
+            len(data_rows),
+            f"SOURCES.md states {stated.group(1)} rows but the Talks-mined table "
+            f"has {len(data_rows)} data rows",
         )
 
     def test_every_principle_has_a_sourced_row(self) -> None:

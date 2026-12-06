@@ -10,10 +10,9 @@ argument. A principle survived if it appeared as a rule he states, not as an exa
 passes through. Where the paraphrase and the quote disagree, the quote wins.
 
 **Coverage note:** the principle set is derived from the entries mined through
-**2026-11-17** (46 of the 56 in the vault at that baseline), plus
-`2026-12-01_verification_stack_never_mark_own_work`. The remaining 9 entries mined between
-2026-11-18 and 2026-11-30 are not yet folded into the principles; the 2026-11-30 pstack reel
-contributed the catalogue mechanism (recorded under "Mechanism provenance") and one principle,
+**2026-11-17**, plus `2026-12-01_verification_stack_never_mark_own_work`. Entries mined
+between 2026-11-18 and 2026-11-30 are not yet folded into the principles; the 2026-11-30 pstack reel
+contributed the catalogue mechanism (recorded under "Mechanism provenance") and the principle
 `no-code-comments`.
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).

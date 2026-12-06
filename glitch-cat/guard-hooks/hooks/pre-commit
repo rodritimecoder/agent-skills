@@ -28,11 +28,11 @@ diff=$(git diff --cached -U3 --diff-filter=ACMR -- "${CODE[@]}")
 # same breath as the offence — no principle has to have been in context first.
 if ! printf '%s\n' "$diff" | guard-hooks check-comments --diff /dev/stdin; then
   cat >&2 <<'WHY'
-   why: 99% of the time a comment describes some historical thing that is
-        irrelevant to the code. The code is the record; a stale comment is a
-        context bug persisted into the repo.
-   fix: delete the line. Do not rephrase it, and do not ask — a comment that
-        is not explaining *why* has no defence.
+   why: the gate keeps a comment only when it matches the keep-list (license /
+        copyright, tool directives, shebang) or is a doc comment attached to a
+        public or exported definition. Everything else is a violation: a stale
+        comment is a context bug persisted into the repo.
+   fix: delete the line. Do not rephrase it, and do not ask.
 WHY
   exit 1
 fi

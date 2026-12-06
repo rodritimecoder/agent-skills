@@ -490,6 +490,72 @@ class TestGuardedCommit(unittest.TestCase):
         self.assertIn("brand_new.txt", files)
 
 
+class TestGuardedCommitTrackedIgnored(unittest.TestCase):
+    """A tracked path that an ignore rule still matches (e.g. .apiv plans):
+    check-ignore exits 1 for it, so staging must detect tracked first."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.run = lambda *a: subprocess.run(["git", "-C", str(self.repo)] + list(a),
+                                             capture_output=True, text=True, check=True)
+        self.repo = self._init_repo("scratch-repo")
+        (self.repo / ".gitignore").write_text("scratch/\n", encoding="utf-8")
+        (self.repo / "scratch").mkdir()
+        (self.repo / "scratch" / "keep.txt").write_text("v1\n", encoding="utf-8")
+        self.run("add", "-f", ".gitignore", "scratch/keep.txt")
+        self.run("commit", "-m", "init")
+
+    def _init_repo(self, name):
+        repo = self.tmp / name
+        repo.mkdir()
+        self.repo = repo
+        self.run("init", "-b", "main")
+        self.run("config", "user.email", "t@t")
+        self.run("config", "user.name", "t")
+        return repo
+
+    def _commit_names(self):
+        return self.run("log", "-1", "--name-only", "--format=").stdout
+
+    def test_tracked_but_ignored_file_commits(self):
+        (self.repo / "scratch" / "keep.txt").write_text("v2\n", encoding="utf-8")
+        result = git_sync.guarded_commit(
+            repo=str(self.repo),
+            message="test: tracked-but-ignored path",
+            includes=["scratch"],
+        )
+        self.assertEqual(result["blocked"], [])
+        self.assertTrue(result["committed"])
+        self.assertIn("scratch/keep.txt", self._commit_names())
+
+    def test_untracked_ignored_sibling_stays_out(self):
+        (self.repo / "scratch" / "other.txt").write_text("new\n", encoding="utf-8")
+        (self.repo / "scratch" / "keep.txt").write_text("v3\n", encoding="utf-8")
+        git_sync.guarded_commit(
+            repo=str(self.repo),
+            message="test: tracked-but-ignored path",
+            includes=["scratch"],
+        )
+        committed = self._commit_names()
+        self.assertIn("scratch/keep.txt", committed)
+        self.assertNotIn("scratch/other.txt", committed)
+
+    def test_apiv_ledger_shape_commits_without_raising(self):
+        ledger_repo = self._init_repo("ledger-repo")
+        (ledger_repo / ".gitignore").write_text(".apiv/\n", encoding="utf-8")
+        (ledger_repo / ".apiv").mkdir()
+        (ledger_repo / ".apiv" / "plan.md").write_text("# plan\n", encoding="utf-8")
+        self.run("add", "-f", ".gitignore", ".apiv/plan.md")
+        self.run("commit", "-m", "init")
+        (ledger_repo / ".apiv" / "plan.md").write_text("# plan v2\n", encoding="utf-8")
+        result = git_sync.guarded_commit(
+            repo=str(ledger_repo), message="test: ledger", includes=[".apiv"]
+        )
+        self.assertTrue(result["committed"])
+        self.assertIn(".apiv/plan.md", self.run("log", "-1", "--name-only", "--format=").stdout)
+
+
 class TestCommitMessage(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
