@@ -1,6 +1,6 @@
 # Plan — kem-mode principle merge (38 → 28)
 
-**Status:** ready. Align signed off 2026-12-03. Awaiting dispatch go.
+**Status:** landed 2026-12-03 and amended 2026-12-06. Tree at 29 after the merge, 30 after `no-code-comments`, 32 after the 2026-12-06 split. See `Landed deviation` for the record.
 **Input:** [MERGE-PROPOSAL-2026-12-03.md](MERGE-PROPOSAL-2026-12-03.md) — redlined into the cut below.
 
 ## 1. Goal (signed off)
@@ -26,7 +26,7 @@ absorbed `state-the-invariant-first` but not `hold-out-the-tests`, whose trigger
 is a distinct claim from spec-first test writing, and which carries six rows in
 `references/routing.md`. The `KEM_MODE_PRINCIPLE_BASELINE` constant records 29, so this is
 a decision, not drift. Baseline moved to 30 on 2026-12-06 when `no-code-comments` was
-promoted out of the "Mechanism provenance" section of `SOURCES.md`.
+promoted out of the "Mechanism provenance" section of `SOURCES.md`. On 2026-12-06 the merge was audited against its own three-line abort criterion: two absorbed rules had carried a second mechanism past that cut-off, so `state-the-invariant-first` and `check-the-judge-too` were split back out as their own files. That is 9 absorbed (38 → 29), 1 promoted (29 → 30) and 2 restored (30 → 32) — the corpus is **32**. The same audit found this plan's own verification command invalid: ``grep -c '^| `'`` on `INDEX.md` and `SOURCES.md` counts every table row in each file, not just principle rows, so it could never return 28 and was never a gate. It is replaced by `python3 scripts/build_index.py --check`, which regenerates `principles/INDEX.md` and exits non-zero on drift.
 
 ## 2. Read first (context is cleared after this file)
 
@@ -96,9 +96,8 @@ for s in move-jobs-to-code dont-spawn-an-agent-for-a-tiny-job write-the-route-in
          fix-the-harness-first never-let-a-model-overrule-code check-the-judge-too \
          hold-out-the-tests state-the-invariant-first narrow-lens-owned-files \
          always-run-the-control; do grep -rl "$s" principles; done
-# 3. routing surfaces match disk — both expect 28
-grep -c '^| `' principles/INDEX.md
-grep -c '^| `' SOURCES.md
+# 3. catalogue matches disk — exits 0, and regenerating produces no diff
+python3 scripts/build_index.py --check
 # 4. every home still quotes its sources verbatim — per record, then union.
 #    `cite` takes ONE --transcript, so a home that absorbed a second Kem quote
 #    reports 1/2 against each record. That is expected, not a failure: the quote

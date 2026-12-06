@@ -1,6 +1,6 @@
 # Principle merge proposal — 2026-12-03
 
-**Status: awaiting owner approval. Nothing has moved yet.**
+**Status: landed 2026-12-03 — 9 files absorbed (38 → 29), 1 later promoted (`no-code-comments`, 29 → 30), and 2 absorbed rules split back out on 2026-12-06 (30 → 32). The body below is the proposal as written; the landed record is in [MERGE-PLAN-2026-12-03.md](MERGE-PLAN-2026-12-03.md).**
 
 Source: the corpus audit of 2026-12-02 (38 principles vs the vault). It found 8 clusters
 where two or more files assert one mechanism. This is the proposal to act on that: for each

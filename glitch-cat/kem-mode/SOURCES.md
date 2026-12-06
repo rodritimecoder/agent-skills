@@ -61,9 +61,11 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `a-gate-is-code-that-can-fail` | Software Factory Reaction | `DeuDOdTNhuu` | 00:37 | `2026-10-21_software_factory_reaction_to_zazencodes` |
 | `start-with-a-workflow` | Software Factory Reaction | `DeuDOdTNhuu` | 01:44 | `2026-10-21_software_factory_reaction_to_zazencodes` |
 | `fresh-context-judges` | Demystifying Orchestration | `DerYoQDt8nI` | 02:20 | `2026-10-21_demystifying_orchestration` |
+| `check-the-judge-too` | Demystifying Orchestration | `DerYoQDt8nI` | 02:20 | `2026-10-21_demystifying_orchestration` |
 | `isolate-before-you-parallelise` | Army of Agents Working Like a Real Org | `DctOcUANi1k` | 01:17 | `2026-10-21_army_of_agents_real_org` |
 | `rules-in-code-not-context` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:25 | `2026-10-17_claude_projects_beta_architecture` |
 | `measure-then-claim` | Demystifying Orchestration | `DerYoQDt8nI` | 02:28 | `2026-10-21_demystifying_orchestration` |
+| `state-the-invariant-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `decide-what-good-looks-like-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `hold-out-the-tests` | How I Develop With AI | `DemLMidtxxj` | 01:40 | `2026-10-18_how_i_develop_with_ai_high_level` |
 | `no-code-comments` | Poteto's pstack: Prove It Works, Then Steer With Principle Skills | `DgVK_JVtzDU` | 01:53 | `2026-11-30_pstack_verification_and_principle_skills` |
@@ -74,6 +76,7 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | :--- | :--- | :---: | :--- |
 | `decide-what-good-looks-like-first` | "I wouldn't reach for BMAD for everything, certainly not small changes, but for a bigger build or when a whole team has to agree... AI tends to turn unstated assumptions into code, and BMAD makes the important decisions explicit, leaving a written record at each step, like the brief, PRD and architecture" | 02:12 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
 | `fail-back-to-align` | "Anything that's off goes back to the align. I never patch it. It's a loop" | 01:47 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
+| `check-the-judge-too` | "I open a fresh window and I run my execution skill with the plan argument. Its orchestrator writes no code... writes a strict brief for each sub-agent and checks everything they return against the actual files" | 01:07 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
 
 ### `Dfr4vU4tkTO` tier list — ordering, not new mechanisms
 
@@ -116,6 +119,7 @@ This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog
 | `fresh-context-judges` | "And it comes down to a simple rule, which is never let the agent mark its own work" | 01:43 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `a-gate-is-code-that-can-fail` | "The AI reviewer reads its rules from the main branch so a change can never rewrite the rules it's judged by." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `decide-what-good-looks-like-first` | "your job shifts from reading every diff to defining what done looks like and reviewing the evidence." | 02:23 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `check-the-judge-too` | "They even test the reviewer by replaying past incidents to see if it would have caught them." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
 
 ## Talks mined
 
@@ -161,7 +165,7 @@ yet folded into the principle set:
 | `2026-11-16_hill_climbing_with_ai_model_councils_worth_it` | Model councils measured: seven runs and nearly twice as long vs one model, one pass with good context; climbs only the hill you put it on | `foundations-over-shiny-objects`, `fix-the-measuring-not-the-results` |
 | `2026-11-17_do_you_really_understand_attention_and_how_it_impacts_how_we` | Attention as a measured weight, context rot, a single distractor token flipping the answer | `context-is-a-budget`, `context-poisoning`, `the-poison-sits-upstream` |
 | `2026-11-30_pstack_verification_and_principle_skills` | Poteto's pstack: verification before autonomy, one skill per principle with auto-invocation off, naming the principle and the choice it changed, the comment ban | mechanism provenance for `cite-what-you-claim` and `a-gate-is-code-that-can-fail`; no new principle |
-| `2026-12-01_verification_stack_never_mark_own_work` | The verification stack: property and differential tests, per-commit verification stamp, immutable reviewer rules, incident replay, rule adoption and pruning | `decide-what-good-looks-like-first`, `the-old-system-is-the-oracle`, `a-commit-must-say-how-it-was-verified`, `a-miss-becomes-a-candidate-rule`, plus `"WATCH, THEN BLOCK"` folded into `a-gate-is-code-that-can-fail` |
+| `2026-12-01_verification_stack_never_mark_own_work` | The verification stack: property and differential tests, per-commit verification stamp, immutable reviewer rules, incident replay, rule adoption and pruning | `decide-what-good-looks-like-first`, `the-old-system-is-the-oracle`, `a-commit-must-say-how-it-was-verified`, `a-miss-becomes-a-candidate-rule`, `state-the-invariant-first`, plus `"WATCH, THEN BLOCK"` folded into `a-gate-is-code-that-can-fail` |
 | `2026-10-29_build_your_own_verification_skill` | A generator skill that builds a project's own verification skill, tool-approval card, breaks one feature on purpose before hand-over (reel `DfCsHxbtV3J`) | `give-it-hands-and-eyes`, `mutate-the-test` |
 | `2026-11-01_model_swap_after_first_edit` | Mid-session model swap re-benchmarked on SWE-bench Pro: the saving is starting cheap, not swapping (reel `DfKd11FNwNW`) | `start-low-step-up` |
 | `2026-08-17_do_you_need_a_graph_short_answer_prob_not` | The retrieval cost ladder: folders and keyword, index file, RAG, graph (reel `DcI_-FStEqz`) | `foundations-over-shiny-objects` |

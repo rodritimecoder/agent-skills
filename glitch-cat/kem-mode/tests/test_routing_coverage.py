@@ -15,17 +15,22 @@ ROOT = Path(__file__).resolve().parents[3]
 GLITCH = ROOT / "glitch-cat"
 KEM_MODE = GLITCH / "kem-mode"
 SKILL_MD = KEM_MODE / "SKILL.md"
+README_MD = KEM_MODE / "README.md"
 ROUTING_MD = KEM_MODE / "references" / "routing.md"
 PRINCIPLES = KEM_MODE / "principles"
 SOURCES = KEM_MODE / "SOURCES.md"
 
 KEM_MODE_SKILL_MAX_BYTES = 9500
-# Post-merge baseline (38 -> 29). Deliberate, not drift: lowering it needs a new decision.
-KEM_MODE_PRINCIPLE_BASELINE = 30
+KEM_MODE_PRINCIPLE_BASELINE = 32
 TOKEN_RE = re.compile(r"`([^`]+)`")
 SLUG_CELL_RE = re.compile(r"^`([^`]+)`$")
 KEM_QUOTE_RE = re.compile(r"^\*\*Kem:\*\*\s*\*?\"", re.MULTILINE)
 REEL_RE = re.compile(r"^D[A-Za-z0-9_-]{8,}$|^\*unidentified\*$")
+PROSE_PRINCIPLES_RE = re.compile(r"(\d+) (?:steering )?principles")
+PROSE_ROUTES_RE = re.compile(r"(\d+)/(\d+) routes")
+PROSE_COVERAGE_RE = re.compile(r"all (\d+) have")
+PROSE_MATRIX_ROWS_RE = re.compile(r"(\d+)-row")
+TABLE_SEPARATOR_CELL_RE = re.compile(r"^:?-{3,}:?$")
 
 
 def load_principle_slugs() -> set[str]:
@@ -104,13 +109,69 @@ def exceeds_byte_budget(content: bytes, limit: int = KEM_MODE_SKILL_MAX_BYTES) -
     return len(content) > limit
 
 
+def live_principle_count() -> int:
+    """Principles on disk, INDEX.md excluded (it is a catalogue, not a principle)."""
+    return len(load_principle_slugs())
+
+
+def is_table_separator_row(line: str) -> bool:
+    cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    return bool(cells) and all(
+        cell and TABLE_SEPARATOR_CELL_RE.match(cell) for cell in cells
+    )
+
+
+def count_routing_data_rows(markdown: str) -> int:
+    """Data rows in the routing table, with its header and `| :--- |` row excluded."""
+    table_lines = [line for line in markdown.splitlines() if line.lstrip().startswith("|")]
+    if not table_lines:
+        return 0
+    return sum(1 for line in table_lines[1:] if not is_table_separator_row(line))
+
+
+def prose_count_violations(
+    filename: str,
+    text: str,
+    principles: int,
+    routing_rows: int,
+    required: tuple[str, ...] = (),
+) -> list[str]:
+    """One failure line per stated count that disagrees with the live value on disk.
+
+    Every match of every family is compared, so one stale number anywhere in the
+    prose fails. A family named in `required` that matches nothing is itself a
+    violation: deleting the sentence must not silently retire the check.
+    """
+    families = {
+        "principles": (PROSE_PRINCIPLES_RE, principles),
+        "routes": (PROSE_ROUTES_RE, principles),
+        "coverage": (PROSE_COVERAGE_RE, principles),
+        "matrix width": (PROSE_MATRIX_ROWS_RE, routing_rows),
+    }
+    violations: list[str] = []
+    for family, (pattern, live) in families.items():
+        matches = list(pattern.finditer(text))
+        if not matches and family in required:
+            violations.append(
+                f"{filename}: no {family} count found; that phrase must stay in the prose"
+            )
+        for match in matches:
+            stated = [int(group) for group in match.groups() if group is not None]
+            if any(number != live for number in stated):
+                violations.append(
+                    f"{filename}: '{match.group(0)}' states "
+                    f"{'/'.join(str(number) for number in stated)}, "
+                    f"live {family} count on disk is {live}"
+                )
+    return violations
+
+
 class RoutingCoverageTest(unittest.TestCase):
     """Enforce principle reachability, slug validity, and SKILL.md byte budget."""
 
     def test_every_principle_is_routed(self) -> None:
         self.assertTrue(ROUTING_MD.is_file(), f"missing {ROUTING_MD}")
         principles = load_principle_slugs()
-        # Intentional 38 -> 29 merge, final. Any further shrink still trips this guard.
         self.assertGreaterEqual(
             len(principles),
             KEM_MODE_PRINCIPLE_BASELINE,
@@ -134,6 +195,28 @@ class RoutingCoverageTest(unittest.TestCase):
         self.assertFalse(
             unknown,
             f"unknown slugs in {ROUTING_MD.relative_to(ROOT)}: {unknown}",
+        )
+
+    def test_prose_counts_match_disk(self) -> None:
+        principles = live_principle_count()
+        routing_rows = count_routing_data_rows(ROUTING_MD.read_text(encoding="utf-8"))
+        violations = prose_count_violations(
+            SKILL_MD.name,
+            SKILL_MD.read_text(encoding="utf-8"),
+            principles=principles,
+            routing_rows=routing_rows,
+            required=("principles",),
+        )
+        violations += prose_count_violations(
+            README_MD.name,
+            README_MD.read_text(encoding="utf-8"),
+            principles=principles,
+            routing_rows=routing_rows,
+            required=("principles", "routes", "coverage", "matrix width"),
+        )
+        self.assertFalse(
+            violations,
+            "stated prose counts disagree with disk:\n" + "\n".join(violations),
         )
 
     def test_skill_md_fits_byte_budget(self) -> None:
@@ -162,10 +245,14 @@ class RoutingCoverageTest(unittest.TestCase):
             self.assertIn(required, text, f"SKILL.md missing required block: {required}")
         for forbidden in (
             "### Routing by task shape",
-            "### The 29 principles",
             "### Catalogue",
         ):
             self.assertNotIn(forbidden, text, f"SKILL.md must not re-inline: {forbidden}")
+        self.assertNotRegex(
+            text,
+            r"(?m)^### The \d+ principles$",
+            "SKILL.md must not re-inline a principle catalogue heading",
+        )
 
     # --- in-memory negative controls against the real helpers -------------
 
@@ -195,6 +282,29 @@ class RoutingCoverageTest(unittest.TestCase):
     def test_negative_control_inlined_matrix_fails_budget(self) -> None:
         bloated = SKILL_MD.read_bytes() + ROUTING_MD.read_bytes()
         self.assertTrue(exceeds_byte_budget(bloated))
+
+    def test_negative_control_prose_count_drift_is_detected(self) -> None:
+        original = README_MD.read_text(encoding="utf-8")
+        stated = PROSE_ROUTES_RE.search(original)
+        if stated is None:
+            self.fail("control needs a live 'N/N routes' in README.md to drift")
+        number = int(stated.group(1))
+        stale = number - 3
+        mutated = original.replace(stated.group(0), f"{stale}/{stale} routes")
+        self.assertNotEqual(
+            original, mutated, "control needs a live 'N/N routes' in README.md to drift"
+        )
+        violations = prose_count_violations(
+            README_MD.name,
+            mutated,
+            principles=live_principle_count(),
+            routing_rows=count_routing_data_rows(ROUTING_MD.read_text(encoding="utf-8")),
+            required=("principles", "routes", "coverage", "matrix width"),
+        )
+        self.assertTrue(
+            any(f"{stale}/{stale} routes" in violation for violation in violations),
+            f"drifted route count went unreported: {violations}",
+        )
 
     def test_every_principle_has_a_sourced_row(self) -> None:
         self.assertTrue(SOURCES.is_file(), f"missing {SOURCES}")

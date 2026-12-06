@@ -14,7 +14,7 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Bug that keeps coming back | `the-poison-sits-upstream`, `a-gate-is-code-that-can-fail` | `measure-then-claim` |
 | Multi-phase build / APIV methodology | `fail-back-to-align`, `decide-what-good-looks-like-first` | `apiv-loop`, `hold-out-the-tests`; on failure re-align, never patch |
 | Parallel / multi-agent work | `isolate-before-you-parallelise`, `start-with-a-workflow` | `contain-the-swarm` |
-| Review or judge of someone else's work | `fresh-context-judges` | `hold-out-the-tests` |
+| Review or judge of someone else's work | `fresh-context-judges` | `hold-out-the-tests`, `check-the-judge-too` |
 | A test or gate that has never failed | `mutate-the-test`, `a-gate-is-code-that-can-fail` | `measure-then-claim`, `hold-out-the-tests` |
 | Memory / retrieval / RAG | `model-the-domain`, `context-poisoning` | `context-is-a-budget`, `never-let-a-summary-be-the-handoff` |
 | Answering from notes or documents | `cite-what-you-claim` | `hold-out-the-tests`, `fresh-context-judges` |
@@ -22,7 +22,7 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Iterative optimization / hill-climbing | `fix-the-measuring-not-the-results`, `decide-what-good-looks-like-first` | `give-it-hands-and-eyes`, `fresh-context-judges`; drive the loop with `apiv-loop`, score before you iterate |
 | Long-running session losing state | `never-let-a-summary-be-the-handoff`, `rules-in-code-not-context` | `label-provenance` |
 | "It's done" with no evidence | `give-it-hands-and-eyes`, `measure-then-claim` | `decide-what-good-looks-like-first`, `a-commit-must-say-how-it-was-verified` |
-| Invariants or property tests | `decide-what-good-looks-like-first` | `mutate-the-test`, `hold-out-the-tests` |
+| Invariants or property tests | `state-the-invariant-first`, `decide-what-good-looks-like-first` | `mutate-the-test`, `hold-out-the-tests` |
 | Rewrites and migrations | `the-old-system-is-the-oracle`, `hold-out-the-tests` | `measure-then-claim` |
 | Adopting rules from repeated incidents | `a-miss-becomes-a-candidate-rule`, `a-gate-is-code-that-can-fail` | `rules-in-code-not-context`, `fresh-context-judges` |
 | Unsure which way to go, reversible work | `prototype-the-decision` | `decide-what-good-looks-like-first` |

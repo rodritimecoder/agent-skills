@@ -1,7 +1,7 @@
 ---
 name: kem-mode
 description: >
-  Kem's operating front door, 29 steering principles, Kem-skill trigger table, hooks, and /kem-mode
+  Kem's operating front door, 32 steering principles, Kem-skill trigger table, hooks, and /kem-mode
   contract. Use this skill when the operator invokes /kem-mode, says "use kem mode", "what would
   kem do", or names a principle; or when a task needs deterministic step ownership, citation and
   usage gates, hook dispatch, or a negative control before claiming done.
@@ -12,7 +12,7 @@ description: >
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 29 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 32 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style). Same shape as `pstack`, different spine:
@@ -78,7 +78,7 @@ Load only the matching operational skill on demand when a trigger fires — pull
 
 ### Principle routing & catalogue
 
-If the task touches any bucket below (beyond the seven spine principles named in Moves 1–6),
+If the task touches any bucket below (beyond the six spine principles named in Moves 1–6),
 **run this first — never guess a slug and never skip the load:**
 
 ```
