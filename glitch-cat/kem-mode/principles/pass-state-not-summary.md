@@ -1,4 +1,4 @@
-# Never Let a Summary Be the Handoff
+# Pass State, Not a Summary
 
 **Apply when:** Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary.
 

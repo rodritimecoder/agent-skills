@@ -21,7 +21,7 @@ PRINCIPLES = KEM_MODE / "principles"
 SOURCES = KEM_MODE / "SOURCES.md"
 
 KEM_MODE_SKILL_MAX_BYTES = 9500
-KEM_MODE_PRINCIPLE_BASELINE = 32
+KEM_MODE_PRINCIPLE_BASELINE = 36
 TOKEN_RE = re.compile(r"`([^`]+)`")
 SLUG_CELL_RE = re.compile(r"^`([^`]+)`$")
 KEM_QUOTE_RE = re.compile(r"^\*\*Kem:\*\*\s*\*?\"", re.MULTILINE)
@@ -103,6 +103,22 @@ def principle_files_without_kem_quote() -> list[str]:
         if path.name != "INDEX.md"
         and not KEM_QUOTE_RE.search(path.read_text(encoding="utf-8"))
     )
+
+
+def principle_heading_drift() -> list[str]:
+    """Principle files whose H1 omits a word of their slug."""
+    drifted = []
+    for path in sorted(PRINCIPLES.glob("*.md")):
+        if path.name == "INDEX.md":
+            continue
+        heading = next(
+            (line[2:] for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("# ")),
+            "",
+        )
+        squashed = "".join(ch for ch in heading.lower() if ch.isalnum())
+        if any(part not in squashed for part in path.stem.split("-")):
+            drifted.append(path.stem)
+    return drifted
 
 
 def exceeds_byte_budget(content: bytes, limit: int = KEM_MODE_SKILL_MAX_BYTES) -> bool:
@@ -199,6 +215,10 @@ class RoutingCoverageTest(unittest.TestCase):
             missing,
             f"principles missing from {ROUTING_MD.relative_to(ROOT)}: {missing}",
         )
+
+    def test_principle_heading_matches_slug(self) -> None:
+        drifted = principle_heading_drift()
+        self.assertFalse(drifted, f"principle H1s that do not contain their slug's words: {drifted}")
 
     def test_routing_has_no_unknown_slugs(self) -> None:
         principles = load_principle_slugs()

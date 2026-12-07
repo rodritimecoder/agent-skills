@@ -30,18 +30,18 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `code-decides` | 5 Agents Writing the Same File | `DeZUVT1t5vQ` | 01:30 | `2026-10-16_5_agents_writing_same_file_worktree` |
 | `these-are-just-software` | Demystifying Orchestration | `DerYoQDt8nI` | 02:45 | `2026-10-21_demystifying_orchestration` |
 | `tag-every-step` | Eval Pipelines & Propagation Risk | `DeHK65INHqh` | 00:09 | `2026-10-16_eval_pipeline_and_propagation_risk` |
-| `a-gate-is-code-that-can-fail` | 5 Agents Writing the Same File | `DeZUVT1t5vQ` | 01:18 | `2026-10-16_5_agents_writing_same_file_worktree` |
+| `gates-can-fail` | 5 Agents Writing the Same File | `DeZUVT1t5vQ` | 01:18 | `2026-10-16_5_agents_writing_same_file_worktree` |
 | `rules-in-code-not-context` | Standard Technical English | `DclKZARteCP` | 01:56 | `2026-10-21_standard_technical_english` |
-| `isolate-before-you-parallelise` | Demystifying Orchestration | `DerYoQDt8nI` | 01:31 | `2026-10-21_demystifying_orchestration` |
+| `isolate-before-fan-out` | Demystifying Orchestration | `DerYoQDt8nI` | 01:31 | `2026-10-21_demystifying_orchestration` |
 | `fresh-context-judges` | Agentic Engineering 7 Step Loop | `DehIT3lNgHC` | 01:24 | `2026-10-16_agentic_engineering_7_step_loop` |
 | `contain-the-swarm` | ASTRA Agent Swarm in the Lab | `DdEIFNNt07f` | 01:58 | `2026-10-21_astra_agent_swarm_in_the_lab` |
 | `start-with-a-workflow` | Demystifying Orchestration | `DerYoQDt8nI` | 01:54 | `2026-10-21_demystifying_orchestration` |
 | `context-is-a-budget` | Memory = Context Management | `DdME5hsNRju` | 01:31 | `2026-10-17_memory_context_management_sessions` |
-| `never-let-a-summary-be-the-handoff` | Autonomous State File Compaction | `DdyqnietB8C` | 01:39 | `2026-10-16_autonomous_state_file_compaction` |
+| `pass-state-not-summary` | Autonomous State File Compaction | `DdyqnietB8C` | 01:39 | `2026-10-16_autonomous_state_file_compaction` |
 | `context-poisoning` | Memory = Context Management | `DdME5hsNRju` | 01:12 | `2026-10-17_memory_context_management_sessions` |
 | `the-poison-sits-upstream` | Eval Pipelines & Propagation Risk | `DeHK65INHqh` | 01:54 | `2026-10-16_eval_pipeline_and_propagation_risk` |
 | `model-the-domain` | Graph Memory Rant & Fallacies | `DcTIPKyt7Am` | 00:59 | `2026-10-17_graph_memory_rant_and_fallacies` |
-| `decide-what-good-looks-like-first` | Demystifying Orchestration | `DerYoQDt8nI` | 02:11 | `2026-10-21_demystifying_orchestration` |
+| `define-done-first` | Demystifying Orchestration | `DerYoQDt8nI` | 02:11 | `2026-10-21_demystifying_orchestration` |
 | `measure-then-claim` | Self-Calibrating Eval Router | `DdWLJa2tjq6` | 01:40 | `2026-10-17_self_calibrating_eval_router_and_shadow_verifier` |
 | `label-provenance` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:06 | `2026-10-17_claude_projects_beta_architecture` |
 | `foundations-over-shiny-objects` | Kem's inaugural Instagram post (recording unidentified) | *unidentified* | 04:04 | `2026-10-16_inaugural_post_unidentified` |
@@ -52,30 +52,31 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `fix-the-measuring-not-the-results` | Hill-Climbing Loops: How to Set Them Up Properly | `DfUt_qCNo9c` | 02:23 | `2026-11-04_hill_climbing_loops_lets_begin` |
 | `fail-back-to-align` | How I develop with AI (APIV) | `Dfhog8VtWDx` | 01:47 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
 | `the-old-system-is-the-oracle` | The Verification Stack | `DgXrTEBAGWv` | 01:24 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `a-commit-must-say-how-it-was-verified` | The Verification Stack | `DgXrTEBAGWv` | 01:43 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `a-miss-becomes-a-candidate-rule` | The Verification Stack | `DgXrTEBAGWv` | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `verified-commit` | The Verification Stack | `DgXrTEBAGWv` | 01:43 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `earn-the-rule` | The Verification Stack | `DgXrTEBAGWv` | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `prototype-the-decision` | The Verification Stack | `DgXrTEBAGWv` | 00:20 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `rules-in-code-not-context` | Software Factory Reaction | `DeuDOdTNhuu` | 01:09 | `2026-10-21_software_factory_reaction_to_zazencodes` |
 | `start-with-a-workflow` | 5 Agents Writing the Same File | `DeZUVT1t5vQ` | 00:12 | `2026-10-16_5_agents_writing_same_file_worktree` |
-| `a-gate-is-code-that-can-fail` | Software Factory Reaction | `DeuDOdTNhuu` | 00:37 | `2026-10-21_software_factory_reaction_to_zazencodes` |
+| `gates-can-fail` | Software Factory Reaction | `DeuDOdTNhuu` | 00:37 | `2026-10-21_software_factory_reaction_to_zazencodes` |
 | `start-with-a-workflow` | Software Factory Reaction | `DeuDOdTNhuu` | 01:44 | `2026-10-21_software_factory_reaction_to_zazencodes` |
 | `fresh-context-judges` | Demystifying Orchestration | `DerYoQDt8nI` | 02:20 | `2026-10-21_demystifying_orchestration` |
-| `check-the-judge-too` | Demystifying Orchestration | `DerYoQDt8nI` | 02:20 | `2026-10-21_demystifying_orchestration` |
-| `isolate-before-you-parallelise` | Army of Agents Working Like a Real Org | `DctOcUANi1k` | 01:17 | `2026-10-21_army_of_agents_real_org` |
-| `rules-in-code-not-context` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:25 | `2026-10-17_claude_projects_beta_architecture` |
-| `measure-then-claim` | Demystifying Orchestration | `DerYoQDt8nI` | 02:28 | `2026-10-21_demystifying_orchestration` |
+| `check-the-judge` | Demystifying Orchestration | `DerYoQDt8nI` | 02:20 | `2026-10-21_demystifying_orchestration` |
 | `state-the-invariant-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `decide-what-good-looks-like-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `define-done-first` | The Verification Stack | `DgXrTEBAGWv` | 01:00 | `2026-12-01_verification_stack_never_mark_own_work` |
 | `hold-out-the-tests` | How I Develop With AI | `DemLMidtxxj` | 01:40 | `2026-10-18_how_i_develop_with_ai_high_level` |
 | `no-code-comments` | Poteto's pstack: Prove It Works, Then Steer With Principle Skills | `DgVK_JVtzDU` | 01:53 | `2026-11-30_pstack_verification_and_principle_skills` |
+| `red-is-red` | Software Factory Reaction | `DeuDOdTNhuu` | 01:27 | `2026-10-21_software_factory_reaction_to_zazencodes` |
+| `one-lens-per-agent` | Army of Agents Working Like a Real Org | `DctOcUANi1k` | 01:17 | `2026-10-21_army_of_agents_real_org` |
+| `always-run-the-control` | Demystifying Orchestration | `DerYoQDt8nI` | 02:28 | `2026-10-21_demystifying_orchestration` |
+| `code-decides` | Software Factory Reaction | `DeuDOdTNhuu` | 01:09 | `2026-10-21_software_factory_reaction_to_zazencodes` |
+| `no-subagent-for-tiny-jobs` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:25 | `2026-10-17_claude_projects_beta_architecture` |
 
 ### `Dfhog8VtWDx` additional feeds
 
 | Principle | Quote | Time | Vault entry |
 | :--- | :--- | :---: | :--- |
-| `decide-what-good-looks-like-first` | "I wouldn't reach for BMAD for everything, certainly not small changes, but for a bigger build or when a whole team has to agree... AI tends to turn unstated assumptions into code, and BMAD makes the important decisions explicit, leaving a written record at each step, like the brief, PRD and architecture" | 02:12 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
+| `define-done-first` | "I wouldn't reach for BMAD for everything, certainly not small changes, but for a bigger build or when a whole team has to agree... AI tends to turn unstated assumptions into code, and BMAD makes the important decisions explicit, leaving a written record at each step, like the brief, PRD and architecture" | 02:12 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
 | `fail-back-to-align` | "Anything that's off goes back to the align. I never patch it. It's a loop" | 01:47 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
-| `check-the-judge-too` | "I open a fresh window and I run my execution skill with the plan argument. Its orchestrator writes no code... writes a strict brief for each sub-agent and checks everything they return against the actual files" | 01:07 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
+| `check-the-judge` | "I open a fresh window and I run my execution skill with the plan argument. Its orchestrator writes no code... writes a strict brief for each sub-agent and checks everything they return against the actual files" | 01:07 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` |
 
 ### `Dfr4vU4tkTO` tier list — ordering, not new mechanisms
 
@@ -111,14 +112,14 @@ already listed below. They add quotes, not principles.
 
 ### `DgXrTEBAGWv` additional feeds
 
-This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification, 2026-11-16, on screen at frame `t0015s`). The on-screen tile `"WATCH, THEN BLOCK"` (frame `t0028s`, not spoken; `off -> observe -> enforce` rollout with a two-blocks-per-session escape hatch in the article) is folded into `a-gate-is-code-that-can-fail` rather than given a separate principle file; the fail-open two-block escape hatch is recorded here only, not in the principle. The full rule-adoption preconditions for `a-miss-becomes-a-candidate-rule` (pattern in at least two PRs, diff-identifiable, and human PR approval) also come from the article.
+This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification, 2026-11-16, on screen at frame `t0015s`). The on-screen tile `"WATCH, THEN BLOCK"` (frame `t0028s`, not spoken; `off -> observe -> enforce` rollout with a two-blocks-per-session escape hatch in the article) is folded into `gates-can-fail` rather than given a separate principle file; the fail-open two-block escape hatch is recorded here only, not in the principle. The full rule-adoption preconditions for `earn-the-rule` (pattern in at least two PRs, diff-identifiable, and human PR approval) also come from the article.
 
 | Principle | Quote | Time | Vault entry |
 | :--- | :--- | :---: | :--- |
 | `fresh-context-judges` | "And it comes down to a simple rule, which is never let the agent mark its own work" | 01:43 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `a-gate-is-code-that-can-fail` | "The AI reviewer reads its rules from the main branch so a change can never rewrite the rules it's judged by." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `decide-what-good-looks-like-first` | "your job shifts from reading every diff to defining what done looks like and reviewing the evidence." | 02:23 | `2026-12-01_verification_stack_never_mark_own_work` |
-| `check-the-judge-too` | "They even test the reviewer by replaying past incidents to see if it would have caught them." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `gates-can-fail` | "The AI reviewer reads its rules from the main branch so a change can never rewrite the rules it's judged by." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `define-done-first` | "your job shifts from reading every diff to defining what done looks like and reviewing the evidence." | 02:23 | `2026-12-01_verification_stack_never_mark_own_work` |
+| `check-the-judge` | "They even test the reviewer by replaying past incidents to see if it would have caught them." | 02:02 | `2026-12-01_verification_stack_never_mark_own_work` |
 
 ## Talks mined
 
@@ -129,48 +130,48 @@ yet folded into the principle set:
 
 | Vault entry | Topic | Feeds |
 | :--- | :--- | :--- |
-| `2026-10-16_5_agents_writing_same_file_worktree` | Worktrees, claims, merge | `code-decides`, `start-with-a-workflow`, `a-gate-is-code-that-can-fail` |
+| `2026-10-16_5_agents_writing_same_file_worktree` | Worktrees, claims, merge | `code-decides`, `start-with-a-workflow`, `gates-can-fail` |
 | `2026-10-16_agentic_engineering_7_step_loop` | The 7-step loop, three actors, fresh-context judges | `code-decides`, `fresh-context-judges` |
-| `2026-10-16_autonomous_state_file_compaction` | State files, compaction limits | `never-let-a-summary-be-the-handoff` |
+| `2026-10-16_autonomous_state_file_compaction` | State files, compaction limits | `pass-state-not-summary` |
 | `2026-10-16_eval_pipeline_and_propagation_risk` | D/P/H tagging, step artifacts, propagation risk | `tag-every-step`, `the-poison-sits-upstream` |
 | `2026-10-16_fast_frontend_uat_with_jev` | Model-backed UAT, decision models | `fresh-context-judges` |
 | `2026-10-16_jev_decision_engine` | Decision primitives, context cleanup | `fresh-context-judges` |
 | `2026-10-16_jev_review_and_decision_types` | bool / choice / score primitives | `fresh-context-judges` |
 | `2026-10-16_memory_in_ai_context_and_retrieval_architecture` | Foundations vs tooling, folder structure, grep | `foundations-over-shiny-objects`, `context-is-a-budget` |
-| `2026-10-17_building_a_semantic_cache` | Semantic cache, shadow verification, "never go live unevaluated" | `decide-what-good-looks-like-first`, `measure-then-claim` |
+| `2026-10-17_building_a_semantic_cache` | Semantic cache, shadow verification, "never go live unevaluated" | `define-done-first`, `measure-then-claim` |
 | `2026-10-17_claude_code_mods_and_glitch_orchestra` | The conductor pattern | `rules-in-code-not-context` |
 | `2026-10-17_claude_projects_beta_architecture` | Provenance envelopes, memory file, routing | `label-provenance`, `rules-in-code-not-context` |
 | `2026-10-17_dynamic_agent_swarms_and_contracts` | Goal / contract / hard budget | `contain-the-swarm` |
 | `2026-10-17_graph_memory_rant_and_fallacies` | Ontology, duplicates, hybrid | `model-the-domain` |
 | `2026-10-17_memory_context_management_sessions` | Goldfish, rot, poisoning, attention sinks | `context-is-a-budget`, `context-poisoning` |
-| `2026-10-17_regression_test_suite_parallel_lanes` | Parallel lanes, blast radius | `isolate-before-you-parallelise` |
+| `2026-10-17_regression_test_suite_parallel_lanes` | Parallel lanes, blast radius | `isolate-before-fan-out` |
 | `2026-10-17_self_calibrating_eval_router_and_shadow_verifier` | Routing, shadow eval, harvest failures | `measure-then-claim` |
 | `2026-10-18_how_i_develop_with_ai_high_level` | Holdouts, validation before review, intent | `hold-out-the-tests` |
-| `2026-10-21_army_of_agents_real_org` | Personas, narrow lens, owned files | `isolate-before-you-parallelise` |
+| `2026-10-21_army_of_agents_real_org` | Personas, narrow lens, owned files | `isolate-before-fan-out` |
 | `2026-10-21_astra_agent_swarm_in_the_lab` | Swarm containment, the OpenAI×Hugging Face incident | `contain-the-swarm` |
 | `2026-10-21_demystifying_orchestration` | Two questions, six patterns, state axis | `these-are-just-software`, `start-with-a-workflow`, `measure-then-claim` |
 | `2026-10-21_graph_engineering_and_loops` | Vocabulary discipline, scraping ethics | `foundations-over-shiny-objects` |
 | `2026-10-21_graph_is_not_obsidian` | Modelling is the work | `model-the-domain` |
-| `2026-10-21_software_factory_reaction_to_zazencodes` | Gates must not be agent verdicts | `rules-in-code-not-context`, `a-gate-is-code-that-can-fail`, `start-with-a-workflow` |
+| `2026-10-21_software_factory_reaction_to_zazencodes` | Gates must not be agent verdicts | `rules-in-code-not-context`, `gates-can-fail`, `start-with-a-workflow` |
 | `2026-10-21_standard_technical_english` | Rules as hooks, self-correction | `rules-in-code-not-context` |
 | `2026-10-25_which_effort_which_model_routing` | Task definition, SWE-bench testing, effort costs, optimistic escalation | `start-low-step-up`, `code-decides` |
 | `2026-10-28_verification_hands_and_eyes` | The trust ladder, hands and eyes, Playwright/DevTools/image diff/Storybook/Sentry, the five questions and the CLI | `give-it-hands-and-eyes` |
 | `2026-10-30_karpathy_llm_wikis` | LLM wikis benchmarked, ICM at baseline cost, the cite-your-source hook (70% → 92.5%) | `cite-what-you-claim`, `measure-then-claim`, `foundations-over-shiny-objects` |
 | `2026-11-03_mutation_testing_for_ai_code` | Mutation testing for AI code, breaking code on purpose, sycophantic test detection | `mutate-the-test`, `hold-out-the-tests`, `measure-then-claim` |
 | `2026-11-04_hill_climbing_loops_lets_begin` | Hill-climbing loops, Anthropic 4 scoring methods, steadiness test, Pareto tension | `fix-the-measuring-not-the-results`, `fresh-context-judges`, `give-it-hands-and-eyes` |
-| `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` | APIV methodology: align, plan, implement, verify in a loop from intent | `decide-what-good-looks-like-first`, `hold-out-the-tests`, `fresh-context-judges` |
+| `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_something_more_rob` | APIV methodology: align, plan, implement, verify in a loop from intent | `define-done-first`, `hold-out-the-tests`, `fresh-context-judges` |
 | `2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliability_and_` | 117 reels ranked on output gain; S-tier is the development workflow starting with alignment | `foundations-over-shiny-objects`, `fail-back-to-align` |
 | `2026-11-14_an_edit_from_the_live_design_lab_we_had_this_week_in_glitch_` | Comparison beats words; a behaviour checker presses every button and checks latency | `fix-the-measuring-not-the-results`, `give-it-hands-and-eyes` |
 | `2026-11-16_hill_climbing_with_ai_model_councils_worth_it` | Model councils measured: seven runs and nearly twice as long vs one model, one pass with good context; climbs only the hill you put it on | `foundations-over-shiny-objects`, `fix-the-measuring-not-the-results` |
 | `2026-11-17_do_you_really_understand_attention_and_how_it_impacts_how_we` | Attention as a measured weight, context rot, a single distractor token flipping the answer | `context-is-a-budget`, `context-poisoning`, `the-poison-sits-upstream` |
-| `2026-11-30_pstack_verification_and_principle_skills` | Poteto's pstack: verification before autonomy, one skill per principle with auto-invocation off, naming the principle and the choice it changed, the comment ban | mechanism provenance for `cite-what-you-claim` and `a-gate-is-code-that-can-fail`; no new principle |
-| `2026-12-01_verification_stack_never_mark_own_work` | The verification stack: property and differential tests, per-commit verification stamp, immutable reviewer rules, incident replay, rule adoption and pruning | `decide-what-good-looks-like-first`, `the-old-system-is-the-oracle`, `a-commit-must-say-how-it-was-verified`, `a-miss-becomes-a-candidate-rule`, `state-the-invariant-first`, plus `"WATCH, THEN BLOCK"` folded into `a-gate-is-code-that-can-fail` |
+| `2026-11-30_pstack_verification_and_principle_skills` | Poteto's pstack: verification before autonomy, one skill per principle with auto-invocation off, naming the principle and the choice it changed, the comment ban | mechanism provenance for `cite-what-you-claim` and `gates-can-fail`; no new principle |
+| `2026-12-01_verification_stack_never_mark_own_work` | The verification stack: property and differential tests, per-commit verification stamp, immutable reviewer rules, incident replay, rule adoption and pruning | `define-done-first`, `the-old-system-is-the-oracle`, `verified-commit`, `earn-the-rule`, `state-the-invariant-first`, plus `"WATCH, THEN BLOCK"` folded into `gates-can-fail` |
 | `2026-10-29_build_your_own_verification_skill` | A generator skill that builds a project's own verification skill, tool-approval card, breaks one feature on purpose before hand-over (reel `DfCsHxbtV3J`) | `give-it-hands-and-eyes`, `mutate-the-test` |
 | `2026-11-01_model_swap_after_first_edit` | Mid-session model swap re-benchmarked on SWE-bench Pro: the saving is starting cheap, not swapping (reel `DfKd11FNwNW`) | `start-low-step-up` |
 | `2026-08-17_do_you_need_a_graph_short_answer_prob_not` | The retrieval cost ladder: folders and keyword, index file, RAG, graph (reel `DcI_-FStEqz`) | `foundations-over-shiny-objects` |
 | `2026-08-30_free_cerberus_rag_system` | Index the question, one exact quote per entry, 67 MB embedding beats 640 MB (reel `DcqtyTStpsw`) | `foundations-over-shiny-objects`, `cite-what-you-claim` |
-| `2026-10-04_glitch_orchestra_conductor_rotation` | State, board and cache; rotate the conductor instead of compacting (reel `DeEyZPEtkyH`) | `never-let-a-summary-be-the-handoff`, `contain-the-swarm` |
-| `2026-10-06_glitch_orchestra_alignment_first` | Alignment phase and references before any worker builds, still experimental (reel `DeKBMCQNRXU`) | `decide-what-good-looks-like-first` |
+| `2026-10-04_glitch_orchestra_conductor_rotation` | State, board and cache; rotate the conductor instead of compacting (reel `DeEyZPEtkyH`) | `pass-state-not-summary`, `contain-the-swarm` |
+| `2026-10-06_glitch_orchestra_alignment_first` | Alignment phase and references before any worker builds, still experimental (reel `DeKBMCQNRXU`) | `define-done-first` |
 
 ## Known gaps
 

@@ -1,4 +1,4 @@
-# Decide What Good Looks Like Before You Build
+# Define Done First
 
 **Apply when:** Starting a build — write the test jobs and acceptance criteria, awkward ones included, before any code.
 

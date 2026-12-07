@@ -1,4 +1,4 @@
-# A Miss Becomes a Candidate Rule
+# Earn the Rule
 
 **Apply when:** Adding or retiring a reviewer or lint rule after a miss — require a repeated diff-identifiable failure, three adversarial checks, human approval, and routine pruning.
 

@@ -9,6 +9,13 @@ where <slug> is the filename stem of a file in principles/ (case-sensitive).
 The separator between the slug and ``changed:`` is required: a bare
 ``principle: x changed: y`` is not a citation.
 
+A slug retired by a rename still resolves through ``ALIASES`` so artifacts
+written before the rename keep passing (git history and plan files cannot be
+rewritten). Aliases are a compatibility floor, not a second vocabulary: a new
+citation should always name the canonical slug. They are read here only — the
+JIT hooks match prompts against live slugs, and honouring a retired name there
+would re-arm a trigger nobody chose to keep.
+
 Usage:
     mode_cite.py check <file> [--require N] [--json]
     mode_cite.py --self-test
@@ -34,6 +41,20 @@ PRINCIPLES_DIR = Path(__file__).resolve().parent.parent / "principles"
 
 # The index is generated from the principle files; it is not a principle.
 NON_PRINCIPLE_STEMS = {"index", "readme"}
+
+ALIASES = {
+    "a-commit-must-say-how-it-was-verified": "verified-commit",
+    "a-gate-is-code-that-can-fail": "gates-can-fail",
+    "check-the-judge-too": "check-the-judge",
+    "isolate-before-you-parallelise": "isolate-before-fan-out",
+    "never-let-a-summary-be-the-handoff": "pass-state-not-summary",
+    "decide-what-good-looks-like-first": "define-done-first",
+    "a-miss-becomes-a-candidate-rule": "earn-the-rule",
+    "fix-the-harness-first": "start-with-a-workflow",
+    "write-the-route-in-code": "start-with-a-workflow",
+    "move-jobs-to-code": "code-decides",
+    "narrow-lens-owned-files": "one-lens-per-agent",
+}
 
 # Values that are not an answer to "what did it change?".
 PLACEHOLDERS = {"tbd", "todo", "none", "n/a"}
@@ -70,16 +91,24 @@ def evaluate(text: str, require: int, slugs: set[str], label: str) -> tuple[list
     for lineno, line in enumerate(text.splitlines(), start=1):
         match = CITATION_RE.search(line)
         if match:
-            slug = match.group("slug")
+            cited = match.group("slug")
             changed = match.group("text").strip()
+            slug = ALIASES.get(cited, cited)
             if slug not in slugs:
-                errors.append(f"{label}:{lineno}: unknown principle slug '{slug}'")
+                errors.append(f"{label}:{lineno}: unknown principle slug '{cited}'")
             elif not changed:
                 errors.append(f"{label}:{lineno}: 'changed:' has no value after it")
             elif changed.lower().rstrip(".") in PLACEHOLDERS:
                 errors.append(f"{label}:{lineno}: placeholder 'changed:' value '{changed}'")
             else:
-                citations.append({"line": lineno, "slug": slug, "changed": changed})
+                citation = {"line": lineno, "slug": slug, "changed": changed}
+                if cited != slug:
+                    citation["cited_as"] = cited
+                    print(
+                        f"mode_cite: note: '{cited}' is deprecated; cite '{slug}'",
+                        file=sys.stderr,
+                    )
+                citations.append(citation)
         elif "principle:" in line:
             errors.append(
                 f"{label}:{lineno}: malformed citation — expected "
@@ -162,6 +191,12 @@ SELF_TEST_CASES = [
         "principle: code-desides — changed: guessed the slug\n",
         1,
         False,
+    ),
+    (
+        "deprecated-slug-resolves",
+        "principle: a-gate-is-code-that-can-fail — changed: an artifact from before the rename still cites the old name\n",
+        1,
+        True,
     ),
     (
         "missing-changed",

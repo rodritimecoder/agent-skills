@@ -73,6 +73,33 @@ class ModeCiteTest(unittest.TestCase):
         path = self.artifact(text)
         self.assertEqual(run("check", str(path), "--require", "2").returncode, 0)
 
+    def test_retired_slug_still_resolves(self) -> None:
+        retired = "a-gate-is-code-that-can-fail"
+        path = self.artifact(
+            f"principle: {retired} — changed: archived plan from before the rename\n"
+        )
+        result = run("check", str(path), "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["citations"][0]["slug"], "gates-can-fail")
+        self.assertEqual(payload["citations"][0]["cited_as"], retired)
+        self.assertIn("deprecated", result.stderr)
+
+    def test_alias_map_points_at_live_principles(self) -> None:
+        sys.path.insert(0, str(SKILL_DIR / "scripts"))
+        import mode_cite
+
+        live = mode_cite.valid_slugs()
+        self.assertTrue(live, "no live principles found")
+        for retired, canonical in mode_cite.ALIASES.items():
+            with self.subTest(retired=retired):
+                self.assertIn(canonical, live, f"alias target '{canonical}' is not a live principle")
+                self.assertNotIn(
+                    retired,
+                    live,
+                    f"alias '{retired}' shadows a live principle; drop the alias",
+                )
+
     # --- the gate must fail every bad shape ------------------------------
 
     def test_unknown_slug_fails(self) -> None:

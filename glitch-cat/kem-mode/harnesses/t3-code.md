@@ -33,7 +33,7 @@ In T3 Code, the conversation context rots if raw command output and multi-thousa
 - **[P] Probabilistic Models:** Confine model work to specific files.
 - **Artifact Directory:** Store intermediate step ledgers in `<appDataDir>/brain/<conversation-id>/scratch/` or workspace `.harness/runs/`. Always link created files using absolute markdown links: `[step_01.json](file:///absolute/path/to/step_01.json)`.
 
-### 2. Parallel Vertical Slices (`isolate-before-you-parallelise`)
+### 2. Parallel Vertical Slices (`isolate-before-fan-out`)
 When breaking a complex feature into independent modules:
 1. Call `orchestrator_capabilities` once.
 2. Partition the work by strict file ownership: Worker A touches `src/api/`, Worker B touches `src/ui/`.

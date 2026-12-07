@@ -13,9 +13,6 @@
 //   - JIT injection pulls up to 3 explicitly named principles or active Kem skills
 //   - KEM_MODE_OFF=1 disables the plugin
 //   - logging must never fail the agent run
-//
-// principle: a-gate-is-code-that-can-fail — changed: setup registers both the
-// context and prompt hooks and the unit test executes them end-to-end.
 
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, stat } from "node:fs/promises";
@@ -42,7 +39,7 @@ const KEM_MODE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const PREAMBLE = [
   `${MARKER} This session runs in kem mode: state decisions as principles, not vibes.`,
-  "- Cite what you change: `principle: <slug> — changed: <decision>`, written where the choice was made.",
+  "- Cite what you change: `principle: <slug> — changed: <decision>` in the plan or the report; in code, the commit message carries it — `mode_cite.py` gates artifacts, not source files.",
   '- Load a principle before leaning on it: `await tools.omnicli.exec({ script: \'console.log(readResource("kem-mode", "principles/<slug>.md"))\' })`.',
   "- Never claim done without a control run: run the check that can fail, against the change.",
 ].join("\n");

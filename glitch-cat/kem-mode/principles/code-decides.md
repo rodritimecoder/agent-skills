@@ -8,8 +8,14 @@
 
 **In practice:**
 - Ask "could a script answer this?" before you ask a model.
+- Treat every agent task as a job in transit: each pass, push one job down the stack from model → harness → script → code.
+- Write the job list down. For each job, name the actor that currently owns it.
+- Do not add a second agent to fix a problem the first agent's code could have caught.
+- A job that runs in code runs ten thousand times for the price of one.
 - Where code truly cannot check something, bring in a judge — a second agent in a fresh context.
 - Mark the residue explicitly so it does not creep back into the spine.
 - Where the work lives — hook, file, skill, script, instruction — is a placement question, not an authority one: see `rules-in-code-not-context.md`.
 
 **Kem:** *"Your goal in designing this is always that code decides wherever it can. A model strongly judge when it's absolutely necessary."* — 5 Agents Writing the Same File [01:30]–[01:35] *(ASR: `strongly judge` = should only judge)*
+
+**Kem:** *"Only three actors can do work. You, the agent and code. The goal is moving jobs from the model to code."* — Software Factory Reaction [01:09]

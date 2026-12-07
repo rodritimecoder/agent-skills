@@ -37,10 +37,17 @@ Apply the contract from the loaded body, in order:
 5. **State the done-check** — what proves it, what artifact proves it, what the control is.
 6. **Cite the principle** — every plan and report that leaned on one carries its citation.
 
-## 3. Load skills & principles by slug
+## 3. Browse the catalogue, then load by slug
 
 The loaded body carries the **Kem skills — trigger table** and the six-bucket router pointing
-to `references/routing.md` and `principles/INDEX.md`.
+to `references/routing.md` and `principles/INDEX.md`. The catalogue is the list: one line per
+principle with when it applies and its source reel. Print it first so the operator can browse
+it by hand:
+
+```js
+console.log(readResource("kem-mode", "principles/INDEX.md"));
+```
+
 When a task matches a trigger in the table, or a move/operator names a principle, load only
 that target file on demand:
 
@@ -54,7 +61,7 @@ console.log(readResource("kem-mode", "references/routing.md"));
 
 Use the exact skill name from the trigger table or the slug as it appears in
 `principles/INDEX.md` — for example `code-decides` or `the-poison-sits-upstream`.
-Load on demand; never load all 38.
+Load on demand; never load the whole corpus: a rule only comes in when it is needed.
 
 ## 4. Cite what you claim
 

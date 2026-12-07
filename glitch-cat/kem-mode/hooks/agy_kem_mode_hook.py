@@ -37,7 +37,6 @@ REINJECT_EVERY = 25
 MAX_JIT_ITEMS = 3
 # Budget, not a slice: matches opencode-plugin/kem-mode.js (test_loader_budget.py
 # enforces the corpus fits without silent truncation).
-# principle: rules-in-code-not-context — changed: match plugin budget and stop silent body slicing.
 MAX_PRINCIPLE_CHARS = 4000
 MAX_SKILL_CHARS = 10000
 
@@ -52,7 +51,7 @@ SHELL_TOOLS = frozenset(
 PREAMBLE = "\n".join(
     [
         f"{MARKER} This session runs in kem mode: state decisions as principles, not vibes.",
-        "- Cite what you change: `principle: <slug> — changed: <decision>`, written where the choice was made.",
+        "- Cite what you change: `principle: <slug> — changed: <decision>` in the plan or the report; in code, the commit message carries it — `mode_cite.py` gates artifacts, not source files.",
         '- Load a principle before leaning on it: `omnicli exec -c \'console.log(readResource("kem-mode", "principles/<slug>.md"))\'`.',
         "- Never claim done without a control run: run the check that can fail, against the change.",
     ]
@@ -64,7 +63,7 @@ COMMAND_CONTRACT = "\n".join(
         '1. Load the contract in ONE shell call (never read/cat/grep ~/src/my-agent-skills directly): `omnicli exec -c \'console.log(readSkill("kem-mode"))\'`.',
         "2. Run the six moves in order: name the job and actor (you/agent/code); tag steps (deterministic/probabilistic/human-in-the-loop); decide what good looks like first; fix the harness first; state the done-check and control; cite every principle leaned on.",
         '3. Load individual principles on demand by slug: `omnicli exec -c \'console.log(readResource("kem-mode", "principles/<slug>.md"))\'`.',
-        "4. Cite every decision that leaned on a principle in exact form: `principle: <slug> — changed: <decision>`.",
+        "4. Cite every decision that leaned on a principle in exact form — `principle: <slug> — changed: <decision>` — in the plan or the report, never as a code comment; code carries it in the commit message.",
     ]
 )
 

@@ -1,4 +1,4 @@
-# Fix the Measuring, Not the Result
+# Fix the Measuring, Not the Results
 
 **Apply when:** Your eye catches a flaw the automated score missed — fix the measuring harness, not the single result.
 

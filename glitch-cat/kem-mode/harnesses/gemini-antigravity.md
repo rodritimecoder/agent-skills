@@ -100,7 +100,7 @@ When not using `run_workflow`, invoke a fresh judge via `invoke_subagent`:
    - The holdout criteria and scorecard schema
 4. Require typed JSON output: `{"verdict": "PASS"|"FAIL", "failed_checks": [...]}`.
 
-### 3. Isolated Parallel Coding (`isolate-before-you-parallelise`)
+### 3. Isolated Parallel Coding (`isolate-before-fan-out`)
 When invoking parallel subagents via `invoke_subagent`:
 ```json
 {

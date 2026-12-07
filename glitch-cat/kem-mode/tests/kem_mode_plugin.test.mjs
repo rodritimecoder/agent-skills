@@ -4,9 +4,6 @@
 // The plugin does its work in `setup(ctx)`, so the test builds a fake ctx whose
 // `session.hook(name, fn)` captures both `prompt` and `context` handlers, calls
 // setup, then invokes the captured hooks. Nothing here needs OpenCode to be running.
-//
-// principle: a-gate-is-code-that-can-fail — changed: setup() registers both
-// hooks and the test executes them end-to-end, including JIT name-to-context.
 
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

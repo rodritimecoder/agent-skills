@@ -1,7 +1,7 @@
 ---
 name: kem-mode
 description: >
-  Kem's operating front door, 32 steering principles, Kem-skill trigger table, hooks, and /kem-mode
+  Kem's operating front door, 36 steering principles, Kem-skill trigger table, hooks, and /kem-mode
   contract. Use this skill when the operator invokes /kem-mode, says "use kem mode", "what would
   kem do", or names a principle; or when a task needs deterministic step ownership, citation and
   usage gates, hook dispatch, or a negative control before claiming done.
@@ -12,7 +12,7 @@ description: >
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 32 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 36 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style). Same shape as `pstack`, different spine:
@@ -31,7 +31,7 @@ Run these six moves before touching anything:
 2. **Tag the steps.** Deterministic, probabilistic, or human-in-the-loop. Per step.
    `principles/tag-every-step.md`
 3. **Decide what good looks like.** Write the test jobs before the build, awkward ones
-   included. `principles/decide-what-good-looks-like-first.md`
+   included. `principles/define-done-first.md`
 4. **Fix the harness first.** Routes, roots, gates and the stop condition are code, written
    before the first agent runs. `principles/start-with-a-workflow.md`. Check `harnesses/`
    (`t3-code.md`, `gemini-antigravity.md`, `opencode.md`, `claude-code.md`, `pi-boxxy.md`)
@@ -39,8 +39,10 @@ Run these six moves before touching anything:
 5. **State the done-check.** What proves this works, what artifact proves it, and what the
    control is. `principles/measure-then-claim.md`
 6. **Cite the principle.** Every plan and every final report that leaned on a principle carries
-   the citation `principle: <slug> — changed: <decision>`, written where the choice was made
-   and repeated in the report. `principles/cite-what-you-claim.md`. Check it before hand-over:
+   the citation `principle: <slug> — changed: <decision>` — in the artifact, never as a code
+   comment. Code carries it in the commit message: `scripts/mode_cite.py` gates artifacts, and
+   the pre-commit comment gate rejects narrative comments. `principles/cite-what-you-claim.md`.
+   Check it before hand-over:
    `python3 scripts/mode_cite.py check <artifact>` (default `--require 1`, so an artifact with
    no citation fails).
 
