@@ -48,6 +48,12 @@ def load_config(workspace_dir: Optional[str] = None) -> Dict[str, Any]:
                     base_cfg.setdefault("forbidden_commands", []).extend(ws_cfg["forbidden_commands"])
                 if "path_tiers" in ws_cfg:
                     base_cfg["path_tiers"] = ws_cfg["path_tiers"]
+                if "stamp_mode" in ws_cfg:
+                    base_cfg["stamp_mode"] = ws_cfg["stamp_mode"]
+                if "stamp_escape_after" in ws_cfg:
+                    base_cfg["stamp_escape_after"] = ws_cfg["stamp_escape_after"]
+                if "exam_files" in ws_cfg:
+                    base_cfg.setdefault("exam_files", []).extend(ws_cfg["exam_files"])
         except Exception:
             pass
 
@@ -265,7 +271,7 @@ def allow_execution(cmd_tokens: List[str], reason: str, workspace_dir: Optional[
         print(f"[guard-hooks] Execution failed: {e}", file=sys.stderr)
         return 1
 
-def install_git_hook(repo_dir: Optional[str] = None):
+def install_git_hook(repo_dir: Optional[str] = None, stamp: bool = False):
     repo = Path(repo_dir) if repo_dir else Path.cwd()
     hooks_dir = repo / ".git" / "hooks"
     if not hooks_dir.is_dir():
@@ -274,7 +280,6 @@ def install_git_hook(repo_dir: Optional[str] = None):
 
     pre_commit_file = hooks_dir / "pre-commit"
     hook_script = f"""#!/usr/bin/env bash
-# Installed by guard-hooks (Kem Glitch Deterministic Hook Architecture)
 set -eo pipefail
 
 echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
@@ -283,7 +288,233 @@ python3 /run/media/rodri/AI/skills/guard-hooks/guard_hooks.py check-staged
     pre_commit_file.write_text(hook_script)
     pre_commit_file.chmod(0o755)
     print(f"[guard-hooks] Successfully installed pre-commit hook at {pre_commit_file}")
+    if stamp:
+        commit_msg_file = hooks_dir / "commit-msg"
+        commit_msg_file.write_text(
+            "#!/usr/bin/env bash\nset -eo pipefail\nguard-hooks check-stamp --file \"$1\"\n"
+        )
+        commit_msg_file.chmod(0o755)
+        print(f"[guard-hooks] Successfully installed commit-msg hook at {commit_msg_file}")
     return 0
+
+
+STAMP_RE = re.compile(r"^Verified-by:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
+EXEMPT_PREFIXES = ("Merge ", "Revert ", "fixup! ", "squash! ")
+
+
+def _stamp_state_path(state_file: Optional[str]) -> Path:
+    if state_file:
+        return Path(state_file)
+    env_path = os.environ.get("GUARD_STAMP_STATE")
+    if env_path:
+        return Path(env_path)
+    return Path.home() / ".local" / "state" / "guard-hooks" / "stamp-state.json"
+
+
+def _load_stamp_state(path: Path) -> Dict[str, int]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return {str(k): int(v) for k, v in data.items()}
+    except Exception:
+        pass
+    return {}
+
+
+def _save_stamp_state(path: Path, state: Dict[str, int]) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state, sort_keys=True), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def check_stamp_gate(
+    msg_file: Optional[str] = None,
+    message: Optional[str] = None,
+    mode: Optional[str] = None,
+    allow_none: bool = False,
+    escape_after: Optional[int] = None,
+    state_file: Optional[str] = None,
+    session: Optional[str] = None,
+    emit_json: bool = False,
+    workspace_dir: Optional[str] = None,
+) -> int:
+    """Validate commit message Verified-by trailer under off/observe/enforce with escape hatch."""
+    cfg = load_config(workspace_dir)
+    resolved_mode = (mode or os.environ.get("GUARD_STAMP_MODE") or cfg.get("stamp_mode") or "observe").lower()
+    if resolved_mode not in ("off", "observe", "enforce"):
+        resolved_mode = "observe"
+    esc_limit = int(escape_after if escape_after is not None else cfg.get("stamp_escape_after", 2))
+    allow_none_flag = allow_none or (os.environ.get("GUARD_ALLOW_VERIFIED_NONE") == "1")
+
+    if message is not None:
+        raw_msg = message
+    elif msg_file:
+        try:
+            raw_msg = Path(msg_file).read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            payload = {"command": "check-stamp", "allowed": False, "mode": resolved_mode, "reason": str(exc)}
+            print(json.dumps(payload) if emit_json else f"🛑 [guard-hooks] {exc}", file=sys.stdout if emit_json else sys.stderr)
+            return 1
+    else:
+        raw_msg = sys.stdin.read()
+
+    active_lines = [line for line in raw_msg.splitlines() if not line.lstrip().startswith("#")]
+    cleaned_msg = "\n".join(active_lines)
+    first_nonempty = next((ln.strip() for ln in active_lines if ln.strip()), "")
+
+    state_path = _stamp_state_path(state_file)
+    sess_key = session or os.environ.get("GUARD_SESSION_ID") or str(Path.cwd())
+
+    if first_nonempty.startswith(EXEMPT_PREFIXES):
+        payload = {
+            "command": "check-stamp", "allowed": True, "mode": resolved_mode,
+            "verified_by": "exempt", "escaped": False,
+            "reason": "merge/revert/fixup commit exempt",
+        }
+        print(json.dumps(payload) if emit_json else "✅ [guard-hooks] Exempt commit message permitted.")
+        return 0
+
+    matches = STAMP_RE.findall(cleaned_msg)
+    stamp_val = matches[-1].strip() if matches else None
+    valid_stamp = bool(stamp_val) and (stamp_val.lower() != "none" or allow_none_flag)
+
+    if valid_stamp:
+        state = _load_stamp_state(state_path)
+        if state.get(sess_key, 0) != 0:
+            state[sess_key] = 0
+            _save_stamp_state(state_path, state)
+        payload = {
+            "command": "check-stamp", "allowed": True, "mode": resolved_mode,
+            "verified_by": stamp_val, "escaped": False,
+            "reason": "Verified-by trailer present",
+        }
+        print(json.dumps(payload) if emit_json else f"✅ [guard-hooks] Commit stamp verified: {stamp_val}")
+        return 0
+
+    if stamp_val and stamp_val.lower() == "none" and not allow_none_flag:
+        miss_reason = "Verified-by: none requires --allow-none or GUARD_ALLOW_VERIFIED_NONE=1"
+    else:
+        miss_reason = "commit missing `Verified-by: <command or skill>` trailer"
+
+    if resolved_mode == "off":
+        payload = {
+            "command": "check-stamp", "allowed": True, "mode": "off",
+            "verified_by": stamp_val, "escaped": False, "reason": "stamp mode off",
+        }
+        if emit_json:
+            print(json.dumps(payload))
+        return 0
+
+    if resolved_mode == "observe":
+        append_audit("observe-miss", "stamp", "check-stamp", miss_reason)
+        payload = {
+            "command": "check-stamp", "allowed": True, "mode": "observe",
+            "observed_miss": True, "verified_by": stamp_val, "escaped": False, "reason": miss_reason,
+        }
+        if emit_json:
+            print(json.dumps(payload))
+        else:
+            print(f"⚠️ [guard-hooks] (observe) {miss_reason}", file=sys.stderr)
+        return 0
+
+    state = _load_stamp_state(state_path)
+    prior_blocks = state.get(sess_key, 0)
+    if esc_limit > 0 and prior_blocks >= esc_limit:
+        state[sess_key] = 0
+        _save_stamp_state(state_path, state)
+        reason = f"{miss_reason}; allowed via {esc_limit}-block escape hatch"
+        append_audit("escape-allow", "stamp", "check-stamp", reason)
+        payload = {
+            "command": "check-stamp", "allowed": True, "mode": "enforce",
+            "verified_by": stamp_val, "escaped": True, "blocks": prior_blocks, "reason": reason,
+        }
+        if emit_json:
+            print(json.dumps(payload))
+        else:
+            print(f"⚠️ [guard-hooks] {reason}", file=sys.stderr)
+        return 0
+
+    new_blocks = prior_blocks + 1
+    state[sess_key] = new_blocks
+    _save_stamp_state(state_path, state)
+    append_audit("deny", "stamp", "check-stamp", miss_reason)
+    payload = {
+        "command": "check-stamp", "allowed": False, "mode": "enforce",
+        "verified_by": stamp_val, "escaped": False, "blocks": new_blocks, "reason": miss_reason,
+    }
+    if emit_json:
+        print(json.dumps(payload))
+    else:
+        print(f"🛑 [guard-hooks] Commit blocked ({new_blocks}/{esc_limit}): {miss_reason}", file=sys.stderr)
+    return 1
+
+
+def _matches_exam_pattern(rel_path: str, pattern: str) -> bool:
+    norm = rel_path.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    pat = pattern.replace("\\", "/")
+    while pat.startswith("./"):
+        pat = pat[2:]
+    if pat.endswith("/**"):
+        prefix = pat[:-3].rstrip("/")
+        if norm == prefix or norm.startswith(prefix + "/"):
+            return True
+    if fnmatch.fnmatchcase(norm, pat):
+        return True
+    name = os.path.basename(norm)
+    if "/" not in pat and fnmatch.fnmatchcase(name, pat):
+        return True
+    return False
+
+
+def check_exam_gate(
+    files: Optional[List[str]] = None,
+    enforce: bool = False,
+    emit_json: bool = False,
+    workspace_dir: Optional[str] = None,
+) -> int:
+    """Block edits to verification exam files when builder lock is enforced."""
+    cfg = load_config(workspace_dir)
+    locked = enforce or (os.environ.get("GUARD_BUILDER_LOCK") == "1")
+    patterns = cfg.get("exam_files") or [
+        ".verify/pass.json", ".verify/**", "REVIEW.md",
+        ".agents/skills/verify-*/**", ".claude/skills/verify-*/**", ".opencode/skills/verify-*/**",
+    ]
+    if files:
+        targets = [f.removeprefix("./") for f in files if f.strip()]
+    else:
+        res = subprocess.run(["git", "diff", "--cached", "--name-only"], capture_output=True, text=True)
+        targets = [ln.strip().removeprefix("./") for ln in res.stdout.splitlines() if ln.strip()] if res.returncode == 0 else []
+
+    matched = [f for f in targets if any(_matches_exam_pattern(f, p) for p in patterns)]
+    allowed = (not locked) or (not matched)
+    if not allowed:
+        reason = "builder lock prevents modifying verification exam files: " + ", ".join(matched)
+        append_audit("deny", "exam", "check-exam", reason)
+    elif matched:
+        reason = "exam files matched (builder lock inactive): " + ", ".join(matched)
+    else:
+        reason = "no verification exam files modified"
+
+    payload = {
+        "command": "check-exam",
+        "allowed": allowed,
+        "locked": locked,
+        "matched": matched,
+        "reason": reason,
+    }
+    if emit_json:
+        print(json.dumps(payload))
+    elif allowed:
+        print(f"✅ [guard-hooks] {reason}")
+    else:
+        print(f"🛑 [guard-hooks] {reason}", file=sys.stderr)
+    return 0 if allowed else 1
 
 def check_staged_git():
     cfg = load_config()
@@ -364,7 +595,24 @@ def main():
     prot_p.add_argument("file", help="Filename or pattern to lock (e.g. KeepMD, *.key)")
 
     sub.add_parser("check-staged", help="Audit git staged files and diffs for protected files and leaks")
-    sub.add_parser("install-git-hook", help="Install pre-commit hook in current git repository")
+    chk_stamp_p = sub.add_parser("check-stamp", help="Validate Verified-by commit stamp")
+    chk_stamp_p.add_argument("--file", dest="msg_file", default=None, help="Commit message file")
+    chk_stamp_p.add_argument("--message", default=None, help="Commit message text")
+    chk_stamp_p.add_argument("--mode", choices=["off", "observe", "enforce"], default=None)
+    chk_stamp_p.add_argument("--allow-none", action="store_true")
+    chk_stamp_p.add_argument("--escape-after", type=int, default=None, metavar="N")
+    chk_stamp_p.add_argument("--state-file", default=None)
+    chk_stamp_p.add_argument("--session", default=None)
+    chk_stamp_p.add_argument("--json", action="store_true")
+
+    chk_exam_p = sub.add_parser("check-exam", help="Block edits to verification exam files when locked")
+    chk_exam_p.add_argument("--file", action="append", dest="exam_files", default=[])
+    chk_exam_p.add_argument("--enforce", action="store_true")
+    chk_exam_p.add_argument("--json", action="store_true")
+
+    inst_p = sub.add_parser("install-git-hook", help="Install pre-commit and optional commit-msg hooks")
+    inst_p.add_argument("--comments", action="store_true")
+    inst_p.add_argument("--stamp", action="store_true")
 
     args = p.parse_args()
     if args.cmd == "check":
@@ -404,8 +652,25 @@ def main():
         protect_file(args.file)
     elif args.cmd == "check-staged":
         sys.exit(check_staged_git())
+    elif args.cmd == "check-stamp":
+        sys.exit(check_stamp_gate(
+            msg_file=args.msg_file,
+            message=args.message,
+            mode=args.mode,
+            allow_none=args.allow_none,
+            escape_after=args.escape_after,
+            state_file=args.state_file,
+            session=args.session,
+            emit_json=args.json,
+        ))
+    elif args.cmd == "check-exam":
+        sys.exit(check_exam_gate(
+            files=args.exam_files or None,
+            enforce=args.enforce,
+            emit_json=args.json,
+        ))
     elif args.cmd == "install-git-hook":
-        sys.exit(install_git_hook())
+        sys.exit(install_git_hook(stamp=args.stamp))
     else:
         p.print_help()
 

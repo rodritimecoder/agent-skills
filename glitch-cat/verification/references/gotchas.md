@@ -8,7 +8,8 @@ Common edge cases, pitfalls, and failure modes when running or configuring the v
 - **`doctor` first, and read it**: `eyes` needs a live CDP target (`:9222`), `pixels` needs ffmpeg, and `states` needs a Storybook answering `/index.json`. A missing dependency exits `3`, which is an environment gap, not a test failure.
 - **Observations start when the gate attaches**: CDP sessions record events during and after attachment. Start the gate before triggering the journey.
 - **Auth flows are yours**: The gate does not perform login credentials entry for you; configure storage state, pre-seed test sessions, or use token URLs.
-- **Sentry silence is not proof**: With no `SENTRY_AUTH_TOKEN`, the `errors` layer reports `status: "unconfigured"`, never `pass`. Absence of reports is not absence of failures — an unconfigured layer says nothing about production.
+- **Sentry silence is not proof**: With no `SENTRY_AUTH_TOKEN`, the `errors` layer reports `status: "unconfigured"`, never `pass` — and `run` surfaces `unconfigured` in `verify.json` and marks `gate: "partial"`. Absence of reports is not absence of failures.
+- **Loopback-only by default**: `eyes`, `states`, `run`, and `http` refuse non-loopback URLs unless `--allow-remote` is passed, preventing generated tests from driving live production accounts.
 
 ### Geometry & Viewports
 - **One viewport per answer**: `390x844` is the standard mobile viewport. Testing on desktop proves nothing about mobile. Without `<meta name="viewport">`, Chrome on mobile lays out at 980px and reports false passes while visual viewports are cut off.
@@ -30,9 +31,11 @@ Common edge cases, pitfalls, and failure modes when running or configuring the v
 - **A human approves a new baseline**: the gate compares; it never auto-accepts a changed screenshot as the new baseline. Committing the diff is a review decision, not a retry. Auto-accept turns the pixel layer into a smoke test.
 - **Tolerance absorbs anti-aliasing**: Default tolerance `8` handles subpixel font rendering differences across GPU rasterizers without triggering false positives.
 
-### Scaffolding & Control
+### Scaffolding, Exam Lock & Control
 - **`forge` is dry-run until `--apply`**: Without `--apply`, `forge` only prints findings. If questions remain unanswered, `--apply` exits `4` (partial gate) while still generating scaffolds.
 - **`forge` never overwrites existing `SKILL.md`**: Hand modifications in target repos are preserved.
 - **`forge` reads routes, not intentions**: It discovers route files and decorators; human engineers still formulate the assertions.
-- **`control` requires exact single match**: `--find` must appear exactly once in `--file`. Ambiguous targets abort immediately to prevent corrupting unrelated code.
-- **A green `control` is not proof of everything**: It proves a single assertion fails when broken. The feature coverage map must still be maintained.
+- **`--from-ref` fails closed**: Passing `--from-ref origin/main` reads `pass.json` strictly from git history and never falls back to the working tree.
+- **`--runs N` flags flakes as failure**: Any run mix (`0 < passes < N`) turns `verdict` to `flaky` and exits `1`.
+- **`control` requires exact single match & real assertion failure**: `--find` must appear exactly once in `--file`, and mutations that crash with exit `3` (`EXIT_DEPENDENCY`) fail `control` rather than faking a caught assertion.
+- **A green `control` is not proof of everything**: It proves a single assertion fails when broken. Run `verify-app maintain .` and `verify-app replay` to keep coverage honest.

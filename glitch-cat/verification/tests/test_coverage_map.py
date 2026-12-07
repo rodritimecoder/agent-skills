@@ -2,7 +2,7 @@
 """Check that every capability claim has a proof.
 
 `references/coverage.md` is the claim map for this skill. A row is only
-legitimate when its Proof is `test:<method in test_verification.py>` with
+legitimate when its Proof is `test:<method in tests/test_*.py>` with
 Status `pass`, or `untested:<reason>` with Status `untested`. This test runs
 with or without a browser: it parses files, it does not drive CDP.
 
@@ -17,9 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 COVERAGE = HERE.parent / "references" / "coverage.md"
-SUITE = HERE / "test_verification.py"
 
-LAYERS = ("hands", "eyes", "pixels", "states", "errors")
+LAYERS = ("hands", "eyes", "pixels", "states", "errors", "cli", "http", "gate", "forge", "control", "stack")
 PROOF_TEST = re.compile(r"^test:([A-Za-z_][A-Za-z0-9_]*)$")
 PROOF_UNTESTED = re.compile(r"^untested:(\S.*)$")
 DEFINED_TEST = re.compile(r"^[ \t]*def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\([ \t]*self", re.MULTILINE)
@@ -69,7 +68,7 @@ def validate(rows: list[dict[str, str]], defined: set[str]) -> list[str]:
         if test_match:
             name = test_match.group(1)
             if name not in defined:
-                problems.append(f"{label}: test {name} is not defined in test_verification.py")
+                problems.append(f"{label}: test {name} is not defined in tests/test_*.py")
             if row["status"] != "pass":
                 problems.append(f"{label}: a test: proof must have status pass, not {row['status']!r}")
         elif untested_match:
@@ -88,10 +87,13 @@ def validate(rows: list[dict[str, str]], defined: set[str]) -> list[str]:
 class CoverageMapTest(unittest.TestCase):
     def test_coverage_map_is_complete_and_proven(self):
         self.assertTrue(COVERAGE.is_file(), f"claim map not found at {COVERAGE}")
-        self.assertTrue(SUITE.is_file(), f"test suite not found at {SUITE}")
+        suites = sorted(p for p in HERE.glob("test_*.py") if p.name != Path(__file__).name)
+        self.assertTrue(suites, f"no test_*.py suites found in {HERE}")
+        defined: set[str] = set()
+        for suite in suites:
+            defined.update(DEFINED_TEST.findall(suite.read_text(encoding="utf-8")))
         rows = parse_rows(COVERAGE.read_text(encoding="utf-8"))
         self.assertTrue(rows, f"no table rows parsed from {COVERAGE}")
-        defined = set(DEFINED_TEST.findall(SUITE.read_text(encoding="utf-8")))
         problems = validate(rows, defined)
         self.assertFalse(problems, "\n".join(problems))
 

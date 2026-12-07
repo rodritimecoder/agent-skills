@@ -98,8 +98,11 @@ JS shim, for one reason: **a shim only sees what happens after it is installed.*
 output, uncaught exceptions and network failures that occur during the load — the ones that
 matter — happen before any shim could run. Protocol events arrive from the first frame.
 
-The client is ~230 lines of stdlib: HTTP upgrade, masked frames, ping/pong, fragment
-reassembly, request/response correlation. No `websockets`, no `playwright-python`.
+The client is stdlib-only: HTTP upgrade, masked frames, ping/pong, fragment
+reassembly, request/response correlation, plus `Accessibility.getFullAXTree` and
+`DOM.resolveNode` for ARIA role targeting (`role=<role>[name=<label>]`) and `--aria-snapshot`
+dumps. Target URLs default to loopback (`localhost`, `127.0.0.1`, `::1`, `*.localhost`,
+`file://`) unless `--allow-remote` is explicitly passed.
 
 ---
 
@@ -115,27 +118,38 @@ reassembly, request/response correlation. No `websockets`, no `playwright-python
   "verdict": "fail",
   "gate": "full",
   "exit": 1,
-  "failed": ["eyes", "pixels"],
-  "skipped": ["errors"],
+  "failed": ["hands", "eyes", "pixels"],
+  "skipped": [],
+  "unconfigured": ["errors"],
   "unanswered": [],
+  "attestation": {
+    "head_sha": "4c6a41d9",
+    "dirty": false,
+    "pass_sha256": "...",
+    "trailer": null
+  },
   "layers": {
+    "hands": {"status": "fail", "steps": 1, "problems": [...]},
     "eyes": {"status": "fail", "detail": "2 request(s), 3 problem(s)", "problems": [...]},
     "pixels": {"status": "fail", "detail": "18943 px changed (5.7550%)", "box": {...}, "diff": "..."},
     "states": {"status": "pass", "detail": "1/1 states clean"},
-    "errors": {"status": "skip", "detail": "no sentry project configured"}
+    "errors": {"status": "unconfigured", "detail": "set SENTRY_AUTH_TOKEN..."}
   }
 }
 ```
 
 Rules the format enforces:
 
-- **`verdict` never absorbs a skip.** A layer that did not run is `skip`, and the gate says
-  so. `pass` with three skips is a smoke test, and `gate: "partial"` names it.
-- **`gate` is separate from `verdict`.** `full` means all five questions were answered;
-  `partial` lists the open ones. Both can be `pass`.
+- **`verdict` never absorbs a skip or `unconfigured` layer.** A layer that did not run is
+  `skip` or `unconfigured`, and `gate: "partial"` names it — an unconfigured Sentry check is
+  never silently marked `full`.
+- **`gate` is separate from `verdict`.** `full` means all questions were answered and no
+  layer was skipped or unconfigured; `partial` lists the open ones. Both can be `pass`.
 - **`failed` names the layers, not the symptoms.** The symptom is inside the layer report.
 - **`exit` is in the file as well as the process.** A CI job that captures only the artifact
   still gets the verdict.
+- **`attestation.trailer` binds the pass to git HEAD** when `verdict == "pass"`. Passing
+  `--from-ref origin/main` reads `pass.json` from the base branch (`pass_source`).
 
 ---
 
@@ -165,14 +179,12 @@ vault note marks them as derived rather than quoted.
 
 ## 6. Boundaries
 
-- **`frontend-uat`** — decision model picks the target by intent, sub-second, one journey.
-  Use it when the *path* is ambiguous. This skill is the gate around a path you already know.
 - **`playwright`** (multimodal) — the driver: locators, AI-mode refs, headed browser for a
   human, Playwright Codegen for recording a journey once. This skill consumes the same CDP
   endpoint and does not reimplement it.
-- **`parallel-test-lane`** — parallelism and blast radius for test suites. Orthogonal: it can
-  run `verify.py run` per lane.
-- **`guard-hooks`** — refusals before execution. Orthogonal.
+- **`guard-hooks`** — deterministic refusals, `check-stamp` (`Verified-by:` commit gate), and `check-exam` (blocking builder edits to `.verify/` and `REVIEW.md`).
+- **`apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
+- **`parallel-test-lane`** — parallelism and blast radius for test suites (`mutate.py` unit mutations). Orthogonal: it can run `verify-app run` per lane.
 
 ---
 
@@ -255,11 +267,11 @@ that mutates a credential is a worse bug than the one it was testing for.
 
 ## 9. Verification of this skill
 
-`tests/`, 33 tests, stdlib `unittest`: 32 behavioural tests in `test_verification.py` plus the
-claim-map checker `test_coverage_map.py`. Every capability claim in this skill is mapped to a
-named test or an explicit `untested:` marker in [coverage.md](coverage.md). That table — not a
-hand-maintained list here — is the source of truth, and the checker fails when a row loses its
-proof, cites a method that does not exist, or marks an untested claim as `pass`.
+`tests/` (`test_verification.py`, `test_stack.py`, `test_coverage_map.py`), stdlib `unittest`:
+Every capability claim in this skill is mapped to a named test or an explicit `untested:`
+marker in [coverage.md](coverage.md). That table — not a hand-maintained list here — is the
+source of truth, and the checker fails when a row loses its proof, cites a method that does
+not exist, or marks an `untested:` row as `pass`.
 
 Live tests skip — not fail — when nothing answers on `:9222`, because a stopped daemon is
 not a broken gate.
@@ -268,6 +280,6 @@ Run it:
 
 ```bash
 playwright-rs daemon start && playwright-rs open about:blank
-python3 -m unittest discover -s verification/tests -p 'test_*.py'
+python3 -m unittest discover -s glitch-cat/verification/tests -p 'test_*.py'
 playwright-rs close && playwright-rs daemon stop
 ```

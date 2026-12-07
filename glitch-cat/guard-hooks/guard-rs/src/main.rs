@@ -1,5 +1,6 @@
+use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -41,6 +42,12 @@ struct Config {
     comment_keep_list: Vec<CommentKeepEntry>,
     #[serde(default)]
     path_tiers: Vec<PathTier>,
+    #[serde(default)]
+    stamp_mode: Option<String>,
+    #[serde(default)]
+    stamp_escape_after: Option<usize>,
+    #[serde(default)]
+    exam_files: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -58,6 +65,12 @@ struct WorkspaceConfig {
     protected_files: Vec<String>,
     #[serde(default)]
     forbidden_commands: Vec<ForbiddenCommand>,
+    #[serde(default)]
+    stamp_mode: Option<String>,
+    #[serde(default)]
+    stamp_escape_after: Option<usize>,
+    #[serde(default)]
+    exam_files: Vec<String>,
 }
 
 fn load_config() -> Config {
@@ -82,6 +95,13 @@ fn load_config() -> Config {
             if let Ok(ws_cfg) = serde_json::from_str::<WorkspaceConfig>(&text) {
                 config.protected_files.extend(ws_cfg.protected_files);
                 config.forbidden_commands.extend(ws_cfg.forbidden_commands);
+                if ws_cfg.stamp_mode.is_some() {
+                    config.stamp_mode = ws_cfg.stamp_mode;
+                }
+                if ws_cfg.stamp_escape_after.is_some() {
+                    config.stamp_escape_after = ws_cfg.stamp_escape_after;
+                }
+                config.exam_files.extend(ws_cfg.exam_files);
             }
         }
     }
@@ -1020,7 +1040,377 @@ fn check_comments_gate(config: &Config, diff_file: Option<&Path>, json: bool) ->
     if report.clean { 0 } else { 1 }
 }
 
-fn install_git_hook(comments: bool) -> i32 {
+fn stamp_state_path(override_path: Option<&Path>) -> PathBuf {
+    if let Some(p) = override_path {
+        return p.to_path_buf();
+    }
+    if let Ok(p) = std::env::var("GUARD_STAMP_STATE") {
+        if !p.is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    PathBuf::from(format!(
+        "{}/.local/state/guard-hooks/stamp-state.json",
+        std::env::var("HOME").unwrap_or_else(|_| ".".to_string())
+    ))
+}
+
+fn load_stamp_state(path: &Path) -> BTreeMap<String, usize> {
+    if let Ok(text) = fs::read_to_string(path) {
+        if let Ok(map) = serde_json::from_str::<BTreeMap<String, usize>>(&text) {
+            return map;
+        }
+    }
+    BTreeMap::new()
+}
+
+fn save_stamp_state(path: &Path, state: &BTreeMap<String, usize>) {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(text) = serde_json::to_string(state) {
+        let _ = fs::write(path, text);
+    }
+}
+
+fn check_stamp_gate(
+    config: &Config,
+    file: Option<&Path>,
+    message: Option<&str>,
+    mode: Option<&str>,
+    allow_none: bool,
+    escape_after: Option<usize>,
+    state_file: Option<&Path>,
+    session: Option<&str>,
+    json: bool,
+) -> i32 {
+    let raw_mode = mode
+        .map(str::to_string)
+        .or_else(|| std::env::var("GUARD_STAMP_MODE").ok().filter(|s| !s.is_empty()))
+        .or_else(|| config.stamp_mode.clone())
+        .unwrap_or_else(|| "observe".to_string())
+        .to_ascii_lowercase();
+    let resolved_mode = match raw_mode.as_str() {
+        "off" | "observe" | "enforce" => raw_mode,
+        _ => "observe".to_string(),
+    };
+    let esc_limit = escape_after.or(config.stamp_escape_after).unwrap_or(2);
+    let allow_none_flag = allow_none
+        || std::env::var("GUARD_ALLOW_VERIFIED_NONE").ok().as_deref() == Some("1");
+
+    let raw_msg = if let Some(msg) = message {
+        msg.to_string()
+    } else if let Some(path) = file {
+        match fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) => {
+                let reason = format!("cannot read commit message '{}': {}", path.display(), e);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "command": "check-stamp",
+                            "allowed": false,
+                            "mode": resolved_mode,
+                            "reason": reason
+                        })
+                    );
+                } else {
+                    eprintln!("🛑 [guard-hooks] {}", reason);
+                }
+                return 1;
+            }
+        }
+    } else {
+        let mut buf = String::new();
+        let _ = std::io::stdin().read_to_string(&mut buf);
+        buf
+    };
+
+    let active_lines: Vec<&str> = raw_msg
+        .lines()
+        .filter(|ln| !ln.trim_start().starts_with('#'))
+        .collect();
+    let cleaned_msg = active_lines.join("\n");
+    let first_nonempty = active_lines
+        .iter()
+        .map(|ln| ln.trim())
+        .find(|ln| !ln.is_empty())
+        .unwrap_or("");
+
+    let state_path = stamp_state_path(state_file);
+    let sess_key = session
+        .map(str::to_string)
+        .or_else(|| std::env::var("GUARD_SESSION_ID").ok().filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| {
+            std::env::current_dir()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|_| "default".to_string())
+        });
+
+    if first_nonempty.starts_with("Merge ")
+        || first_nonempty.starts_with("Revert ")
+        || first_nonempty.starts_with("fixup! ")
+        || first_nonempty.starts_with("squash! ")
+    {
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "command": "check-stamp",
+                    "allowed": true,
+                    "mode": resolved_mode,
+                    "verified_by": "exempt",
+                    "escaped": false,
+                    "reason": "merge/revert/fixup commit exempt"
+                })
+            );
+        } else {
+            println!("✅ [guard-hooks] Exempt commit message permitted.");
+        }
+        return 0;
+    }
+
+    let stamp_re = RegexBuilder::new(r"^Verified-by:\s*(.+?)\s*$")
+        .case_insensitive(true)
+        .multi_line(true)
+        .build()
+        .expect("verified-by regex");
+    let stamp_val: Option<String> = stamp_re
+        .captures_iter(&cleaned_msg)
+        .last()
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().trim().to_string());
+    let valid_stamp = stamp_val
+        .as_deref()
+        .map(|v| !v.is_empty() && (!v.eq_ignore_ascii_case("none") || allow_none_flag))
+        .unwrap_or(false);
+
+    if valid_stamp {
+        let val = stamp_val.unwrap_or_default();
+        let mut state = load_stamp_state(&state_path);
+        if state.get(&sess_key).copied().unwrap_or(0) != 0 {
+            state.insert(sess_key, 0);
+            save_stamp_state(&state_path, &state);
+        }
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "command": "check-stamp",
+                    "allowed": true,
+                    "mode": resolved_mode,
+                    "verified_by": val,
+                    "escaped": false,
+                    "reason": "Verified-by trailer present"
+                })
+            );
+        } else {
+            println!("✅ [guard-hooks] Commit stamp verified: {}", val);
+        }
+        return 0;
+    }
+
+    let miss_reason = if stamp_val
+        .as_deref()
+        .map(|v| v.eq_ignore_ascii_case("none"))
+        .unwrap_or(false)
+        && !allow_none_flag
+    {
+        "Verified-by: none requires --allow-none or GUARD_ALLOW_VERIFIED_NONE=1"
+    } else {
+        "commit missing `Verified-by: <command or skill>` trailer"
+    };
+
+    if resolved_mode == "off" {
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "command": "check-stamp",
+                    "allowed": true,
+                    "mode": "off",
+                    "verified_by": stamp_val,
+                    "escaped": false,
+                    "reason": "stamp mode off"
+                })
+            );
+        }
+        return 0;
+    }
+
+    if resolved_mode == "observe" {
+        append_audit("observe-miss", "stamp", "check-stamp", miss_reason);
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "command": "check-stamp",
+                    "allowed": true,
+                    "mode": "observe",
+                    "observed_miss": true,
+                    "verified_by": stamp_val,
+                    "escaped": false,
+                    "reason": miss_reason
+                })
+            );
+        } else {
+            eprintln!("⚠️ [guard-hooks] (observe) {}", miss_reason);
+        }
+        return 0;
+    }
+
+    let mut state = load_stamp_state(&state_path);
+    let prior_blocks = state.get(&sess_key).copied().unwrap_or(0);
+    if esc_limit > 0 && prior_blocks >= esc_limit {
+        state.insert(sess_key, 0);
+        save_stamp_state(&state_path, &state);
+        let reason = format!("{}; allowed via {}-block escape hatch", miss_reason, esc_limit);
+        append_audit("escape-allow", "stamp", "check-stamp", &reason);
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "command": "check-stamp",
+                    "allowed": true,
+                    "mode": "enforce",
+                    "verified_by": stamp_val,
+                    "escaped": true,
+                    "blocks": prior_blocks,
+                    "reason": reason
+                })
+            );
+        } else {
+            eprintln!("⚠️ [guard-hooks] {}", reason);
+        }
+        return 0;
+    }
+
+    let new_blocks = prior_blocks + 1;
+    state.insert(sess_key, new_blocks);
+    save_stamp_state(&state_path, &state);
+    append_audit("deny", "stamp", "check-stamp", miss_reason);
+    if json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "command": "check-stamp",
+                "allowed": false,
+                "mode": "enforce",
+                "verified_by": stamp_val,
+                "escaped": false,
+                "blocks": new_blocks,
+                "reason": miss_reason
+            })
+        );
+    } else {
+        eprintln!(
+            "🛑 [guard-hooks] Commit blocked ({}/{}): {}",
+            new_blocks, esc_limit, miss_reason
+        );
+    }
+    1
+}
+
+fn matches_exam_pattern(rel_path: &str, pattern: &str) -> bool {
+    let norm_owned = rel_path.trim_start_matches("./").replace('\\', "/");
+    let pat_owned = pattern.trim_start_matches("./").replace('\\', "/");
+    let norm = norm_owned.as_str();
+    let pat = pat_owned.as_str();
+    if let Some(prefix_raw) = pat.strip_suffix("/**") {
+        let prefix = prefix_raw.trim_end_matches('/');
+        if norm == prefix || norm.starts_with(&format!("{}/", prefix)) {
+            return true;
+        }
+    }
+    if glob_match::glob_match(pat, norm) {
+        return true;
+    }
+    let name = Path::new(norm)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(norm);
+    !pat.contains('/') && glob_match::glob_match(pat, name)
+}
+
+fn check_exam_gate(config: &Config, files: &[String], enforce: bool, json: bool) -> i32 {
+    let locked = enforce
+        || std::env::var("GUARD_BUILDER_LOCK").ok().as_deref() == Some("1");
+    let fallback: Vec<String> = vec![
+        ".verify/pass.json".to_string(),
+        ".verify/**".to_string(),
+        "REVIEW.md".to_string(),
+        ".agents/skills/verify-*/**".to_string(),
+        ".claude/skills/verify-*/**".to_string(),
+        ".opencode/skills/verify-*/**".to_string(),
+    ];
+    let patterns = if config.exam_files.is_empty() {
+        &fallback
+    } else {
+        &config.exam_files
+    };
+
+    let targets: Vec<String> = if !files.is_empty() {
+        files
+            .iter()
+            .map(|f| f.trim().trim_start_matches("./").to_string())
+            .filter(|f| !f.is_empty())
+            .collect()
+    } else {
+        match Command::new("git")
+            .args(["diff", "--cached", "--name-only"])
+            .output()
+        {
+            Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .map(|ln| ln.trim().trim_start_matches("./").to_string())
+                .filter(|ln| !ln.is_empty())
+                .collect(),
+            _ => Vec::new(),
+        }
+    };
+
+    let matched: Vec<String> = targets
+        .into_iter()
+        .filter(|f| patterns.iter().any(|p| matches_exam_pattern(f, p)))
+        .collect();
+    let allowed = !locked || matched.is_empty();
+    let reason = if !allowed {
+        let r = format!(
+            "builder lock prevents modifying verification exam files: {}",
+            matched.join(", ")
+        );
+        append_audit("deny", "exam", "check-exam", &r);
+        r
+    } else if !matched.is_empty() {
+        format!(
+            "exam files matched (builder lock inactive): {}",
+            matched.join(", ")
+        )
+    } else {
+        "no verification exam files modified".to_string()
+    };
+
+    if json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "command": "check-exam",
+                "allowed": allowed,
+                "locked": locked,
+                "matched": matched,
+                "reason": reason
+            })
+        );
+    } else if allowed {
+        println!("✅ [guard-hooks] {}", reason);
+    } else {
+        eprintln!("🛑 [guard-hooks] {}", reason);
+    }
+    if allowed { 0 } else { 1 }
+}
+
+fn install_git_hook(comments: bool, stamp: bool) -> i32 {
     let hooks_dir = Path::new(".git/hooks");
     if !hooks_dir.is_dir() {
         eprintln!("[guard-hooks] Error: current directory is not a git repository.");
@@ -1035,7 +1425,6 @@ fn install_git_hook(comments: bool) -> i32 {
     };
     let hook_script = format!(
         r#"#!/usr/bin/env bash
-# Installed by guard-hooks (Kem Glitch Deterministic Hook Architecture)
 set -eo pipefail
 
 echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
@@ -1059,6 +1448,24 @@ echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
         "[guard-hooks] Successfully installed pre-commit hook at {}",
         pre_commit_file.display()
     );
+
+    if stamp {
+        let commit_msg_file = hooks_dir.join("commit-msg");
+        let msg_script = "#!/usr/bin/env bash\nset -eo pipefail\nguard-hooks check-stamp --file \"$1\"\n";
+        if let Err(e) = fs::write(&commit_msg_file, msg_script) {
+            eprintln!("[guard-hooks] Failed to write commit-msg hook: {}", e);
+            return 1;
+        }
+        let mut mperms = fs::metadata(&commit_msg_file)
+            .and_then(|m| Ok(m.permissions()))
+            .unwrap_or_else(|_| fs::Permissions::from_mode(0o755));
+        mperms.set_mode(0o755);
+        let _ = fs::set_permissions(&commit_msg_file, mperms);
+        println!(
+            "[guard-hooks] Successfully installed commit-msg hook at {}",
+            commit_msg_file.display()
+        );
+    }
     0
 }
 
@@ -1116,13 +1523,46 @@ enum Commands {
         #[arg(long, help = "Emit a machine-readable JSON summary")]
         json: bool,
     },
-    #[command(about = "Install pre-commit hook in current git repository")]
+    #[command(about = "Check commit message Verified-by trailer")]
+    CheckStamp {
+        #[arg(long, value_name = "FILE")]
+        file: Option<PathBuf>,
+        #[arg(long, value_name = "TEXT")]
+        message: Option<String>,
+        #[arg(long, value_name = "MODE")]
+        mode: Option<String>,
+        #[arg(long)]
+        allow_none: bool,
+        #[arg(long, value_name = "N")]
+        escape_after: Option<usize>,
+        #[arg(long, value_name = "FILE")]
+        state_file: Option<PathBuf>,
+        #[arg(long, value_name = "ID")]
+        session: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Block edits to verification exam files when builder lock is enforced")]
+    CheckExam {
+        #[arg(long, value_name = "PATH")]
+        file: Vec<String>,
+        #[arg(long)]
+        enforce: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Install pre-commit and optional commit-msg hooks in current git repository")]
     InstallGitHook {
         #[arg(
             long,
             help = "Also gate added comments: the hook runs `guard-hooks check-comments`"
         )]
         comments: bool,
+        #[arg(
+            long,
+            help = "Also install commit-msg hook running `guard-hooks check-stamp`"
+        )]
+        stamp: bool,
     },
 }
 
@@ -1187,8 +1627,43 @@ fn main() -> ExitCode {
                 ExitCode::from(code as u8)
             }
         }
-        Commands::InstallGitHook { comments } => {
-            let code = install_git_hook(comments);
+        Commands::CheckStamp {
+            file,
+            message,
+            mode,
+            allow_none,
+            escape_after,
+            state_file,
+            session,
+            json,
+        } => {
+            let code = check_stamp_gate(
+                &config,
+                file.as_deref(),
+                message.as_deref(),
+                mode.as_deref(),
+                allow_none,
+                escape_after,
+                state_file.as_deref(),
+                session.as_deref(),
+                json,
+            );
+            if code == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(code as u8)
+            }
+        }
+        Commands::CheckExam { file, enforce, json } => {
+            let code = check_exam_gate(&config, &file, enforce, json);
+            if code == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(code as u8)
+            }
+        }
+        Commands::InstallGitHook { comments, stamp } => {
+            let code = install_git_hook(comments, stamp);
             if code == 0 {
                 ExitCode::SUCCESS
             } else {

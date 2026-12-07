@@ -208,6 +208,13 @@ class CommentGate(unittest.TestCase):
             "gate missed a * line added inside a block opened by a Context line",
         )
 
+    def test_rust_attribute_is_allowed(self):
+        patch = one_file_diff(
+            ["#[serde(default)]", "#![allow(dead_code)]", "pub x: bool,"],
+            path="src/main.rs",
+        )
+        self.assertEqual(run_patch(patch), 0, "gate wrongly rejected a Rust attribute")
+
 
 class CommentGateContract(unittest.TestCase):
     HOOK = Path(__file__).resolve().parent.parent / "hooks" / "pre-commit"

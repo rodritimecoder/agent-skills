@@ -25,11 +25,11 @@ verify-app forge . --apply --adopt --instructions CLAUDE.md
 ### 2. How `forge` Answers the Five Questions
 `forge` inspects the codebase directly without prompting the user:
 - **Project Markers**: `package.json`, `pyproject.toml`, `Cargo.toml`, `requirements.txt`.
-- **Surfaces & Routes**: Next.js, Remix, SvelteKit, Astro pages, FastAPI/Flask/Express decorators, static HTML.
-- **Existing Drivers**: Playwright, Cypress, Storybook, Sentry.
+- **Surfaces & Routes**: Next.js, Remix, SvelteKit, Astro pages, FastAPI/Flask/Express decorators, static HTML, CLI `bin`/`[project.scripts]`.
+- **Existing Drivers**: Playwright, Cypress, Storybook, Sentry, Vitest, Pytest.
 - **Active Harness**: Detects `.opencode/`, `.claude/`, or defaults to `.agents/`.
 
-Any question that cannot be deterministically answered from the code is emitted as an **open question** (`exit 4`). It never guesses.
+Only `web` repos require a browser driver for `Drive`; pure CLI or API repos do not trigger a false Playwright gap. Any remaining question that cannot be deterministically answered from the code is emitted as an **open question** (`exit 4`). `.verify/pass.json` is seeded matching the primary surface (`web`, `cli`, or `http`). It never guesses.
 
 ### 3. Generated Files
 
@@ -54,6 +54,21 @@ Any question that cannot be deterministically answered from the code is emitted 
 
 ---
 
+## 🔄 `maintain` — Upkeep & Drift Audit (`pstack`)
+
+```bash
+verify-app maintain .
+verify-app maintain . --skill-dir .agents/skills/verify-my-app
+```
+
+Checks the generated `verify-<app>` skill for rot without touching product code:
+1. Locates a single `verify-*` directory (`blocked` / exit `4` if missing or ambiguous).
+2. Validates the 6 required H2 headings in `SKILL.md` (`Launch`, `Doctor`, `Drive`, `Evidence`, `Cleanup`, `Helpers`).
+3. Verifies `features/README.md` links match `features/*.md` bidirectionally and each feature follows the 4-H2 contract with existing `Source:` paths.
+4. Flags newly detected routes, API endpoints, or CLI commands missing from the map.
+
+---
+
 ## 🔴 `control` — Proving the Gate Can Fail
 
 > *"It breaks one feature on purpose to make sure it can catch it and then puts it back exactly as it was, because a check you've never seen fail doesn't prove anything."* — [01:21]
@@ -64,13 +79,17 @@ Any question that cannot be deterministically answered from the code is emitted 
 verify-app control --file src/app.js \
   --find "Order confirmed" --replace "Order failed" \
   --pass .verify/pass.json
+
+# Or with a reload hook / standalone command gate:
+verify-app control --file src/lib.py --find "return a + b" --replace "return a - b" \
+  --reload "cargo build --quiet" --cmd "pytest -q"
 ```
 
 ### 2. Execution Sequence
 1. **Target Verification**: `--find` must appear **exactly once** in `--file`. Ambiguous targets abort immediately.
-2. **Red Run**: Mutates the file, runs the gate, asserts `verdict == "fail"`.
-3. **Exact Rollback**: Reverts bytes in a `finally` block and verifies the SHA-256 matches the original byte-for-byte.
-4. **Green Run**: Re-runs the gate on restored code, asserts `verdict == "pass"`.
+2. **Red Run**: Mutates the file (runs `--reload` if set), runs the gate, and requires **`exit == 1`** (dependency or syntax crashes exiting `3` fail the control).
+3. **Exact Rollback**: Reverts bytes in a `finally` block (runs `--reload` again if set) and verifies the SHA-256 matches the original byte-for-byte.
+4. **Green Run**: Re-runs the gate on restored code, asserts `verdict == "pass"` (`exit == 0`).
 
 ```
 PASS  control  src/app.js

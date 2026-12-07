@@ -2,104 +2,110 @@
 name: verification
 
 description: >
-  Hands-and-eyes verification gate. Opens the app like a person on a real viewport, watches what
-  the browser actually did behind the screen (console, exceptions, failed requests), compares
-  before/after pixels, walks every Storybook state, and reports what real users are hitting — then
-  emits one PASS/FAIL artifact instead of a claim. Use when an agent says a UI change is done,
-  when a button or layout must be proven on mobile, when a flow looks fine but an order or action
-  silently fails, when a change must not move a single pixel, or when you need a repeatable check
-  the next agent can run instead of re-improvising. Also forges a project-local, harness-agnostic
-  `verify-<app>` from the five-question repo interview (`forge`), and proves the gate can fail by
-  breaking one feature on purpose (`control`). Complements frontend-uat (single sub-second
-  journey) and playwright (the driver underneath).
+  Verification Stack runner and repo harness generator: prove changes like a user instead of
+  marking your own work. Runs web CDP hands-and-eyes (trusted touch/mouse/keyboard, ARIA roles &
+  snapshots, console/network capture), pixel diff, Storybook state crawl, Sentry errors, CLI &
+  HTTP surfaces, immutable `--from-ref` passes, `--runs N` flake checks, differential old-vs-new
+  oracles (`diff`), mutation self-tests (`control`), diff-fired checks (`affected`), past-incident
+  replay (`replay`), 8-stage lifecycle audits (`audit`), and repo-local `verify-<app>` lifecycle
+  (`forge` + `maintain`). Complements `playwright` (low-level driver), `apiv-loop` (workflow),
+  and `guard-hooks` (commit stamp & exam locks).
 
 metadata:
   bins: verify-app
-compatibility: "Needs a Chromium CDP endpoint on :9222 (playwright-rs daemon start) for the hands and eyes layers, ffmpeg for the pixel layer, and optionally a running Storybook plus SENTRY_AUTH_TOKEN. Python 3.10+; no third-party Python packages."
+compatibility: "Python 3.10+ stdlib only. Chromium CDP on :9222 (`playwright-rs daemon start`) for web hands/eyes/states, `ffmpeg` for pixel diff, `git` for `--from-ref`/`affected`, optional Storybook & `SENTRY_AUTH_TOKEN`."
 allowed-tools: "Bash(verify-app:*) Bash(python3:*) Bash(playwright-rs:*) Bash(ffmpeg:*) Read Write"
 ---
 
-# Verification Gate (`verification`)
+# Verification Stack (`verification`)
 
-Reel [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/): *"Verification means your agents check their own work the way you would by actually using it. That's what moves you up the trust ladder so it can run on its own for longer and hand back verified work."*
+**"Verification isn't a single step — it's a stack, and you never let the agent mark its own work."**
 
-Autonomous verification turns claims into evidence. Instead of checking intent against intent in a code diff, the gate dispatches trusted input at real pixel coordinates over CDP and observes the actual browser behavior.
+Sources: [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/) · [`DfCsHxbtV3J`](https://www.instagram.com/reel/DfCsHxbtV3J/) · [`DfSJyHpNyBe`](https://www.instagram.com/reel/DfSJyHpNyBe/) · [`DgVK_JVtzDU`](https://www.instagram.com/reel/DgVK_JVtzDU/) · [`DgXrTEBAGWv`](https://www.instagram.com/reel/DgXrTEBAGWv/) · [`DgkilgfATtA`](https://www.instagram.com/reel/DgkilgfATtA/).
 
 ---
 
 ## Available scripts
 
-Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
-for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
+- `scripts/verify.py` (`verify-app`) — Verification Stack CLI entrypoint.
+- `modules/` — `verify_common.py`, `cdp_lite.py`, `surface_web.py`, `surface_cli.py`, `pixels.py`, `observability.py`, `differential.py`, `stack_ops.py`, `verify_forge.py`, `verify_control.py`.
 
-- `scripts/verify.py` — verification — hands and eyes for an agent that has to prove its own work.
+## 📚 Late-Binding References
 
-## 📚 Documentation & References (Late-Binding)
-
-Read the specific reference card when needed for details:
-
-| Topic | Reference Document | Contents |
+| Topic | Reference | Contents |
 | :--- | :--- | :--- |
-| **Architecture** | [references/architecture.md](references/architecture.md) | Trust ladder, 5 layers, CDP substrate, evidence schema |
-| **Pass Contract** | [references/pass-schema.md](references/pass-schema.md) | The 5 questions, `pass.json` schema, Journey & Expectation DSL |
-| **Forge & Control** | [references/forge.md](references/forge.md) | Repo scaffolding (`forge`), adoption (`--adopt`), fault injection (`control`) |
-| **Gotchas** | [references/gotchas.md](references/gotchas.md) | Viewports, occluded clicks, text-transform, canvas eval, traps |
-| **Claim map** | [references/coverage.md](references/coverage.md) | Every capability claim mapped to a named test or an explicit untested marker |
+| **Architecture** | [references/architecture.md](references/architecture.md) | Trust ladder, 8-stage stack, non-loopback guard, CDP & ARIA substrate |
+| **Pass Contract** | [references/pass-schema.md](references/pass-schema.md) | Web (`hands`/`eyes`/`pixels`/`states`/`errors`), CLI, and HTTP schemas + `verify.json` |
+| **Stack Commands** | [references/stack-commands.md](references/stack-commands.md) | `diff` oracle, `--from-ref`, `--runs`, `affected`, `replay`, `audit`, `maintain` |
+| **Forge & Control** | [references/forge.md](references/forge.md) | Multi-surface `forge`, `maintain`, `--adopt`, strict `control` |
+| **Gotchas** | [references/gotchas.md](references/gotchas.md) | Viewports, occluded clicks, ordered CLI flags, Sentry silence, exam locking |
+| **Claim Map** | [references/coverage.md](references/coverage.md) | Every capability mapped to a test in `tests/` (`test_coverage_map.py`) |
 
 ---
 
-## 🖐️👁️ The Five Layers
+## 🧱 The Stack & Subcommands
 
-1. **`hands`**: CDP trusted mouse, keyboard, and touch input at real coordinates (`elementFromPoint` geometry). A mobile viewport (width < 768) dispatches touch; desktop dispatches mouse.
-2. **`eyes`**: CDP `Runtime`, `Log`, `Network` protocol events (status codes, exceptions, console errors).
-3. **`pixels`**: FFmpeg byte-exact decode & visual regression against committed baselines.
-4. **`states`**: Storybook crawler testing component mount states against `/index.json`.
-5. **`errors`**: Production Sentry unresolved issues API check.
+| Stage | Subcommand | What it catches |
+| :--- | :--- | :--- |
+| **Doctor** | `verify-app doctor --json` | Missing Chromium CDP (`:9222`), `ffmpeg`, Storybook, or `SENTRY_AUTH_TOKEN` |
+| **Scaffold / Upkeep** | `verify-app forge . --apply --adopt` · `verify-app maintain .` | Guessed checks and rotting `verify-<app>` feature maps |
+| **Hands & Eyes (Web)** | `verify-app eyes --url ...` · `verify-app run` | Cut-off/occluded buttons, failed XHR/fetch, console errors, horizontal overflow, ARIA drift |
+| **CLI & HTTP** | `verify-app run --pass .verify/cli-pass.json` | Wrong exit codes, missing stdout/stderr/JSON fields, missing created files, bad HTTP payloads |
+| **Pixels & States** | `verify-app pixels` · `verify-app states` | Subtle visual regressions (`ffmpeg`) and broken isolated Storybook states |
+| **Live** | `verify-app errors --org ... --project ...` | Unresolved Sentry issues in production |
+| **Exam Lock & Flake** | `verify-app run --from-ref origin/main --runs 3` | Builders weakening `.verify/pass.json` in their own diff, and non-deterministic flakes |
+| **Mutation Control** | `verify-app control --file ... --find ... --replace ...` | Vacuous / false-green gates (`exit 1` required — `exit 3` runtime crash fails) |
+| **Differential Oracle** | `verify-app diff --old-cmd ... --new-cmd ... --inputs ...` | Semantic drift during rewrites (`the-old-system-is-the-oracle`) |
+| **Diff Selection & Recall** | `verify-app affected` · `verify-app replay --incidents ...` | Unmapped changed files and blind spots in past-incident detection |
+| **Gap Audit** | `verify-app audit .` | Stages in the 8-stage lifecycle checked by *"nothing"* or *"the agent itself"* |
 
 ---
 
 ## 🛠️ Quick Commands
 
 ```bash
-# 0. Check layer availability (CDP on :9222, ffmpeg, Storybook, Sentry)
+# 0. Check runtime layers
 verify-app doctor --json
 
-# 1. Ask the 5 questions & initialize .verify/pass.json skeleton
-verify-app ask --out .verify
+# 1. Audit which of the 8 lifecycle stages still lack an independent check
+verify-app audit .
 
-# 2. Prove a journey on a real mobile viewport with expectations
-verify-app eyes --url http://localhost:3000/cart --viewport 390x844 \
-        --click "#pay" \
-        --expect-text "Order confirmed" \
-        --expect-request "/api/checkout:200" \
-        --screenshot /tmp/cart.png
+# 2. Prove a web journey (flags run in CLI order; ARIA roles & snapshots supported)
+verify-app eyes --url http://127.0.0.1:3000/cart --viewport 390x844 \
+  --fill "#email" "buyer@example.com" \
+  --click "role=button[name='Place order']" \
+  --expect-text "Order confirmed" \
+  --expect-request "/api/checkout:200" \
+  --aria-snapshot .verify/artifacts/cart.aria.txt \
+  --screenshot .verify/artifacts/cart.png
 
-# 3. Visual regression check (0 changed pixels = identical)
-verify-app pixels --before baseline/cart.png --after /tmp/cart.png --diff-out /tmp/diff.png
+# 3. Run the immutable exam from main across 3 runs to rule out flakes, and emit Verified-by trailer
+verify-app run --pass .verify/pass.json --from-ref origin/main --runs 3
 
-# 4. Run full gate from pass.json artifact
-verify-app run --pass .verify/pass.json
+# 4. Differential oracle for a rewrite / migration
+verify-app diff --old-cmd "python3 legacy.py" --new-cmd "./target/release/app" --inputs cases.json
 
-# 5. Scaffold project-local verify-<app> harness
-verify-app forge . --apply --adopt
-
-# 6. Fault injection: prove the gate actually fails when broken
+# 5. Fault-injection control (must fail red with exit 1, restore byte-exact, pass green)
 verify-app control --file src/app.js --find "Order confirmed" --replace "Order failed" --pass .verify/pass.json
+
+# 6. Select passes matching changed files & verify historical incident recall
+verify-app affected --repo .
+verify-app replay --incidents .verify/incidents.json --min-recall 1.0
 ```
 
-**Exit codes:** `0` pass · `1` fail · `2` usage · `3` dependency down · `4` unconfigured/partial.
+**Exit codes:** `0` pass · `1` gate/assertion fail · `2` usage · `3` dependency down · `4` unconfigured/partial.
 
 ---
 
-## 🚦 Tool Comparison
+## Boundary Map
 
-| Need | Use |
+| Concern | Owner |
 | :--- | :--- |
-| Prove a journey with evidence and a gate | **this skill** (`run`) |
-| Build a repo-local `verify-<app>` from code markers | **this skill** (`forge`) |
-| Prove the gate can actually fail on a mutation | **this skill** (`control`) |
-| Sub-second, high-volume journeys, target picked by intent | `frontend-uat` |
-| Low-level locators, ARIA refs, Rust test authoring, headed browser | `playwright` |
+| Executable verification (`run`, `diff`, `control`, `affected`, `replay`, `audit`, `forge`, `maintain`) | **this skill (`verify-app`)** |
+| Low-level interactive browser exploration & codegen | `playwright` (`playwright-rs`) |
+| Enforcing `Verified-by:` commit stamps & blocking builder edits to `.verify/` / `REVIEW.md` | `guard-hooks` (`check-stamp`, `check-exam`) |
+| Plan -> Clear -> 3-round repair cap -> commit loop | `apiv-loop` |
+| Independent code review & `pstack` rubrics | `review-hub` |
 
 ---
 
@@ -107,11 +113,10 @@ verify-app control --file src/app.js --find "Order confirmed" --replace "Order f
 
 ```markdown
 ## Verify, don't claim
-When an agent says a UI change is done, prove it:
-verify-app run --pass .verify/pass.json
-- "Done" without a tool call is a claim. Open the app on the real viewport first.
-- Assert the text AND the request behind it: a healthy screen can hide a failed order.
-- A skipped layer is not a pass. Report which questions are still open.
-- A check you have never seen fail is not a check: run `verify-app control` against the feature.
-- Keep the check as a command, so the next agent replays it instead of re-improving it.
+Before calling any change done, prove it with the Verification Stack:
+verify-app run --pass .verify/pass.json --from-ref origin/main
+- "Done" without a tool call is a claim. Exercise the real surface (`web`, `cli`, `http`) first.
+- Never mark your own exam: run `--from-ref` against the base branch and stamp commits with the emitted `Verified-by:` trailer.
+- A skipped or `unconfigured` layer leaves the gate `partial` — never report it as full pass.
+- A check never seen failing (`verify-app control`) is decoration; a flaky check fails.
 ```

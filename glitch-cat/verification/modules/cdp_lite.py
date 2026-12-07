@@ -182,6 +182,18 @@ class CDP:
         out, self.events = self.events, []
         return out
 
+    def ax_tree(self) -> list[dict]:
+        """Enable Accessibility domain and fetch the full AX tree."""
+        self.send("Accessibility.enable")
+        res = self.send("Accessibility.getFullAXTree")
+        return res.get("nodes", [])
+
+    def resolve_backend_node(self, backend_node_id: int) -> str | None:
+        """Resolve a backendDOMNodeId into a Runtime remote objectId."""
+        self.send("DOM.enable")
+        res = self.send("DOM.resolveNode", {"backendNodeId": backend_node_id})
+        return (res.get("object") or {}).get("objectId")
+
     def close(self) -> None:
         if self._closed:
             return

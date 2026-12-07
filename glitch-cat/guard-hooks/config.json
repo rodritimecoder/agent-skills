@@ -63,6 +63,20 @@
     {
       "pattern": "^#!",
       "reason": "Shebang line (also excluded from comment detection)"
+    },
+    {
+      "pattern": "^#!?\\[",
+      "reason": "Rust attribute macro (#[...] / #![...]), not a comment"
     }
+  ],
+  "stamp_mode": "observe",
+  "stamp_escape_after": 2,
+  "exam_files": [
+    ".verify/pass.json",
+    ".verify/**",
+    "REVIEW.md",
+    ".agents/skills/verify-*/**",
+    ".claude/skills/verify-*/**",
+    ".opencode/skills/verify-*/**"
   ]
 }

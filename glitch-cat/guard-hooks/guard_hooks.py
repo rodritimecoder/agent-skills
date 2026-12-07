@@ -27,8 +27,12 @@ _OMNI_SCHEMA = {
         {"name": "check-staged", "mutating": False, "help": "Audit staged files and diffs"},
         {"name": "check-comments", "flags": ["--diff", "--json"], "mutating": False,
          "help": "Reject added comments that carry no information in a diff"},
-        {"name": "install-git-hook", "flags": ["--comments"], "mutating": True,
-         "help": "Install the pre-commit hook (--comments also gates added comments)"},
+        {"name": "check-stamp", "flags": ["--file", "--message", "--mode", "--allow-none", "--escape-after", "--state-file", "--session", "--json"], "mutating": False,
+         "help": "Verify Verified-by commit stamp with off/observe/enforce modes and escape hatch"},
+        {"name": "check-exam", "flags": ["--file", "--enforce", "--json"], "mutating": False,
+         "help": "Block edits to verification exam files (.verify/, REVIEW.md, verify-*/) when builder lock is enforced"},
+        {"name": "install-git-hook", "flags": ["--comments", "--stamp"], "mutating": True,
+         "help": "Install git hooks (--comments gates comments, --stamp gates Verified-by commit trailers)"},
     ],
 }
 
@@ -59,23 +63,24 @@ if _JSON_MODE:
             "commands": list(_commands),
         }, indent=2))
         sys.exit(0)
-    if _command not in ("check", "check-file", "check-comments"):
+    if _command not in ("check", "check-file", "check-comments", "check-stamp", "check-exam"):
         print(json.dumps({
             "command": _command, "allowed": False,
-            "reason": "--json is only supported for check, check-file and check-comments",
+            "reason": "--json is only supported for check, check-file, check-comments, check-stamp and check-exam",
         }, indent=2))
         sys.exit(2)
     _rest = [a for a in _argv if a != "--json"]
     _rest.remove(_command)
     sys.argv = [sys.argv[0], _command, "--json"] + _rest
-    if _command == "check-comments":
+    if _command in ("check-comments", "check-stamp", "check-exam"):
         if bin_path.is_file() and os.access(bin_path, os.X_OK):
             os.execv(str(bin_path), [str(bin_path)] + sys.argv[1:])
-        print(json.dumps({
-            "command": "check-comments", "clean": False,
-            "reason": "native binary missing; run `cargo build --release` to install it",
-        }, indent=2))
-        sys.exit(2)
+        if _command == "check-comments":
+            print(json.dumps({
+                "command": "check-comments", "clean": False,
+                "reason": "native binary missing; run `cargo build --release` to install it",
+            }, indent=2))
+            sys.exit(2)
 
 if not _JSON_MODE and bin_path.is_file() and os.access(bin_path, os.X_OK):
     os.execv(str(bin_path), [str(bin_path)] + sys.argv[1:])

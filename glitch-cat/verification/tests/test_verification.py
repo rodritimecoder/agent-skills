@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for the verification gate.
-
-Offline tests cover the parts that must never need a browser: pixel arithmetic,
-viewport parsing, the five questions, and the partial-gate rule. Live tests
-drive the fixture app over real CDP and are skipped — not failed — when no
-browser answers on :9222, because a stopped daemon is not a broken gate.
-
-    python3 tests/test_verification.py
-"""
+"""Tests for the verification gate: pixels, viewports, CDP hands/eyes, Storybook, Sentry, forge, and control."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -19,15 +13,12 @@ import sys
 import tempfile
 import threading
 import unittest
-import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
-# cdp_lite lives in modules/ (verify.py adds it the same way); the test only
-# added scripts/, so it could not import its own subject.
 sys.path.insert(0, str(HERE.parent / "modules"))
 
 import cdp_lite  # noqa: E402
@@ -141,6 +132,33 @@ class TestPureParts(unittest.TestCase):
             self.assertIn(layer, result)
         self.assertIn("ready", result)
 
+    def test_31_sentry_threshold_pass_and_fail(self):
+        with FixtureServer() as srv:
+            with mock.patch.dict(os.environ, {
+                "SENTRY_API_BASE": srv.url(""),
+                "SENTRY_AUTH_TOKEN": "tok",
+            }, clear=False):
+                clean = verify.sentry_errors("acme", "web", query="clean", max_issues=0)
+                self.assertEqual(clean["status"], "pass")
+                self.assertEqual(clean["issues"], [])
+                broken = verify.sentry_errors("acme", "web", query="broken", max_issues=0)
+                self.assertEqual(broken["status"], "fail")
+                self.assertEqual(len(broken["issues"]), 1)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is required for the pixel layer")
+    def test_33_cli_exit_codes_1_2_3(self):
+        a = self._png("p1.png", bytes([0, 0, 0] * 16))
+        b = self._png("p2.png", bytes([255, 255, 255] * 16))
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc1 = verify.main(["pixels", "--before", str(a), "--after", str(b)])
+        self.assertEqual(rc1, verify.EXIT_FAIL)
+        with contextlib.redirect_stderr(io.StringIO()):
+            rc2 = verify.main(["forge", str(self.tmp), "--adopt"])
+        self.assertEqual(rc2, verify.EXIT_USAGE)
+        with contextlib.redirect_stderr(io.StringIO()):
+            rc3 = verify.main(["run", "--pass", str(self.tmp / "missing.json")])
+        self.assertEqual(rc3, verify.EXIT_DEPENDENCY)
+
 
 @unittest.skipUnless(cdp_alive(), "no CDP browser on :9222 — start `playwright-rs daemon start`")
 class TestLiveGate(unittest.TestCase):
@@ -175,11 +193,14 @@ class TestLiveGate(unittest.TestCase):
 
     def test_12_failed_request_is_named(self):
         report = verify.probe(
-            self.fixture.url("/buggy"), viewport="390x844",
+            self.fixture.url("/quiet-fail-api"), viewport="390x844",
             journey=[{"click": "#pay"}, {"wait": 300}],
-            expect={"no_failed_requests": True},
+            expect={"text": "Thank you", "no_failed_requests": True},
         )
         self.assertEqual(report["status"], "fail")
+        req_problems = [p for p in report["problems"] if p.get("kind") == "request"]
+        self.assertTrue(req_problems, f"expected request failure, got {report['problems']}")
+        self.assertTrue(any("500" in p["text"] and "/api/checkout" in p["text"] for p in req_problems), req_problems)
 
     def test_15_text_transform_is_matched_case_insensitively(self):
         report = verify.probe(
@@ -224,6 +245,31 @@ class TestLiveGate(unittest.TestCase):
         self.assertEqual(len(occluded), 1)
         self.assertIn("#overlay", occluded[0]["text"])
 
+    def test_19_fill_press_eval_wait_steps(self):
+        report = verify.probe(
+            self.fixture.url("/form"), viewport="390x844",
+            journey=[
+                {"fill": ["#email", "first@example.com"]},
+                {"wait": 50},
+                {"press": "Enter"},
+                {"eval": "document.querySelector('#result').dataset.checked = 'yes'"},
+            ],
+            expect={
+                "text": "Saved: first@example.com",
+                "eval": [{"expression": "document.querySelector('#result').dataset.checked === 'yes'", "label": "eval ran"}],
+            },
+        )
+        self.assertEqual(report["status"], "pass", report["problems"])
+        self.assertEqual(len(report["journey"]), 4)
+
+    def test_19b_console_error_and_exception_caught(self):
+        c_rep = verify.probe(self.fixture.url("/console-error"), viewport="390x844")
+        self.assertEqual(c_rep["status"], "fail")
+        self.assertIn("console", {p["kind"] for p in c_rep["problems"]})
+        e_rep = verify.probe(self.fixture.url("/exception"), viewport="390x844")
+        self.assertEqual(e_rep["status"], "fail")
+        self.assertIn("exception", {p["kind"] for p in e_rep["problems"]})
+
     def test_13_storybook_walker_isolates_the_broken_story(self):
         result = verify.storybook_states(self.fixture.url("/"), limit=10)
         self.assertEqual(result["status"], "fail")
@@ -241,19 +287,27 @@ class TestLiveGate(unittest.TestCase):
                        "requests": [{"contains": "/api/checkout", "status": 200}]},
             "pixels": {"baseline": str(baseline), "max_changed": 0.0},
             "states": {"storybook": self.fixture.url("/"), "filter": "Default"},
-            "errors": {"sentry": {"org": "acme", "project": "web"}},
+            "errors": {"sentry": {"org": "acme", "project": "web", "query": "clean"}},
         }
-        passed = verify.run_pass(good, out_dir=self.tmp / "art-pass")
-        self.assertEqual(passed["verdict"], "pass", passed)
-        self.assertEqual(passed["exit"], verify.EXIT_PASS)
-        self.assertEqual(passed["gate"], "full")
-        bad = json.loads(json.dumps(good))
-        bad["api"]["url"] = self.fixture.url("/buggy")
-        failed = verify.run_pass(bad, out_dir=self.tmp / "art-fail")
-        self.assertEqual(failed["verdict"], "fail")
-        self.assertIn("eyes", failed["failed"])
-        self.assertIn("pixels", failed["failed"])
-        self.assertTrue((self.tmp / "art-fail" / "verify.json").exists())
+        with mock.patch.dict(os.environ, {
+            "SENTRY_API_BASE": self.fixture.url(""),
+            "SENTRY_AUTH_TOKEN": "tok",
+        }, clear=False):
+            passed = verify.run_pass(good, out_dir=self.tmp / "art-pass")
+            self.assertEqual(passed["verdict"], "pass", passed)
+            self.assertEqual(passed["exit"], verify.EXIT_PASS)
+            self.assertEqual(passed["gate"], "full")
+            self.assertEqual(passed["unconfigured"], [])
+            self.assertIn("hands", passed["layers"])
+            self.assertIn("eyes", passed["layers"])
+            self.assertTrue(passed["attestation"]["trailer"])
+            bad = json.loads(json.dumps(good))
+            bad["api"]["url"] = self.fixture.url("/buggy")
+            failed = verify.run_pass(bad, out_dir=self.tmp / "art-fail")
+            self.assertEqual(failed["verdict"], "fail")
+            self.assertIn("eyes", failed["failed"])
+            self.assertIn("pixels", failed["failed"])
+            self.assertTrue((self.tmp / "art-fail" / "verify.json").exists())
 
     def test_28_mobile_dispatch_is_touch(self):
         mobile = verify.probe(
@@ -298,6 +352,43 @@ class TestLiveGate(unittest.TestCase):
             )
         self.assertEqual(report["verdict"], "unconfigured", report)
         self.assertEqual(report["exit"], verify.EXIT_UNCONFIGURED)
+        self.assertEqual(report["unconfigured"], ["errors"])
+
+    def test_30b_unconfigured_sentry_marks_gate_partial(self):
+        tmp = Path(tempfile.mkdtemp(prefix="verify-partial-sentry-"))
+        with mock.patch.dict(os.environ, {}, clear=False), \
+                mock.patch.object(Path, "home", lambda: tmp):
+            os.environ.pop("SENTRY_AUTH_TOKEN", None)
+            report = verify.run_pass(
+                {
+                    "name": "partial-sentry",
+                    "api": {"url": self.fixture.url("/fixed"), "viewport": "390x844"},
+                    "journey": [{"click": "#pay"}],
+                    "expect": {"text": "Order confirmed"},
+                    "errors": {"sentry": {"org": "acme", "project": "web"}},
+                },
+                out_dir=tmp / "art",
+            )
+        self.assertEqual(report["verdict"], "pass")
+        self.assertEqual(report["gate"], "partial")
+        self.assertEqual(report["unconfigured"], ["errors"])
+
+    def test_32_mixed_pass_and_skip_visibility(self):
+        report = verify.run_pass(
+            {
+                "name": "mixed-skip",
+                "api": {"url": self.fixture.url("/fixed"), "viewport": "390x844"},
+                "journey": [{"click": "#pay"}],
+                "expect": {"text": "Order confirmed"},
+            },
+            out_dir=self.tmp / "art-mixed",
+        )
+        self.assertEqual(report["verdict"], "pass")
+        self.assertEqual(report["gate"], "partial")
+        self.assertEqual(report["layers"]["hands"]["status"], "pass")
+        self.assertEqual(report["layers"]["eyes"]["status"], "pass")
+        for skipped_name in ("pixels", "states", "errors"):
+            self.assertIn(skipped_name, report["skipped"])
 
 
 class TestForge(unittest.TestCase):

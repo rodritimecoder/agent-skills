@@ -75,13 +75,13 @@ the layer reports `unconfigured`, never `pass` — absence of reports is not abs
 
 ## 🕹️ Journey DSL
 
-Journey actions are dispatched as real CDP events:
+Journey actions are dispatched as real CDP events. CLI flags on `verify-app eyes` (`--click`, `--click-role`, `--fill`, `--press`, `--wait`, `--step-eval`) execute in exact command-line order.
 
 | Action | Syntax | Behavior |
 | :--- | :--- | :--- |
-| `click` | `{"click": "#selector"}` | Checks geometry, confirms element is not occluded, dispatches real CDP input at element centre — touch events on a mobile viewport (width < 768), mouse events otherwise |
-| `fill` | `{"fill": ["#selector", "text"]}` | Focuses input, clears existing content, types text via CDP Input |
-| `press` | `{"press": "Enter"}` | Dispatches keyboard press via CDP |
+| `click` | `{"click": "#selector"}` or `{"click": "role=button[name='Place order']"}` | Resolves CSS or AX role target, checks geometry and `elementFromPoint` occlusion, dispatches real CDP touch (width < 768) or mouse input |
+| `fill` | `{"fill": ["#selector", "text"]}` | Clicks/focuses CSS or AX role target, clears existing content, types text via `Input.insertText` |
+| `press` | `{"press": "Enter"}` | Dispatches keyboard `keyDown`/`keyUp` with virtual key codes for Enter/Tab/Escape/arrows |
 | `eval` | `{"eval": "expression"}` | Evaluates JavaScript expression in page context |
 | `wait` | `{"wait": 800}` | Pauses execution for `N` milliseconds |
 
@@ -102,7 +102,40 @@ Steps are numbered 1-based in failure text. A step that raises is reported as
 
 ---
 
-## 📦 Evidence Artifact (`verify.json`)
+## 📦 CLI & HTTP Surface Schemas
+
+Non-web repositories use `cli` and/or `http` blocks (optional `"watch": ["src/**"]` triggers `verify-app affected`):
+
+```json
+{
+  "name": "my-cli",
+  "watch": ["src/**"],
+  "cli": {
+    "command": ["python3", "cli.py", "--json"],
+    "expect_exit": 0,
+    "expect_stdout": "ok",
+    "expect_json": {"status": "ready"},
+    "expect_files": [{"path": "out.txt", "contains": "done"}]
+  }
+}
+```
+
+```json
+{
+  "name": "my-api",
+  "watch": ["api/**"],
+  "http": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/health",
+    "expect_status": 200,
+    "expect_json": {"ok": true}
+  }
+}
+```
+
+---
+
+## 📄 Evidence Artifact (`verify.json`)
 
 Running `verify-app run --pass .verify/pass.json` emits `.verify/artifacts/verify.json`:
 
@@ -115,12 +148,20 @@ Running `verify-app run --pass .verify/pass.json` emits `.verify/artifacts/verif
   "gate": "full",
   "exit": 0,
   "failed": [],
-  "skipped": ["errors"],
+  "skipped": [],
+  "unconfigured": [],
+  "attestation": {
+    "head_sha": "4c6a41d9",
+    "dirty": false,
+    "pass_sha256": "...",
+    "trailer": "Verified-by: verify-app run --pass .verify/pass.json @4c6a41d9"
+  },
   "layers": {
     "hands": {"status": "pass", "steps": 3},
     "eyes": {"status": "pass", "problems": []},
-    "pixels": {"status": "pass", "changed_pixels": 0},
-    "states": {"status": "pass", "stories_tested": 12}
+    "pixels": {"status": "pass", "changed": 0},
+    "states": {"status": "pass", "detail": "12/12 states clean"},
+    "errors": {"status": "pass", "detail": "0 unresolved issue(s)"}
   }
 }
 ```

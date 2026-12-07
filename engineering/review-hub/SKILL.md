@@ -38,7 +38,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 | ✍️ | **`unslop`** | **AI Tell Elimination**: 31-rule scanner cutting superficial -ing clauses, corporate hedging, and robotic tone. |
 | 🛡️ | **`typescript`** | **TypeScript Best Practices**: Discriminated unions, branded types, constructive modeling, zero `as` casts, schemas before guards. |
 | ✂️ | **`no-comments`** | **Comment Discipline**: Strips useless code comments and AI explanations; encodes real constraints into types or runtime assertions. |
-| 🔬 | **`verification`** | **Grounded Verification**: Generates and maintains project-local verification harnesses (`verify-<app>`) with Launch, Doctor, Drive, Evidence, Cleanup & Feature Maps. |
+| 🔬 | **`verification`** | **Grounded Verification**: `pstack` rubrics for `create-verification-skill` / `maintain-verification-skill` / formal verification; for executable verification gates, `forge`/`maintain`, `control`, and `verify.json` proof, invoke `glitch-cat/verification` (`verify-app`). |
 
 ---
 

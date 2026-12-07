@@ -111,6 +111,9 @@ guard-hooks install-git-hook
 
 # 7. Opt in to the comment gate: the pre-commit hook then runs check-comments
 guard-hooks install-git-hook --comments
+
+# 8. Also install the Verified-by commit-msg hook (observe by default; enforce via config/env)
+guard-hooks install-git-hook --comments --stamp
 ```
 
 ---
@@ -173,6 +176,25 @@ chmod 755 .git/hooks/pre-commit
 It writes to `.git/hooks/pre-commit` directly rather than moving
 `core.hooksPath`, so an existing `pre-push` hook keeps running. Fail-closed: if
 `guard-hooks` is not on `PATH`, the commit stops.
+
+---
+
+## 🏷️ Commit stamp & Exam lock (`check-stamp`, `check-exam`)
+
+Implements Kem's Verification Stack commit accounting (`STAMP HOW IT WAS VERIFIED` + `WATCH, THEN BLOCK`) and exam immutability (`RULES IT CAN'T EDIT` / `hold-out-the-tests`):
+
+- **`check-stamp`**: Validates a commit message carries `Verified-by: <command or skill>` (ignoring `#` comment lines; exempting `Merge `, `Revert `, `fixup! `, `squash! `).
+  - Modes (`--mode` or `GUARD_STAMP_MODE` or `stamp_mode` in `config.json`, default **`observe`**):
+    - `off`: allows all commits.
+    - `observe`: records `observe-miss` in the audit ledger, warns to stderr, exits `0`.
+    - `enforce`: blocks missing stamps (or `Verified-by: none` without `--allow-none`) up to `stamp_escape_after` consecutive blocks per session (default `2`), then logs `escape-allow` and lets the next commit pass so an operator is never permanently locked out.
+- **`check-exam`**: When builder lock is active (`--enforce` or `GUARD_BUILDER_LOCK=1`), rejects staged/named edits to verification exam files (`.verify/**`, `REVIEW.md`, `.agents/skills/verify-*/**`, `.claude/skills/verify-*/**`, `.opencode/skills/verify-*/**`). Normal unlocked commits pass (`allowed: true, locked: false`) so maintainers can still update tests deliberately.
+- **`hooks/commit-msg`**: Installable git `commit-msg` template calling `guard-hooks check-stamp --file "$1"`.
+
+```bash
+guard-hooks check-stamp --mode enforce --message $'fix\n\nVerified-by: pytest -q' --json
+GUARD_BUILDER_LOCK=1 guard-hooks check-exam --file .verify/pass.json --json
+```
 
 ---
 

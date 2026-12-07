@@ -2,19 +2,43 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shlex
+import subprocess
 from pathlib import Path
 
 from verify_common import (
     Dependency,
-    EXIT_PASS,
+    EXIT_DEPENDENCY,
     EXIT_FAIL,
+    EXIT_PASS,
     _rel,
 )
 from verify_forge import PROTECTED_PARTS, PROTECTED_SUFFIXES
 
+
 def _get_default_gate(pass_path, artifacts):
     import verify
     return verify.run_pass(verify.load_pass(pass_path), out_dir=artifacts)
+
+
+def _cmd_gate(cmd: str, root: Path):
+    def _run():
+        proc = subprocess.run(shlex.split(cmd), cwd=str(root), capture_output=True, text=True)
+        if proc.returncode == 0:
+            return {"verdict": "pass", "exit": EXIT_PASS, "failed": []}
+        if proc.returncode == EXIT_DEPENDENCY:
+            return {"verdict": "error", "exit": EXIT_DEPENDENCY, "failed": ["cmd"], "detail": proc.stderr[-300:]}
+        return {"verdict": "fail", "exit": EXIT_FAIL, "failed": ["cmd"], "detail": (proc.stdout + proc.stderr)[-300:]}
+    return _run
+
+
+def _run_reload(reload_cmd: str | None, root: Path) -> None:
+    if not reload_cmd:
+        return
+    proc = subprocess.run(shlex.split(reload_cmd), cwd=str(root), capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise Dependency(f"reload command failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
+
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -33,7 +57,8 @@ def _guard_target(root: Path, target: Path) -> Path:
 
 def control(repo: Path, target: Path, find: str, replace: str,
             pass_file: Path = Path(".verify/pass.json"), out_dir: Path | None = None,
-            runner=None) -> dict:
+            runner=None, reload_cmd: str | None = None, cmd: str | None = None) -> dict:
+    """Break target with find->replace, assert the gate fails red (not exit 3), restore bytes, and assert green."""
     root = Path(repo).resolve()
     path = _guard_target(root, target)
     if not path.is_file():
@@ -48,30 +73,41 @@ def control(repo: Path, target: Path, find: str, replace: str,
         raise Dependency("find and replace are identical; nothing would be broken")
     artifacts = out_dir or (root / ".verify" / "artifacts")
     pass_path = pass_file if pass_file.is_absolute() else root / pass_file
-    gate = runner or (lambda: _get_default_gate(pass_path, artifacts))
+    gate = runner or (_cmd_gate(cmd, root) if cmd else (lambda: _get_default_gate(pass_path, artifacts)))
 
     red: dict = {}
     green: dict = {}
     try:
         path.write_text(text.replace(find, replace, 1))
+        _run_reload(reload_cmd, root)
         red = gate()
     finally:
         path.write_bytes(original)
+        _run_reload(reload_cmd, root)
 
     restored = _sha256(path) == before
     if restored:
         green = gate()
 
-    red_seen = red.get("exit") == EXIT_FAIL or red.get("verdict") == "fail"
+    red_exit = red.get("exit")
+    red_dep_error = red_exit == EXIT_DEPENDENCY or red.get("verdict") == "error"
+    red_seen = (not red_dep_error) and (red_exit == EXIT_FAIL or red.get("verdict") == "fail")
     green_seen = green.get("verdict") == "pass" and green.get("exit") == EXIT_PASS
-    if not restored:
-        verdict, exit_code = "fail", EXIT_FAIL
-    elif not red_seen:
-        verdict, exit_code = "fail", EXIT_FAIL
-    elif not green_seen:
+    if not restored or not red_seen or not green_seen:
         verdict, exit_code = "fail", EXIT_FAIL
     else:
         verdict, exit_code = "pass", EXIT_PASS
+
+    if verdict == "pass":
+        detail = "the gate was seen failing on the mutation and passing after the exact restore"
+    elif red_dep_error:
+        detail = "mutation caused a dependency or syntax error (exit 3), not a failing assertion"
+    elif not red_seen:
+        detail = "the gate stayed green on a broken feature"
+    elif not restored:
+        detail = "the file was not restored byte for byte"
+    else:
+        detail = "the gate did not pass after the restore"
 
     report = {
         "verdict": verdict,
@@ -84,14 +120,8 @@ def control(repo: Path, target: Path, find: str, replace: str,
         "restored": restored,
         "red": {"verdict": red.get("verdict"), "exit": red.get("exit"), "failed": red.get("failed", [])},
         "green": {"verdict": green.get("verdict"), "exit": green.get("exit")},
-        "detail": ("the gate was seen failing on the mutation and passing after the exact restore"
-                   if verdict == "pass" else
-                   "the gate stayed green on a broken feature" if not red_seen else
-                   "the file was not restored byte for byte" if not restored else
-                   "the gate did not pass after the restore"),
+        "detail": detail,
     }
     artifacts.mkdir(parents=True, exist_ok=True)
     (artifacts / "control.json").write_text(json.dumps(report, indent=2, sort_keys=True))
     return report
-
-

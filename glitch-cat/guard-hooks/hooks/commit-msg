@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -eo pipefail
+guard-hooks check-stamp --file "$1"

@@ -296,13 +296,14 @@ def interview_repo(repo: Path, harness: str = "auto") -> dict:
     out_dir = f"{HARNESS_ROOTS[chosen]}/verify-{app}"
 
     open_questions: list[str] = []
+    surface_list = [row["surface"] for row in surfaces]
     if surfaces[0]["surface"] == "unknown":
         open_questions.append("Surface — what does a user actually touch? No marker in this repo answered it.")
     if not run:
         open_questions.append("Run — how does this app start on this machine? No dev command was found.")
     if not features:
         open_questions.append("Features — no route, endpoint or command was found; the feature map starts empty.")
-    if not any(row["present"] for row in drivers if row["tool"] in ("playwright", "cypress")):
+    if "web" in surface_list and not any(row["present"] for row in drivers if row["tool"] in ("playwright", "cypress")):
         open_questions.append("Drive — no browser driver is installed; Playwright is a proposal, not an answer.")
     if not any((repo / name).exists() for name in (".env.example", "docker-compose.yml")):
         open_questions.append("Isolate — no disposable port or data directory was found; two runs may share state.")
@@ -621,9 +622,13 @@ def forge(repo: Path, out: Path | None = None, harness: str = "auto", apply: boo
         pass_file = base / interview["pass_file"]
         if not pass_file.exists():
             pass_file.parent.mkdir(parents=True, exist_ok=True)
-            init_config(pass_file.parent)
+            primary_surface = interview["surfaces"][0]["surface"] if interview["surfaces"] else "web"
+            init_config(pass_file.parent, surface=primary_surface)
             skeleton = json.loads(pass_file.read_text())
             skeleton["name"] = interview["app"]
+            run_cmd = (interview.get("run") or {}).get("command")
+            if primary_surface == "cli" and isinstance(skeleton.get("cli"), dict) and run_cmd:
+                skeleton["cli"]["command"] = run_cmd
             pass_file.write_text(json.dumps(skeleton, indent=2))
             written.append(_rel(pass_file, base))
         if adopt_to is not None:
@@ -640,6 +645,129 @@ def forge(repo: Path, out: Path | None = None, harness: str = "auto", apply: boo
         "adopted": adopted,
         "verdict": verdict,
         "exit": EXIT_UNCONFIGURED if interview["open"] else EXIT_PASS,
+    }
+
+
+REQUIRED_SKILL_HEADINGS = ["Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers"]
+
+
+def maintain_skill(repo: Path, skill_dir: Path | None = None) -> dict:
+    """Audit a project-local verify-<app> skill and feature map for structural drift and missing surfaces."""
+    root = repo.resolve()
+    if not root.is_dir():
+        raise Dependency(f"no repository at {root}")
+
+    if skill_dir is not None:
+        target = skill_dir if skill_dir.is_absolute() else root / skill_dir
+        candidates = [target] if target.is_dir() else []
+    else:
+        candidates = []
+        for base in HARNESS_ROOTS.values():
+            parent = root / base
+            if parent.is_dir():
+                candidates.extend(sorted(p for p in parent.glob("verify-*") if p.is_dir()))
+
+    if not candidates:
+        return {
+            "outcome": "blocked",
+            "exit": EXIT_UNCONFIGURED,
+            "skill_dir": None,
+            "findings": [{"kind": "missing_skill", "text": "no verify-* skill found; run verify-app forge first"}],
+            "unmapped_surfaces": [],
+            "live_pass_invariants": [],
+        }
+    if len(candidates) > 1:
+        return {
+            "outcome": "blocked",
+            "exit": EXIT_UNCONFIGURED,
+            "skill_dir": None,
+            "findings": [{
+                "kind": "ambiguous_skill",
+                "text": "multiple verify-* skills found: " + ", ".join(_rel(c, root) for c in candidates),
+            }],
+            "unmapped_surfaces": [],
+            "live_pass_invariants": [],
+        }
+
+    sdir = candidates[0]
+    findings: list[dict] = []
+    skill_md = sdir / "SKILL.md"
+    if not skill_md.is_file():
+        findings.append({"kind": "missing_file", "path": _rel(skill_md, root), "text": "SKILL.md is missing"})
+    else:
+        headings = [line[3:].strip() for line in skill_md.read_text(errors="ignore").splitlines() if line.startswith("## ")]
+        if headings != REQUIRED_SKILL_HEADINGS:
+            findings.append({
+                "kind": "headings_drift",
+                "path": _rel(skill_md, root),
+                "text": f"SKILL.md H2 headings {headings} differ from {REQUIRED_SKILL_HEADINGS}",
+            })
+
+    fdir = sdir / "features"
+    readme = fdir / "README.md"
+    mapped_entries: set[str] = set()
+    mapped_sources: set[str] = set()
+    if not fdir.is_dir() or not readme.is_file():
+        findings.append({"kind": "missing_map", "path": _rel(readme, root), "text": "features/README.md is missing"})
+    else:
+        readme_text = readme.read_text(errors="ignore")
+        linked = set(re.findall(r"\]\((?:\./)?([A-Za-z0-9_.-]+\.md)\)", readme_text))
+        actual = {p.name for p in fdir.glob("*.md") if p.name != "README.md"}
+        for dead in sorted(linked - actual):
+            findings.append({
+                "kind": "dead_link",
+                "path": _rel(readme, root),
+                "text": f"features/README.md links to missing file {dead}",
+            })
+        for unindexed in sorted(actual - linked):
+            findings.append({
+                "kind": "unindexed_feature",
+                "path": _rel(fdir / unindexed, root),
+                "text": f"feature page {unindexed} is not listed in features/README.md",
+            })
+        for entry in re.findall(r"entry at `([^`]+)`", readme_text):
+            mapped_entries.add(entry)
+
+        for page in sorted(fdir.glob("*.md")):
+            if page.name == "README.md":
+                continue
+            ptext = page.read_text(errors="ignore")
+            pheadings = [line[3:].strip() for line in ptext.splitlines() if line.startswith("## ")]
+            if len(pheadings) != 4 or pheadings[0] != "Sub-features" or pheadings[1] != "How to get to it (user POV)" or not pheadings[2].startswith("Driving it with ") or pheadings[3] != "Gotchas":
+                findings.append({
+                    "kind": "feature_headings_drift",
+                    "path": _rel(page, root),
+                    "text": f"{page.name} headings {pheadings} violate 4-H2 contract",
+                })
+            for src in re.findall(r"Source:\s*`([^`]+)`", ptext):
+                mapped_sources.add(src)
+                if not (root / src).exists() and src not in ("package.json bin", "pyproject [project.scripts]"):
+                    findings.append({
+                        "kind": "missing_source",
+                        "path": _rel(page, root),
+                        "text": f"cited Source `{src}` no longer exists in repo",
+                    })
+            for backtick_path in re.findall(r"(?:Open|Call|Run)\s+`([^`]+)`", ptext):
+                mapped_entries.add(backtick_path.split()[0])
+
+    pkg = _pkg(root)
+    detected = _routes(root) + _endpoints(root) + _commands(root, pkg)
+    unmapped = [
+        item for item in detected
+        if item["entry"] not in mapped_entries and item["source"] not in mapped_sources
+    ]
+    outcome = "clean" if (not findings and not unmapped) else "drift"
+    return {
+        "outcome": outcome,
+        "exit": EXIT_PASS if outcome == "clean" else EXIT_FAIL,
+        "skill_dir": _rel(sdir, root),
+        "findings": findings,
+        "unmapped_surfaces": unmapped,
+        "live_pass_invariants": [
+            "Run doctor before the first drive and after any failed drive; reset wedged UI state rather than guessing.",
+            "Keep captured evidence outside teardown targets and verify it remains on disk after cleanup.",
+            "Never edit product code inside a verification maintenance pass: report regressions separately.",
+        ],
     }
 
 
