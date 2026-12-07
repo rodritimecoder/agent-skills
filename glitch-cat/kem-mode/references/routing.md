@@ -19,7 +19,7 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Memory / retrieval / RAG | `model-the-domain`, `context-poisoning` | `context-is-a-budget`, `pass-state-not-summary` |
 | Answering from notes or documents | `cite-what-you-claim` | `hold-out-the-tests`, `fresh-context-judges` |
 | Performance or cost | `rules-in-code-not-context`, `measure-then-claim` | `start-low-step-up` |
-| Iterative optimization / hill-climbing | `fix-the-measuring-not-the-results`, `define-done-first` | `give-it-hands-and-eyes`, `fresh-context-judges`; drive the loop with `apiv-loop`, score before you iterate |
+| Iterative optimization / hill-climbing | `fix-the-measuring-not-the-results`, `define-done-first` | `give-it-hands-and-eyes`, `fresh-context-judges`; score before you iterate |
 | Long-running session losing state | `pass-state-not-summary`, `rules-in-code-not-context` | `label-provenance` |
 | "It's done" with no evidence | `give-it-hands-and-eyes`, `measure-then-claim` | `define-done-first`, `verified-commit` |
 | Invariants or property tests | `state-the-invariant-first`, `define-done-first` | `mutate-the-test`, `hold-out-the-tests` |

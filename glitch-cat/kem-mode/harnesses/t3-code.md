@@ -96,9 +96,7 @@ Before accepting passing tests:
 
 Skills declare the **outcome**; this table binds it to a harness. Keep the
 outcome column portable: a skill says "isolate this edit", never
-"call `delegate_task`". Adding a binding here changes no trigger and no gate —
-`../apiv-loop/SKILL.md` stays the source of truth for *when* (parts 3–5), with
-tool bindings in `../apiv-loop/references/t3-code-adapter.md`.
+"call `delegate_task`". Adding a binding here changes no trigger and no gate.
 
 | Outcome (portable) | T3 Code binding | Portable fallback |
 | :--- | :--- | :--- |
@@ -120,8 +118,7 @@ Two rules keep this table honest:
    cheap, so use them more readily for same-file work. They do not change the
    security boundary: a worktree still shares host, network and credentials.
    Untrusted or host-mutating work still goes to `subagent-spaces` (Podman) or
-   a VM. The portable method lives in `../apiv-loop/SKILL.md`; T3 tool bindings
-   live in `../apiv-loop/references/t3-code-adapter.md`.
+   a VM.
 
 ## 🚫 T3 Anti-Patterns to Avoid
 

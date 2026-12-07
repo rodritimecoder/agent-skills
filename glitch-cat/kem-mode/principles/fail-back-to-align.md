@@ -10,7 +10,7 @@
 - A failed gate is a signal to reopen intent, not a ticket for the builder to try harder.
 - Keep the failed artefact as evidence of the mismatch; do not quietly amend it.
 - Escalate to BMAD only for bigger builds or whole-team agreement, where unstated assumptions need a written record (brief, PRD, architecture). Not for small changes.
-- This is the seam with `apiv-loop`: this principle names the rule, `apiv-loop` supplies the four phases and state layout.
 - **Not every red gate is a misalignment.** This rule owns the failure that questions the intent or the oracle: the test is missing or wrong, or the same requirement has now failed twice. A first failure against a trusted test, on a task whose intent is already written down, is `start-low-step-up`'s case — step the tier up and retry the same intent. The test: if you cannot name the sentence of the intent that was misunderstood, it is not a misalignment yet.
+- The loop procedure itself lives in `apiv-loop` (Align -> Plan -> Clear -> Run/Verify); this principle owns when to reopen Align rather than patch.
 
 **Kem:** *"Anything that's off goes back to the align. I never patch it. It's a loop"* — How I develop with AI and when I look for something more robust [01:47]

@@ -11,6 +11,6 @@
 - Reserve `Verified-by: none` strictly for commits a human explicitly approved without running a check; it keeps an unchecked commit visible and queryable, never as a label an agent may use to wave through unverified work.
 - Once a gate reads the trailer, commits missing `Verified-by:` or carrying `none` without approval become blockable in code (`t0122s`; `guard-hooks` is that future enforcement home, not built in this slice).
 - Bind the stamp to the revision being landed: a passing check on an earlier commit does not verify a later edit.
-- The mechanical form of this rule — the trailer required on every checkpoint commit — lives in `apiv-loop` §4/§5; this file is the rule you cite, not the procedure.
+- The checkpoint procedure lives in `apiv-loop` (`references/run-and-verify.md`); this file is the rule you cite.
 
 **Kem:** *"I know every commit is stamped with how it was verified and a commit with no verification can then be blocked."* — The Verification Stack [01:43]

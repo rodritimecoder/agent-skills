@@ -64,7 +64,7 @@ Load only the matching operational skill on demand when a trigger fires — pull
 
 | Trigger / task shape | Skill | Use for |
 | :--- | :--- | :--- |
-| Multi-phase build needing aligned intent, written plan, checkpoints, and parallel briefs | `apiv-loop` | Align → Plan → Implement → Verify workflow with holdouts and negative controls |
+| Multi-slice feature or refactor needing alignment, a plan file, and checkpointed parallel delivery | `apiv-loop` | Align -> Plan -> Clear -> Run/Verify in pure Markdown: one `.apiv/<slug>.md` plan, fresh plan review, no-code lead, mutation proof, 3-round fix cap |
 | Proving UI, browser, layout, or user-flow changes | `verification` | Hands-and-eyes Playwright/CDP checks, pixel diffs, console/network audit, PASS/FAIL artefact |
 | Refusing destructive shell commands, protecting sensitive files, or gating diffs | `guard-hooks` | Pre-execution shell safety checks, file locks (`STATE.md`, `.env`), and `check-comments` diff gate |
 | Parallel coding subagents editing the same repo | `worktree-harness` | Isolated git worktrees, file-range reservations, branch test gates, and conflict arbitration |
