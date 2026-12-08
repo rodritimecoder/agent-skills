@@ -12,19 +12,16 @@ through **omnicli**, not from disk.
 Run exactly one plan:
 
 ```js
-const body = readSkill("kem-mode");
-console.log(body);
+text(await readSkill("kem-mode"));
 ```
 
-Print it with `console.log`: the plan runner wraps `result({...})` and does not carry your
-payload back (it returns an empty object), so stdout is the path that works.
+`text(...)` is the Code Mode output primitive: it carries the body back to the caller. Skill
+reads are async in the QuickJS-WASM runtime, so `await` is required — a bare `readSkill(...)`
+hands you a promise, not the contract.
 
-Do **not** read `glitch-cat/kem-mode/SKILL.md` by absolute path, and do not `cat` or
-`grep` it. `orchestration/omnicli/plugin/omnicli-route.js` denies native read/grep of
-paths under `~/src/my-agent-skills` from sessions that live outside that repo until the
-session is primed by an omnicli call. The plan above both loads the contract and primes
-the session; a file path would be refused, and it would bypass the gateway even where it
-is allowed. Call `readSkill` once — do not re-read the skill for each move.
+Do **not** read `glitch-cat/kem-mode/SKILL.md` by absolute path, and do not `cat` or `grep`
+it: that bypasses the validated skill loader. Call `readSkill` once — do not re-read the
+skill for each move.
 
 ## 2. Run the six moves
 
@@ -41,22 +38,22 @@ Apply the contract from the loaded body, in order:
 
 The loaded body carries the **Kem skills — trigger table** and the six-bucket router pointing
 to `references/routing.md` and `principles/INDEX.md`. The catalogue is the list: one line per
-principle with when it applies and its source reel. Print it first so the operator can browse
+principle with when it applies and its source reel. Emit it first so the operator can browse
 it by hand:
 
 ```js
-console.log(readResource("kem-mode", "principles/INDEX.md"));
+text(await readResource("kem-mode", "principles/INDEX.md"));
 ```
 
 When a task matches a trigger in the table, or a move/operator names a principle, load only
 that target file on demand:
 
 ```js
-console.log(readSkill("<name>"));
+text(await readSkill("<name>"));
 // or for a principle:
-console.log(readResource("kem-mode", "principles/<slug>.md"));
+text(await readResource("kem-mode", "principles/<slug>.md"));
 // or the full task-shape routing matrix:
-console.log(readResource("kem-mode", "references/routing.md"));
+text(await readResource("kem-mode", "references/routing.md"));
 ```
 
 Use the exact skill name from the trigger table or the slug as it appears in

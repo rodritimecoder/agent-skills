@@ -1,8 +1,5 @@
-// Unit tests for the omnicli-route OpenCode plugin.
-// Run: node --test orchestration/omnicli/plugin/omnicli-route.test.mjs
-
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,24 +8,16 @@ const root = await mkdtemp(join(tmpdir(), "omnicli-route-"));
 const skills = join(root, "skills");
 const bin = join(root, "omnicli");
 await mkdir(skills, { recursive: true });
-
-const script = `#!/bin/sh
+await writeFile(
+  bin,
+  `#!/bin/sh
 case "$1" in
-  search)
-    if [ "$2" = "huge" ]; then
-      head -c 20000 /dev/zero | tr '\\0' 'x'
-    else
-      printf '{"query":"%s","results":[{"skill":"fixture","score":1.0}]}' "$2"
-      printf ' argv=%s' "$*"
-    fi
-    ;;
-  describe) printf '{"id":"%s","argv":"%s"}' "$2" "$*" ;;
-  invoke) printf '{"output":"ok","argv":"%s"}' "$*" ;;
   exec) printf '{"result":42,"argv":"%s"}' "$*" ;;
   *) printf '{"error":"unknown verb"}'; exit 2 ;;
 esac
-`;
-await writeFile(bin, script, "utf8");
+`,
+  "utf8",
+);
 await chmod(bin, 0o755);
 
 const guardBin = join(root, "guard-hooks");
@@ -53,7 +42,6 @@ await chmod(guardBin, 0o755);
 process.env.HOME = root;
 process.env.OMNICLI_BIN = bin;
 process.env.GUARD_BIN = guardBin;
-process.env.OMNICLI_SKILLS_ROOT = skills;
 const { default: plugin } = await import(`./omnicli-route.js?test=${Date.now()}`);
 
 function fakeCtx(project = join(root, "project")) {
@@ -70,13 +58,8 @@ function fakeCtx(project = join(root, "project")) {
     list() {
       return [...tools.values()];
     },
-    get(name) {
-      return tools.get(name);
-    },
-    update() {},
-    remove() {},
   };
-  const ctx = {
+  return {
     location: { directory: project, project: { canonical: project } },
     tool: {
       transform: async (cb) => {
@@ -98,7 +81,6 @@ function fakeCtx(project = join(root, "project")) {
     _hooks: hooks,
     _namespace: () => editor.ns,
   };
-  return ctx;
 }
 
 async function setup(project) {
@@ -107,124 +89,80 @@ async function setup(project) {
   return ctx;
 }
 
-test("registers the single exec tool in the omnicli namespace", async () => {
+test("registers only exec in the omnicli codemode namespace", async () => {
   const ctx = await setup();
-  assert.deepEqual([...ctx._tools.keys()].sort(), ["exec"]);
+  assert.equal(ctx._tools.size, 1);
+  assert.equal(ctx._tools.has("exec"), true);
+  const def = ctx._tools.get("exec");
+  assert.equal(def.options.namespace, "omnicli");
+  assert.equal(def.options.codemode, true);
   assert.equal(ctx._namespace().name, "omnicli");
-  for (const def of ctx._tools.values()) {
-    assert.equal(def.options.namespace, "omnicli");
-    assert.equal(def.options.codemode, true);
-    assert.equal(def.input.type, "object");
-    assert.equal(def.input.additionalProperties, false);
+  assert.equal(def.input.type, "object");
+  assert.deepEqual(Object.keys(def.input.properties).sort(), ["max_calls", "max_output_tokens", "script", "session", "timeout_ms"]);
+  assert.deepEqual(def.input.required, ["script"]);
+});
+
+test("OMNICLI_ROUTE_OFF=1 disables registration and hooks", async () => {
+  process.env.OMNICLI_ROUTE_OFF = "1";
+  try {
+    const ctx = await setup();
+    assert.equal(ctx._tools.size, 0);
+    assert.deepEqual(Object.keys(ctx._hooks), []);
+  } finally {
+    delete process.env.OMNICLI_ROUTE_OFF;
   }
 });
 
-test("exec builds the omnicli argv", async () => {
+test("forwards timeout, output, call and session flags to omnicli exec", async () => {
   const ctx = await setup();
-  const exec = await ctx._tools.get("exec").execute({ script: "console.log('hi')", sandbox: "strict", max_calls: 7 });
-  assert.match(exec.content, /exec .*plan-.*\.mjs --sandbox strict --max-calls 7 --json/);
-
-  const execDefault = await ctx._tools.get("exec").execute({ script: "console.log('hi')" });
-  assert.match(execDefault.content, /exec .*plan-.*\.mjs --sandbox strict --max-calls 100 --json/);
+  const exec = await ctx._tools.get("exec").execute({
+    script: "console.log('hi')",
+    timeout_ms: 1500,
+    max_output_tokens: 900,
+    max_calls: 3,
+    session: "s9",
+  });
+  assert.match(exec.content, /exec .*plan-.*\.mjs --timeout-ms 1500 --max-output-tokens 900 --max-calls 3 --session s9 --json/);
 });
 
-test("denies skill-directory discovery until a catalogue call primes the session", async () => {
+test("unprimed skills-path read, grep and bash calls are allowed", async () => {
   const ctx = await setup();
   const before = ctx._hooks["execute.before"];
   const skillFile = join(skills, "demo", "SKILL.md");
-
-  await assert.rejects(
-    () => before({ tool: "read", input: { path: skillFile }, sessionID: "s1", agent: "build" }),
-    /Denied by omnicli-route/,
-  );
-
-  await before({ tool: "omnicli_exec", input: { query: "demo" }, sessionID: "s1" });
-  await before({ tool: "read", input: { path: skillFile }, sessionID: "s1" });
-
-  await assert.rejects(
-    () => before({ tool: "grep", input: { path: join(skills, "demo") }, sessionID: "s1b" }),
-    /Denied by omnicli-route/,
-  );
+  await before({ tool: "read", input: { path: skillFile }, sessionID: "a1" });
+  await before({ tool: "grep", input: { path: join(skills, "demo"), pattern: "x" }, sessionID: "a1" });
+  await before({ tool: "bash", input: { command: `cat ${skillFile}` }, sessionID: "a1" });
+  await before({ tool: "read", input: { path: "~/src/my-agent-skills/orchestration/omnicli/SKILL.md" }, sessionID: "a2" });
 });
 
-test("exempts the skills project and the explicit maintenance marker", async () => {
-  const inside = await setup(skills);
-  await inside._hooks["execute.before"]({
-    tool: "read",
-    input: { path: join(skills, "demo", "SKILL.md") },
-    sessionID: "s2",
-  });
-
-  const outside = await setup(join(root, "other"));
-  await assert.rejects(
-    () => outside._hooks["execute.before"]({ tool: "read", input: { path: join(skills, "demo", "SKILL.md") }, sessionID: "s3" }),
-    /Denied by omnicli-route/,
-  );
-  await writeFile(join(skills, ".omnicli-route-exempt"), "", "utf8");
-  await outside._hooks["execute.before"]({
-    tool: "read",
-    input: { path: join(skills, "demo", "SKILL.md") },
-    sessionID: "s4",
-  });
-  await rm(join(skills, ".omnicli-route-exempt"));
-});
-
-test("leaves ordinary repo reads and code-mode calls alone", async () => {
-  const ctx = await setup();
+test("guards destructive shell commands unconditionally", async () => {
+  const ctx = await setup(skills);
   const before = ctx._hooks["execute.before"];
-  await before({ tool: "read", input: { path: join(root, "project", "src/index.ts") }, sessionID: "s5" });
-  await before({ tool: "grep", input: { path: join(root, "project") }, sessionID: "s5" });
-  await before({ tool: "execute", input: { code: "return await tools.omnicli.exec({script:'return 1'})" }, sessionID: "s6" });
-});
-
-test("guards shell commands with a structured, actionable denial", async () => {
-  const ctx = await setup();
-  const before = ctx._hooks["execute.before"];
-
-  await before({ tool: "shell", input: { command: "python3 -m pytest tests -q" }, sessionID: "g1" });
-
+  await before({ tool: "bash", input: { command: "python3 -m pytest -q" }, sessionID: "g1" });
   await assert.rejects(
     () => before({ tool: "bash", input: { command: "rm -rf /home/rodri" }, sessionID: "g1" }),
     (err) => {
       assert.match(err.message, /Denied by omnicli-route\/guard-hooks/);
-      assert.match(err.message, /command: rm -rf \/home\/rodri/);
       assert.match(err.message, /BLOCKED: destructive recursive deletion/);
       assert.match(err.message, /"gate":"guard-hooks","tool":"bash","decision":"deny"/);
-      assert.match(err.message, /Do not retry the same command/);
       return true;
     },
   );
 });
 
-test("a command starting with a flag cannot slip past the guard via --", async () => {
+test("a leading flag cannot slip past the guard because -- is kept", async () => {
   const ctx = await setup();
-  const before = ctx._hooks["execute.before"];
   await assert.rejects(
-    () => before({ tool: "shell", input: { command: "-h ; rm -rf /" }, sessionID: "g-flag" }),
+    () => ctx._hooks["execute.before"]({ tool: "shell", input: { command: "-h ; rm -rf /" }, sessionID: "g2" }),
     /BLOCKED: destructive recursive deletion/,
   );
 });
 
-test("guard is unconditional: priming, marker and project location do not disarm it", async () => {
-  const ctx = await setup(skills);
-  const before = ctx._hooks["execute.before"];
-  await before({ tool: "omnicli_exec", input: { query: "demo" }, sessionID: "g2" });
-  await writeFile(join(skills, ".omnicli-route-exempt"), "", "utf8");
-
-  await assert.rejects(
-    () => before({ tool: "shell", input: { command: "rm -rf /" }, sessionID: "g2" }),
-    /Denied by omnicli-route\/guard-hooks/,
-  );
-  await rm(join(skills, ".omnicli-route-exempt"));
-});
-
-test("fails closed when the guard binary is unavailable", async () => {
+test("fails closed when guard-hooks is missing", async () => {
   const original = process.env.GUARD_BIN;
   process.env.GUARD_BIN = join(root, "missing-guard-hooks");
   try {
-    const { default: noGuard } = await import(`./omnicli-route.js?noguard=${Date.now()}`);
-    const ctx = fakeCtx();
-    await noGuard.setup(ctx);
+    const ctx = await setup();
     await assert.rejects(
       () => ctx._hooks["execute.before"]({ tool: "shell", input: { command: "ls" }, sessionID: "g3" }),
       /guard-hooks unavailable/,

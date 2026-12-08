@@ -8,8 +8,11 @@ bucketed by delay, posted to a channel. What changes is where the bytes live.
 * ``discover`` starts with one ``tool_search`` call that returns the three
   contracts it needs, then makes the same 25 calls.
 * ``plan`` sends one short ``omnicli exec`` plan that pages both collections
-  inside the sandbox; only the plan's return value and a post call reach the
-  transcript.
+  inside the QuickJS-WASM ``CodemodeSandbox`` of
+  ``@earendil-works/pi-codemode``; only the plan's return value and a post call
+  reach the transcript. The program's tool table is a JSON snapshot of the
+  backend, so the sandbox reads the same pages the other arms do, and its stdout
+  is the bare result JSON -- never Pi's ``Wall time`` footer.
 
 The 25-call sequence (4 account pages, 20 shipment pages, 1 post) is identical
 in the two in-process arms, and both derive their answer only from the page
@@ -78,8 +81,10 @@ EXEC_CONTRACT = (
 )
 
 SKILL_SENTENCE = (
-    "omnicli exec is a node:vm sandbox where catalogue calls are plain async "
-    "functions, so paging loops and joins stay there and only the final value is returned."
+    "omnicli exec runs one JavaScript plan in a QuickJS-WASM CodemodeSandbox "
+    "(@earendil-works/pi-codemode) where catalogue calls are plain async "
+    "functions, so paging loops and joins stay there and only the final value "
+    "is returned."
 )
 
 PLAN_SOURCE = (

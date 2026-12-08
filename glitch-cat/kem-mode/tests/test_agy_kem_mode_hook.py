@@ -84,7 +84,9 @@ class AgyKemModeHookTest(unittest.TestCase):
         self.assertTrue(text.startswith("[kem mode]"), text)
         self.assertIn("principle: <slug> — changed: <decision>", text)
         self.assertIn("omnicli exec -c", text)
-        self.assertIn('readResource("kem-mode", "principles/<slug>.md")', text)
+        self.assertIn(
+            'text(await readResource("kem-mode", "principles/<slug>.md"))', text
+        )
         self.assertLessEqual(len(text.splitlines()), 4)
 
     # --- 2. Repeat PreInvocation deduplicates ----------------------------
@@ -225,7 +227,7 @@ class AgyKemModeHookTest(unittest.TestCase):
         )
         self.assertIn("injectSteps", res_cmd)
         cmd_text = res_cmd["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn('readSkill("kem-mode")', cmd_text)
+        self.assertIn('text(await readSkill("kem-mode"))', cmd_text)
         self.assertIn("omnicli exec -c", cmd_text)
 
         res_cmd_repeat = hook.handle_pre_invocation(
@@ -254,7 +256,7 @@ class AgyKemModeHookTest(unittest.TestCase):
         )
         self.assertIn("injectSteps", res_wrapped)
         self.assertIn(
-            'readSkill("kem-mode")',
+            'text(await readSkill("kem-mode"))',
             res_wrapped["injectSteps"][0]["systemMessage"]["systemMessage"],
         )
 

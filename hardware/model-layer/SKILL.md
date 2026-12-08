@@ -155,7 +155,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 | `llm` | `:8080` | `inkling-unbound` | `inkling-2-mini-gsq-iq3s.sh` | Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored) (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate)) | `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf` | local-llm, omnicli |
 | `audio` | `:8081` | `local-audio-audiocpp` | `run-audiocpp.sh` | nemotron-asr | — | audiocpp |
 | `audio-cpu` | `:8087` | `local-audio-kitten2` | `run-audiocpp-kitten2-cpu.sh` | Kitten-TTS-2-TQ2_1 (TQ2_1 (ternary CPU-only)) | — | — |
-| `decision` | `:8083` | `local-decide` | `h2o.sh` | h2o-lightning-4b (Q5_K_M (stock) + mmproj F16) | — | jev-decision, decision-model, frontend-uat |
+| `decision` | `:8083` | `local-decide` | `h2o.sh` | h2o-lightning-4b (Q5_K_M (stock) + mmproj F16) | — | jev-decision, decision-model, frontend-uat, omnicli |
 | `decision-aux` | `:8089` | `local-decide-aux` | `imajev-decider.sh` | Imajev-4B (Q4_K_M + mmproj f16) | `models/mindchain/imajev-4b-GGUF/imajev-4b-Q4_K_M.gguf`<br>`models/mindchain/imajev-4b-GGUF/imajev-4b-mmproj-f16.gguf` | jev-decision |
 | `ocr` | `:8082` | `local-ocr` | `lighton-ocr.sh` | LightOnOCR-3-0.8B (Q4_K_M + mmproj q8_0) | `models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.Q4_K_M.gguf`<br>`models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.mmproj-q8_0.gguf` | ocr-cli, doc-layout, canvas-cli |
 | `embed` | `:8084` | `local-embed-bge` | `bge-small.sh` | bge-small-en-v1.5 (f16) | `models/unsloth/bge-small-en-v1.5-GGUF/bge-small-en-v1.5-f16.gguf` | kem-graph-memory, semantic-cache |
@@ -203,7 +203,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Start:** `h2o.sh` (volume `sh/`; in-repo copy `launchers/h2o.sh`)
 - **Health:** `curl -s http://127.0.0.1:8083/health`
 - **API:** `/v1/systemone (calibrated; box via v2 shim); vision via mmproj`
-- **Owner:** `jev-decision` · **Used by:** jev-decision, decision-model, frontend-uat
+- **Owner:** `jev-decision` · **Used by:** jev-decision, decision-model, frontend-uat, omnicli
 - **Quirks:** v2.0 stock Q5_K_M + mmproj F16 served by the v2 h2o-serve shim on pinned llama.cpp 7e3eeee0 (build b11773, Vulkan). vision projector attached
 - **Candidates:** `h2o-lightning-4b` (Q5_K_M (stock) + mmproj F16, current) · `Valen-Decision-1.5-0.8B` (Q5_K_M + vision Q8_0, candidate) · `Valen-Decision-1.5-0.8B-int4` (Q4_K_M (stock llama.cpp) + fp32 MixerHead, candidate) · `gliclass-v4-edge` (Q8_ONNX (617 MB) / FP32_ONNX (1.68 GB), candidate) · `GLiDE-0.4B` (Q8_0 (421 MB) + readout bf16 (522 KB), candidate) · `pplx-decider-flash-v1.2` (Q4_K_M + mmproj F16, retired) · `vllm-d3-mini` (Q4_K_M + mmproj Q8_0, candidate)
 

@@ -1,0 +1,11 @@
+{
+  "name": "omnicli",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-codemode": "^1.8.0"
+  }
+}

@@ -69,8 +69,8 @@ check("preamble is one text part", first.length === 1 && first[0]?.type === "tex
 check("preamble starts with the marker", preamble.startsWith(MARKER), show(preamble.slice(0, 24)));
 check("preamble carries the citation form", preamble.includes(CITATION), show(preamble));
 check(
-  "preamble names readResource through omnicli",
-  preamble.includes('readResource("kem-mode", "principles/<slug>.md")') && /omnicli/i.test(preamble),
+  "preamble names awaited readResource through omnicli",
+  preamble.includes('text(await readResource("kem-mode", "principles/<slug>.md"))') && /omnicli/i.test(preamble),
   show(preamble),
 );
 check("preamble is at most 4 lines", preamble.split("\n").length <= 4, `${preamble.split("\n").length} lines`);

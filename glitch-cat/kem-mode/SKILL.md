@@ -59,8 +59,9 @@ Names are the slugs in `principles/`. Load by slug, e.g. `principles/the-poison-
 ### Kem skills — trigger table
 
 Load only the matching operational skill on demand when a trigger fires — pull it once via
-`omnicli exec -c 'console.log(readSkill("<name>"))'` (Antigravity) or `tools.omnicli.exec`
-(OpenCode), or name the skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
+`omnicli exec -c 'text(await readSkill("<name>"))'` (Antigravity) or
+`await tools.omnicli.exec({ script: 'text(await readSkill("<name>"))' })` (OpenCode), or name
+the skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 
 | Trigger / task shape | Skill | Use for |
 | :--- | :--- | :--- |
@@ -84,11 +85,11 @@ If the task touches any bucket below (beyond the six spine principles named in M
 **run this first — never guess a slug and never skip the load:**
 
 ```
-omnicli exec -c 'console.log(readResource("kem-mode", "references/routing.md"))'
+omnicli exec -c 'text(await readResource("kem-mode", "references/routing.md"))'
 ```
 
-(OpenCode: `tools.omnicli.exec`.) Slug index, if you need one directly:
-`readResource("kem-mode", "principles/INDEX.md")`.
+(OpenCode: `await tools.omnicli.exec({ script: 'text(await readResource(...))' })`.) Slug index,
+if you need one directly: `await readResource("kem-mode", "principles/INDEX.md")`.
 
 - **The law:** code vs model ownership, scripts over agents, framework mystique
 - **Harness & gates:** new skills, routes, hooks, step-up, re-align, incident rules

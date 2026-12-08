@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Lint skills against the Agent Skills spec and omnicli best practices.
 
-Validates frontmatter constraints (`name`, `description`, `compatibility`),
-the allowed-frontmatter-key / no-hardware-token / third-person standard,
-progressive-disclosure size, and executable script readiness (`--help`,
-non-interactive errors, `--json`). Every active (non-archived) skill directory
-is checked, including skills that share a name across installed copies.
+Validates frontmatter constraints, the allowed-key / no-hardware-token /
+third-person standard, progressive-disclosure size, and executable script
+readiness (`--help`, non-interactive errors, `--json`). Every active skill
+directory is checked, including copies that share a name.
 
 Exit codes: 0 clean, 2 violations found, 1 fatal.
 """
@@ -15,6 +14,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -22,9 +22,6 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 SKILL_ROOT = HERE.parent
-sys.path.insert(0, str(SKILL_ROOT))
-
-from catalog import registry, skilldoc  # noqa: E402
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 PASSIVE_START_RE = re.compile(
@@ -59,15 +56,22 @@ HARDWARE_RE = re.compile(
 )
 REPO_ROOT = SKILL_ROOT.parent.parent
 PORTS_MANIFEST = REPO_ROOT / "ports.json"
+CANDIDATE_SKILL_DIRS = [
+    Path("/run/media/rodri/AI/skills"), REPO_ROOT / "surface",
+    Path.home() / "my-agent-skills" / "surface", Path.home() / "my-agent-skills",
+    Path.home() / ".gemini" / "config" / "skills", Path.home() / ".config" / "opencode" / "skills",
+    Path.home() / ".pi" / "agent" / "skills", Path.home() / ".agents" / "skills",
+    Path.cwd() / ".agents" / "skills",
+]
+SIDELINED_DIRS = {"glitch-cat", "archived", "docs", "launchers", ".git", "node_modules"}
+SKIP_DIRS = {".venv", "__pycache__", "node_modules", ".git", ".mypy_cache", ".pytest_cache"}
+SKIP_FILE_RE = re.compile(r"(^test_.*|.*_test|.*\.test)\.(py|js|mjs)$", re.IGNORECASE)
+SKIP_DIR_NAMES = {"modules", "tests", "examples"}
+NON_TOOL_JS_DIRS = {"assets", "templates", "examples", "plugin", "references", "harnesses"}
 
 
 def _declared_ports() -> set[int]:
-    """Ports declared in ports.json — the single source of truth for host ports.
-
-    Slots, infra, external references and the tailnet root/paths all count: a
-    skill description may name any port the manifest knows about. A second,
-    hardcoded allowlist would go stale the moment a new slot is registered.
-    """
+    """Ports declared in ports.json — the single source of truth for host ports."""
     ports: set[int] = set()
     try:
         data = json.loads(PORTS_MANIFEST.read_text(encoding="utf-8"))
@@ -111,6 +115,214 @@ MAX_BODY_TOKENS = 5000
 MAX_BODY_LINES = 500
 
 
+def _resolve_skills_dir() -> Path:
+    for p in CANDIDATE_SKILL_DIRS:
+        try:
+            if p.is_dir() and any(s.is_dir() and (s / "SKILL.md").is_file() for s in p.iterdir()):
+                return p
+        except OSError:
+            continue
+    return REPO_ROOT if REPO_ROOT.is_dir() else CANDIDATE_SKILL_DIRS[0]
+
+
+def _real_dir(path: Path) -> Path:
+    try:
+        return path.resolve()
+    except OSError:
+        return path
+
+
+def _iter_skill_dirs(root: Path, include_sidelined: bool):
+    if not root.is_dir():
+        return
+    seen: set[str] = set()
+    seen_real: set[Path] = set()
+
+    def emit(item: Path, status: str):
+        seen.add(item.name)
+        seen_real.add(_real_dir(item))
+        return item, status
+
+    for item in sorted(root.iterdir()):
+        if not item.is_dir() or item.name.startswith(".") or item.name in SKIP_DIRS or item.name in {"surface"}:
+            continue
+        if (item / "SKILL.md").is_file():
+            if _real_dir(item) in seen_real:
+                continue
+            if item.name not in SIDELINED_DIRS:
+                yield emit(item, "active")
+            elif include_sidelined and item.name in ("glitch-cat", "archived"):
+                yield emit(item, item.name)
+            continue
+        if item.name not in {"docs", "launchers", "site-packages", ".venv", "tests"}:
+            for sub in sorted(item.iterdir()):
+                if sub.is_dir() and (sub / "SKILL.md").is_file() and sub.name not in seen:
+                    if _real_dir(sub) in seen_real:
+                        continue
+                    seen.add(sub.name)
+                    sub_status = item.name if item.name in ("glitch-cat", "archived") else "active"
+                    if sub_status == "active" or include_sidelined:
+                        yield emit(sub, sub_status)
+    if include_sidelined:
+        for name in ("glitch-cat", "archived"):
+            subdir = root / name
+            if not subdir.is_dir():
+                continue
+            for item in sorted(subdir.iterdir()):
+                if item.is_dir() and (item / "SKILL.md").is_file() and item.name not in seen:
+                    if _real_dir(item) not in seen_real:
+                        yield emit(item, name)
+
+
+_FRONT_RE = re.compile(r"^---\s*\n(.*?)\n---", re.DOTALL | re.MULTILINE)
+_DESCRIPTION_RE = re.compile(
+    r"^description:[ \t]*(?P<indicator>[>|][-+]?)?[ \t]*(?P<inline>[^\n]*)$",
+    re.MULTILINE,
+)
+
+
+def _read_block_scalar(fm: str, start: int, indicator: str) -> str:
+    lines = fm[start:].split("\n")[1:]
+    block: list[str] = []
+    for line in lines:
+        if not line.strip():
+            block.append("")
+        elif len(line) - len(line.lstrip(" \t")) == 0:
+            break
+        else:
+            block.append(line.strip())
+    while block and not block[-1]:
+        block.pop()
+    if indicator.startswith("|"):
+        return "\n".join(block)
+    folded = ["\n" if line == "" else (" " + line if i and block[i - 1] != "" else line)
+              for i, line in enumerate(block)]
+    return "".join(folded)
+
+
+def parse_frontmatter(content: str) -> tuple[str, str]:
+    name = desc = ""
+    if not (m := _FRONT_RE.search(content)):
+        return name, desc
+    fm = m.group(1)
+    n = re.search(r"^name:\s*(\S+)\s*$", fm, re.MULTILINE)
+    if n:
+        name = n.group(1).strip().strip("\"'")
+    d = _DESCRIPTION_RE.search(fm)
+    if d:
+        if d.group("indicator"):
+            desc = _read_block_scalar(fm, d.end(), d.group("indicator"))
+        else:
+            desc = d.group("inline").strip()
+    desc = desc.strip().strip("\"'")
+    if desc.endswith("..."):
+        desc = desc[:-3].rstrip()
+    return name, desc
+
+
+CHARS_PER_TOKEN = 4
+_FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+
+
+def estimate_tokens(text: str) -> int:
+    return max(1, (len(text) + CHARS_PER_TOKEN - 1) // CHARS_PER_TOKEN) if text.strip() else 0
+
+
+def parse_frontmatter_fields(text: str) -> dict[str, str]:
+    match = _FRONTMATTER_RE.match(text)
+    if not match:
+        return {}
+    fields: dict[str, str] = {}
+    key = None
+    buf: list[str] = []
+    for line in match.group(1).splitlines():
+        if line[:1] not in (" ", "\t") and ":" in line:
+            if key:
+                fields[key] = "\n".join(buf).strip()
+            key, _, rest = line.partition(":")
+            key = key.strip()
+            buf = [rest] if rest.strip() else []
+        elif key is not None:
+            buf.append(line)
+    if key:
+        fields[key] = "\n".join(buf).strip()
+    return fields
+
+
+def _read_source(path: Path, limit: int = 400_000) -> str:
+    try:
+        src = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return "" if len(src) > limit else src
+
+
+def _iter_scripts(skill_dir: Path):
+    for root, dirs, files in os.walk(skill_dir):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and d not in SKIP_DIR_NAMES
+                   and not d.startswith(".")]
+        try:
+            rel_parts = Path(root).relative_to(skill_dir).parts
+        except ValueError:
+            rel_parts = ()
+        for fname in sorted(files):
+            if SKIP_FILE_RE.match(fname) or fname.endswith(".min.js"):
+                continue
+            if fname.endswith((".py", ".sh")):
+                yield Path(root) / fname
+            elif fname.endswith((".js", ".mjs")):
+                if any(part in NON_TOOL_JS_DIRS for part in rel_parts):
+                    continue
+                yield Path(root) / fname
+
+
+def _is_cli_entry(path: Path) -> bool:
+    def xok() -> bool:
+        try:
+            return os.access(path, os.X_OK)
+        except OSError:
+            return False
+
+    if path.suffix in (".js", ".mjs"):
+        if path.name.endswith(".min.js"):
+            return False
+        if xok():
+            return True
+        if path.parent.name not in ("scripts", "bin"):
+            return False
+        try:
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                first = handle.readline().lower()
+        except OSError:
+            return False
+        return first.startswith("#!") and any(
+            token in first for token in ("node", "bun", "deno"))
+    if path.suffix == ".sh" and xok():
+        return True
+    if path.suffix == ".py":
+        try:
+            src = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        return ('__name__ == "__main__"' in src or "__name__ == '__main__'" in src or xok())
+    return xok()
+
+
+def _mentions_help(path: Path) -> bool:
+    src = _read_source(path)
+    if not src:
+        return False
+    low = src.lower()
+    if path.suffix == ".py":
+        if any(t in low for t in ("help", "argparse", "argumentparser", "getopt")):
+            return True
+        return len(src) < 4096 and "__main__" in src
+    if path.suffix in (".js", ".mjs"):
+        return ("--help" in low or "--omni-schema" in low
+                or ("node:util" in low and "parseargs" in low))
+    return ("--help" in low or "usage()" in low or "help)" in low)
+
+
 def _normalize_scalar_field(raw: str) -> str:
     """Normalize a parsed frontmatter scalar or folded block."""
     text = (raw or "").strip()
@@ -126,20 +338,19 @@ def _normalize_scalar_field(raw: str) -> str:
 def _load_skills(skills_dir: Path | None, include_sidelined: bool) -> list[dict[str, Any]]:
     """Load EVERY active (non-archived) skill directory, not a name-deduped subset.
 
-    ``registry.load_all_skills`` keys by frontmatter name, which collapses
-    skills that share a name across the canonical tree and installed copies.
-    The standard must lint every real SKILL.md, so iterate the directories
-    directly and key by path instead.
+    A name-keyed loader would collapse skills that share a name across the
+    canonical tree and installed copies, so the standard lints every real
+    SKILL.md and keys by path instead.
     """
-    root = skills_dir if skills_dir is not None else registry.resolve_skills_dir()
+    root = skills_dir if skills_dir is not None else _resolve_skills_dir()
     skills: list[dict[str, Any]] = []
-    for item, status in registry._iter_skill_dirs(root, include_sidelined):
+    for item, status in _iter_skill_dirs(root, include_sidelined):
         md = item / "SKILL.md"
         try:
             content = md.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        name, desc = registry.parse_frontmatter(content)
+        name, desc = parse_frontmatter(content)
         skills.append({
             "name": name or item.name,
             "dir_name": item.name,
@@ -154,14 +365,14 @@ def _load_skills(skills_dir: Path | None, include_sidelined: bool) -> list[dict[
 
 def _cli_scripts(skill_dir: Path) -> list[Path]:
     out: list[Path] = []
-    for path in registry._iter_scripts(skill_dir):
+    for path in _iter_scripts(skill_dir):
         try:
             rel_parts = path.relative_to(skill_dir).parts
         except ValueError:
             rel_parts = ()
         if "hooks" in rel_parts:
             continue
-        if registry._is_cli_entry(path):
+        if _is_cli_entry(path):
             out.append(path)
     return out
 
@@ -198,8 +409,8 @@ def check_skill(skill: dict[str, Any]) -> list[dict[str, str]]:
         })
         return findings
 
-    raw_fm = skilldoc.parse_frontmatter(content)
-    parsed_name, desc = registry.parse_frontmatter(content)
+    raw_fm = parse_frontmatter_fields(content)
+    parsed_name, desc = parse_frontmatter(content)
     fm_name = _normalize_scalar_field(raw_fm.get("name", "")) or parsed_name
     label = fm_name or dir_name
 
@@ -267,7 +478,7 @@ def check_skill(skill: dict[str, Any]) -> list[dict[str, str]]:
 
     body = re.sub(r"\A---\s*\n.*?\n---\s*\n?", "", content, flags=re.DOTALL)
     body_lines = len(body.splitlines())
-    body_tokens = skilldoc.estimate_tokens(body)
+    body_tokens = estimate_tokens(body)
     if body_tokens > MAX_BODY_TOKENS or body_lines > MAX_BODY_LINES:
         add("warning", "body-too-large",
             f"SKILL.md body is {body_lines} lines (~{body_tokens} tokens); consider moving detail to references/")
@@ -282,7 +493,7 @@ def check_skill(skill: dict[str, Any]) -> list[dict[str, str]]:
                 src = script.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            if registry._mentions_help(script):
+            if _mentions_help(script):
                 help_scripts.append(script)
             else:
                 add("warning", "script-no-help",

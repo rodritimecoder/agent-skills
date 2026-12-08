@@ -52,7 +52,7 @@ PREAMBLE = "\n".join(
     [
         f"{MARKER} This session runs in kem mode: state decisions as principles, not vibes.",
         "- Cite what you change: `principle: <slug> — changed: <decision>` in the plan or the report; in code, the commit message carries it — `mode_cite.py` gates artifacts, not source files.",
-        '- Load a principle before leaning on it: `omnicli exec -c \'console.log(readResource("kem-mode", "principles/<slug>.md"))\'`.',
+        '- Load a principle before leaning on it: `omnicli exec -c \'text(await readResource("kem-mode", "principles/<slug>.md"))\'`.',
         "- Never claim done without a control run: run the check that can fail, against the change.",
     ]
 )
@@ -60,9 +60,9 @@ PREAMBLE = "\n".join(
 COMMAND_CONTRACT = "\n".join(
     [
         f"{MARKER} Explicit /kem-mode invocation: load and apply Kem's operating contract on the user's task.",
-        '1. Load the contract in ONE shell call (never read/cat/grep ~/src/my-agent-skills directly): `omnicli exec -c \'console.log(readSkill("kem-mode"))\'`.',
+        '1. Load the contract in ONE Code Mode plan (never read/cat/grep ~/src/my-agent-skills directly): `omnicli exec -c \'text(await readSkill("kem-mode"))\'`.',
         "2. Run the six moves in order: name the job and actor (you/agent/code); tag steps (deterministic/probabilistic/human-in-the-loop); decide what good looks like first; fix the harness first; state the done-check and control; cite every principle leaned on.",
-        '3. Load individual principles on demand by slug: `omnicli exec -c \'console.log(readResource("kem-mode", "principles/<slug>.md"))\'`.',
+        '3. Load individual principles on demand by slug: `omnicli exec -c \'text(await readResource("kem-mode", "principles/<slug>.md"))\'`.',
         "4. Cite every decision that leaned on a principle in exact form — `principle: <slug> — changed: <decision>` — in the plan or the report, never as a code comment; code carries it in the commit message.",
     ]
 )
