@@ -111,4 +111,4 @@ parallel-test-lane run --dir tests/ --lanes 8
 - Tests marked serial run alone, in isolation, one at a time.
 - Output is buffered per lane; read the aggregated report, not interleaved streams.
 - A lane failure is a failure. Do not re-run until it passes.
-- A surviving mutant is a failure: `mutate.py` exits 1, and the worktree-harness `--mutate` gate fails.
+- A surviving mutant is a failure: `mutate.py` exits 1, and any mutation gate over the change fails.

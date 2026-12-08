@@ -105,7 +105,7 @@ verify-app replay --incidents .verify/incidents.json --min-recall 1.0
 | Low-level interactive browser exploration & codegen | `playwright` (`playwright-rs`) |
 | Enforcing `Verified-by:` commit stamps & blocking builder edits to `.verify/` / `REVIEW.md` | `guard-hooks` (`check-stamp`, `check-exam`) |
 | Plan -> Clear -> 3-round repair cap -> commit loop | `apiv-loop` |
-| Independent code review & `pstack` rubrics | `review-hub` |
+| Independent code review | fresh-context subagent review, findings in `REVIEW.md` |
 
 ---
 
