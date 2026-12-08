@@ -160,7 +160,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 | `ocr` | `:8082` | `local-ocr` | `lighton-ocr.sh` | LightOnOCR-3-0.8B (Q4_K_M + mmproj q8_0) | `models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.Q4_K_M.gguf`<br>`models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.mmproj-q8_0.gguf` | ocr-cli, doc-layout, canvas-cli |
 | `embed` | `:8084` | `local-embed-bge` | `bge-small.sh` | bge-small-en-v1.5 (f16) | `models/unsloth/bge-small-en-v1.5-GGUF/bge-small-en-v1.5-f16.gguf` | kem-graph-memory, semantic-cache |
 | `rerank` | `:8086` | `local-rerank-bge` | `bge-reranker-v2-m3.sh` | bge-reranker-v2-m3 (Q4_K_M) | `models/sabafallah/bge-reranker-v2-m3-Q4_K_M-GGUF/bge-reranker-v2-m3-q4_k_m.gguf` | — |
-| `llm-aux` | `:8091` | `local-llm-aux` | `lfm3-1.7b-uncensored.sh` | LFM3-1.7B-Uncensored-AD (Q4_K_M) | `models/AtomicChat/LFM3-1.7B-Uncensored-GGUF/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` | — |
+| `llm-aux` | `:8091` | `local-llm-aux` | `lfm3-1.7b-uncensored.sh` | LFM3-1.7B-Uncensored-AD (Q4_K_M) | `models/AtomicChat/LFM3-1.7B-Uncensored-GGUF/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf`<br>`${LORA-/run/media/rodri/AI/models/harness-hub/LFM3-1.7B-pi-GGUF/LFM3-1.7B-harbor-pi-lora-F16.gguf` | — |
 | `raon` | `:8085` | `local-raon-nano` | `raon-nano-official-mtp.sh` | Raon-1 nano (official) (Q8_0_MTP) | `models/KRAFTON/Raon-1-nano-gguf/raon-1-nano-Q8_0_MTP.gguf` | — |
 
 ### `:8080` llm — `inkling-unbound`
@@ -261,8 +261,8 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Health:** `curl -s http://127.0.0.1:8091/health`
 - **API:** `/v1/chat/completions`
 - **Owner:** `local-llm` · **Used by:** —
-- **Weights:** `models/AtomicChat/LFM3-1.7B-Uncensored-GGUF/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf`
-- **Quirks:** No skill drives this slot; call it directly. The launcher honours PORT=, but any other port needs a manifest slot first or ports.py check fails. LiquidAI LFM3 1.7B, uncensored AD tune, RP workload.
+- **Weights:** `models/AtomicChat/LFM3-1.7B-Uncensored-GGUF/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` · `${LORA-/run/media/rodri/AI/models/harness-hub/LFM3-1.7B-pi-GGUF/LFM3-1.7B-harbor-pi-lora-F16.gguf`
+- **Quirks:** No skill drives this slot; call it directly. The launcher honours PORT=, but any other port needs a manifest slot first or ports.py check fails. Since 2026-12-08 the launcher stacks harness-hub/LFM3-1.7B-pi (harbor-pi LoRA, F16 GGUF, 65.9 MB, 306 tensors over attn/shortconv/ffn; trained on LiquidAI/LFM3-1.7B BF16, run here on the AtomicChat AD Q4_K_M finetune, so the pairing is unvalidated upstream) at scale 1 via --lora-scaled; LORA= (empty) disables, LORA_SCALE scales. It also pins DEV=Vulkan1: while the :8080 slot is resident, Vulkan0 has ~100 MiB free and the same model on Vulkan0 ran at 23 t/s, while Vulkan1 gives 126-150 t/s with Inkling on Vulkan0. The adapter applies (scale 0 vs 1 gives stable different logprobs, 1000 collapses) and costs ~20% decode against the 172-179 t/s base. Not re-evaluated in GGUF by its authors, and it is a coding-agent adapter, so RP voice may get terser. LiquidAI LFM3 1.7B, uncensored AD tune, RP workload.
 
 ### `:8085` raon — `local-raon-nano`
 
