@@ -291,8 +291,8 @@ class RoutingCoverageTest(unittest.TestCase):
             "6. **Cite the principle.**",
             "### Kem skills — trigger table",
             "### Principle routing & catalogue",
-            'readResource("kem-mode", "references/routing.md")',
-            'readResource("kem-mode", "principles/INDEX.md")',
+            'glitch-cat/kem-mode/references/routing.md',
+            'glitch-cat/kem-mode/principles/INDEX.md',
             "### Non-negotiables",
         ):
             self.assertIn(required, text, f"SKILL.md missing required block: {required}")

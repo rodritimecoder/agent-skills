@@ -248,28 +248,6 @@ test("describeTool and describeNamespace expose declarations", async () => {
   assert.match(result.text, /undefined/);
 });
 
-test("lsSkills, readSkill and readResource are async and reject .. escapes", async (t) => {
-  const dir = temp();
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: demo\ndescription: Demo skill for the codemode tests\n---\n# demo\n");
-  fs.mkdirSync(path.join(dir, "notes"));
-  fs.writeFileSync(path.join(dir, "notes", "a.txt"), "resource body");
-  const code = `
-    text(JSON.stringify(await lsSkills({ brief: true })));
-    text((await readSkill("demo")).includes("Demo skill for the codemode tests"));
-    text(await readResource("demo", "notes/a.txt"));
-    try { await readResource("demo", "../escape.txt"); text("escaped"); } catch (error) { text("blocked: " + error.message); }
-  `;
-  const result = await executeCodemode({ code, tools: [], skills: [{ name: "demo", description: "Demo skill for the codemode tests", path: dir }], storePath: null });
-  assert.equal(result.ok, true);
-  assert.match(result.text, /"name":"demo"/);
-  assert.match(result.text, /"trigger":"Demo skill for the codemode tests"/);
-  assert.match(result.text, /true/);
-  assert.match(result.text, /resource body/);
-  assert.match(result.text, /blocked: .*'\.\.' is not allowed in a resource path/);
-  assert.doesNotMatch(result.text, /escaped/);
-});
-
 test("image saves a PNG to a temp file and rejects remote URLs", async () => {
   const result = await run(`image({ type: "image", data: "${PNG}", mimeType: "image/png" });`);
   assert.equal(result.ok, true);

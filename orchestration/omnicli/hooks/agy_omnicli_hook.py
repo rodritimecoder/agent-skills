@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROUTING = (
     "[omnicli route] Workstation tools run via `omnicli_exec` / `tools.omnicli.exec` "
-    "(Pi QuickJS-WASM Code Mode). Use `await searchTools()` / `await lsSkills()` inside "
+    "(Pi QuickJS-WASM Code Mode). Use `await searchTools()` inside "
     "scripts; keep ordinary repo work on native tools."
 )
 

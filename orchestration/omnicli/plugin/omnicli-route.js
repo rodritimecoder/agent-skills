@@ -9,10 +9,10 @@ const MAX_BUFFER = 2 * 1024 * 1024;
 const PLANS_DIR = join(homedir(), ".local/share/omnicli/plans");
 const SHELL_TOOLS = new Set(["bash", "shell"]);
 
-export const ROUTING = "[omnicli route] Workstation tools run via `omnicli_exec` / `tools.omnicli.exec` (Pi QuickJS-WASM Code Mode). Use `await searchTools()` / `await lsSkills()` inside scripts; keep ordinary repo work on native tools.";
+export const ROUTING = "[omnicli route] Workstation tools run via `omnicli_exec` / `tools.omnicli.exec` (Pi QuickJS-WASM Code Mode). Use `await searchTools()` inside scripts; keep ordinary repo work on native tools.";
 export const EXEC_TOOL_SPEC = {
   name: "exec",
-  description: "Run one JS Code Mode script in QuickJS-WASM (`tools.*`, `searchTools`, `lsSkills`, `readSkill`, `readResource`, `models`).",
+  description: "Run one JS Code Mode script in QuickJS-WASM (`tools.*`, `searchTools`, `describeTool`, `describeNamespace`, `models`).",
   parameters: { script: "string", timeout_ms: "integer?", max_output_tokens: "integer?", max_calls: "integer?", session: "string?" },
 };
 

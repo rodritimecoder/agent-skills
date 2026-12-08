@@ -1,8 +1,7 @@
 # Routing by task shape
 
 This is the L3 reference behind `/kem-mode`. Match the task shape, then load each principle you named:
-`omnicli exec -c 'text(await readResource("kem-mode", "principles/<slug>.md"))'` (OpenCode:
-`await tools.omnicli.exec({ script: 'text(await readResource(...))' })`).
+`read ~/src/my-agent-skills/glitch-cat/kem-mode/principles/<slug>.md` with the native read tool.
 For an alphabetical slug / apply-when lookup use `principles/INDEX.md`.
 The `Then` column names principles to read alongside the primary in `Load first`.
 

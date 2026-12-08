@@ -42,7 +42,7 @@ def _hook_budget(name: str) -> int:
 
 def _slices_a_load(line: str) -> bool:
     return "body.slice(" in line or ".slice(" in line and (
-        "readSkill(" in line or "readResource(" in line
+        "loadSkill(" in line or "loadResource(" in line
     )
 
 
@@ -120,11 +120,11 @@ class LoaderBudgetTest(unittest.TestCase):
 
     def test_truncation_would_be_detected(self) -> None:
         """The control: a sliced loader must fail the checks above."""
-        sliced_js = 'text((await readSkill("kem-mode")).slice(0, 7000));\nconst body = raw.slice(0, MAX_SKILL_CHARS);'
-        self.assertRegex(sliced_js, r"readSkill\([^)]*\)\)?\.slice\(")
+        sliced_js = 'text((await loadSkill("kem-mode")).slice(0, 7000));\nconst body = raw.slice(0, MAX_SKILL_CHARS);'
+        self.assertRegex(sliced_js, r"loadSkill\([^)]*\)\)?\.slice\(")
         self.assertIn("raw.slice(", sliced_js)
         self.assertTrue(_slices_a_load(sliced_js.splitlines()[0]))
-        self.assertFalse(_slices_a_load('text(await readSkill("kem-mode"));'))
+        self.assertFalse(_slices_a_load('text(await loadSkill("kem-mode"));'))
         sliced_py = "body = raw[:MAX_SKILL_CHARS]\nother = raw[:MAX_PRINCIPLE_CHARS]"
         self.assertIn("raw[:", sliced_py)
 

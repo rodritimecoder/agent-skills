@@ -17,7 +17,6 @@ omnicli enable|disable <id>|policy
 ```js
 // @options: {"max_output_tokens": 10000}
 ALL_TOOLS; searchTools(q); describeTool(n); describeNamespace(n)
-await lsSkills(); await readSkill(n); await readResource(n, rel)
 tools.guard_hooks_scripts_guard_check({ _: ["hi"] })
 text(v); image(b); return v;  store(k, v); load(k)
 models.classify(m, { state, questions })

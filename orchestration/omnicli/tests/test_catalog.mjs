@@ -114,29 +114,6 @@ test("discoverSkills parses metadata.bins and excludes retired local endpoints",
   }
 });
 
-test("createSkillFs lists, reads and confines resources", () => {
-  const dir = temp();
-  try {
-    const root = path.join(dir, "skills");
-    const skillDir = makeSkill(root, "alpha", "alpha");
-    write(path.join(skillDir, "references", "guide.md"), "hello");
-    const api = catalog.createSkillFs(catalog.discoverSkills({ roots: [root] }));
-    assert.deepEqual(api.lsSkills(), [{ name: "alpha", description: "Test skill for alpha." }]);
-    assert.deepEqual(api.lsSkills({ brief: true }), [{ name: "alpha", domain: "root", trigger: "Test skill for alpha." }]);
-    assert.match(api.readSkill("alpha"), /# alpha/);
-    assert.equal(api.readResource("alpha", "references/guide.md"), "hello");
-    assert.throws(() => api.readResource("alpha", "../beta/SKILL.md"), /\.\./);
-    assert.throws(() => api.readResource("alpha", "/etc/passwd"), /absolute/);
-    assert.throws(() => api.readResource("alpha", "references"), /directory/);
-    assert.throws(() => api.readSkill("missing"), /unknown skill/);
-
-    const outside = path.join(dir, "outside.txt");
-    fs.writeFileSync(outside, "secret");
-    fs.symlinkSync(outside, path.join(skillDir, "leak.txt"));
-    assert.throws(() => api.readResource("alpha", "leak.txt"), /escapes/);
-  } finally { rm(dir); }
-});
-
 test("buildToolArgv handles command, positional, flags, booleans and argv escape hatch", () => {
   const schema = {
     type: "object",

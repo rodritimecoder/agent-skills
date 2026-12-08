@@ -1,27 +1,20 @@
 ---
-description: Load the kem-mode contract through omnicli and run it on the task.
+description: Load the kem-mode contract and run it on the task.
 ---
 
 # /kem-mode
 
 Run Kem's operating contract on the task at the bottom of this prompt. Load the contract
-through **omnicli**, not from disk.
+with the native read tool.
 
-## 1. Load the contract — one `omnicli exec` plan, one read
+## 1. Load the contract — one read
 
-Run exactly one plan:
-
-```js
-text(await readSkill("kem-mode"));
+```
+read ~/src/my-agent-skills/glitch-cat/kem-mode/SKILL.md
 ```
 
-`text(...)` is the Code Mode output primitive: it carries the body back to the caller. Skill
-reads are async in the QuickJS-WASM runtime, so `await` is required — a bare `readSkill(...)`
-hands you a promise, not the contract.
-
-Do **not** read `glitch-cat/kem-mode/SKILL.md` by absolute path, and do not `cat` or `grep`
-it: that bypasses the validated skill loader. Call `readSkill` once — do not re-read the
-skill for each move.
+Do **not** `cat` or `grep` the skill directory to discover files: read the exact path. Read it
+once — do not re-read the skill for each move.
 
 ## 2. Run the six moves
 
@@ -41,19 +34,19 @@ to `references/routing.md` and `principles/INDEX.md`. The catalogue is the list:
 principle with when it applies and its source reel. Emit it first so the operator can browse
 it by hand:
 
-```js
-text(await readResource("kem-mode", "principles/INDEX.md"));
+```
+read ~/src/my-agent-skills/glitch-cat/kem-mode/principles/INDEX.md
 ```
 
 When a task matches a trigger in the table, or a move/operator names a principle, load only
 that target file on demand:
 
-```js
-text(await readSkill("<name>"));
-// or for a principle:
-text(await readResource("kem-mode", "principles/<slug>.md"));
-// or the full task-shape routing matrix:
-text(await readResource("kem-mode", "references/routing.md"));
+```
+read ~/src/my-agent-skills/glitch-cat/<name>/SKILL.md
+# or for a principle:
+read ~/src/my-agent-skills/glitch-cat/kem-mode/principles/<slug>.md
+# or the full task-shape routing matrix:
+read ~/src/my-agent-skills/glitch-cat/kem-mode/references/routing.md
 ```
 
 Use the exact skill name from the trigger table or the slug as it appears in
