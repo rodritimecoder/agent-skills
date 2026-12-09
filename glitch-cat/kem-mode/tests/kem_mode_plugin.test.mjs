@@ -218,7 +218,7 @@ check("space-separated APIV loop injects skill:apiv-loop", posSpaceSystem.length
 check(
   "space-separated JIT part is skill:apiv-loop with full Part 7 handoff",
   posSpaceSystem[1]?.text?.startsWith("[kem mode:skill:apiv-loop]\n") &&
-    posSpaceSystem[1]?.text?.includes("clear the context and start a fresh session"),
+    posSpaceSystem[1]?.text?.includes("launch the fresh lead yourself with the host's new-session primitive"),
   show(posSpaceSystem[1]?.text?.slice(0, 80)),
 );
 

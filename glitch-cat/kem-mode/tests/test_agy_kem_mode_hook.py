@@ -335,7 +335,7 @@ class AgyKemModeHookTest(unittest.TestCase):
         texts = [s["systemMessage"]["systemMessage"] for s in steps]
         self.assertTrue(texts[0].startswith("[kem mode:principle:code-decides]\n"))
         self.assertTrue(texts[1].startswith("[kem mode:skill:apiv-loop]\n"))
-        self.assertIn("clear the context and start a fresh session", texts[1])
+        self.assertIn("launch the fresh lead yourself with the host's new-session primitive", texts[1])
         self.assertNotIn("[truncated", texts[1])
         self.assertTrue(texts[2].startswith("[kem mode:skill:verification]\n"))
 
@@ -442,7 +442,7 @@ class AgyKemModeHookTest(unittest.TestCase):
         self.assertEqual(len(steps), 1)
         text = steps[0]["systemMessage"]["systemMessage"]
         self.assertTrue(text.startswith("[kem mode:skill:apiv-loop]\n"))
-        self.assertIn("clear the context and start a fresh session", text)
+        self.assertIn("launch the fresh lead yourself with the host's new-session primitive", text)
         self.assertNotIn("[truncated", text)
 
     # --- 7. PreToolUse guard-hooks gate -----------------------------------
