@@ -13,7 +13,8 @@ to turn documents into Markdown, with optional OCR running on a local vision mod
 ## Quick start
 
 ```bash
-CLI=~/.gemini/config/skills/markitdown-cli/scripts/markitdown_cli.py
+# run from this skill's directory:
+CLI=scripts/markitdown_cli.py
 
 python3 $CLI report.pdf                     # to stdout
 python3 $CLI report.pdf -o report.md        # to a file
@@ -64,7 +65,7 @@ binary-looking text. Convert to `.docx`/`.pptx` first.
 ## Tests
 
 ```bash
-python3 scripts/test_markitdown_cli.py
+python3 tests/test_markitdown_cli.py
 ```
 
 27 tests, fully offline. The OCR tests stand up a stub OpenAI-compatible server

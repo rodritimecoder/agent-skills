@@ -1,8 +1,8 @@
 # Agent Skills (`agent-skills`)
 
 [![Spec](https://img.shields.io/badge/spec-agentskills.io-blue.svg)](https://agentskills.io/specification)
-[![Code Mode](https://img.shields.io/badge/runtime-Code--Mode%20%7C%20Omnicli-orange.svg)](orchestration/omnicli/references/code-mode-sdk.md)
-[![Verification](https://img.shields.io/badge/verification-Kem%20Gates%20%28Rule%207%29-green.svg)](glitch-cat/kem-thought/SKILL.md)
+[![Code Mode](https://img.shields.io/badge/runtime-Code--Mode%20%7C%20Omnicli-orange.svg)](orchestration/omnicli/SKILL.md)
+[![Verification](https://img.shields.io/badge/verification-Kem%20Gates%20%28Rule%207%29-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A production-engineered collection of **55+ autonomous AI agent skills** unified into a single open architecture.

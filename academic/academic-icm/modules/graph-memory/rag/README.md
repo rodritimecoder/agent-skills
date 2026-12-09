@@ -29,7 +29,7 @@ The biggest single lever was the embedding model.
 
 ## Which model does what
  
-     EmbeddingGemma-2    local, port 8082, GPU. Text + image + video into 768 numbers,
+     EmbeddingGemma-2    local, port 8084, GPU. Text + image + video into 768 numbers,
                          for the multimodal meaning leg.
      Genesis 35B         distils a note into the questions it answers. Through
                          local :8080 or Claude.

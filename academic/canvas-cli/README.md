@@ -31,7 +31,8 @@ and calendar events from the command line.
 ## Quick start
 
 ```bash
-CLI=~/.gemini/config/skills/canvas-cli/scripts/canvas_cli.py
+# run from this skill's directory:
+CLI=scripts/canvas_cli.py
 
 python3 $CLI courses --summary                          # compact course overview
 python3 $CLI assignments 12345 --summary                # compact assignments list
@@ -107,10 +108,10 @@ account is enrolled in and hasn't deleted.
 
 ## Tests
 
-`scripts/test_canvas_cli.py` runs fully offline against a stubbed HTTP layer:
+`tests/test_canvas_cli.py` runs fully offline against a stubbed HTTP layer:
 
 ```bash
-python3 scripts/test_canvas_cli.py
+python3 tests/test_canvas_cli.py
 ```
 
 It covers URL encoding, `Link`-header pagination, query-parameter
