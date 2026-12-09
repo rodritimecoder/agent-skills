@@ -8,12 +8,13 @@ description: >
   HTTP surfaces, immutable `--from-ref` passes, `--runs N` flake checks, differential old-vs-new
   oracles (`diff`), mutation self-tests (`control`), diff-fired checks (`affected`), past-incident
   replay (`replay`), 8-stage lifecycle audits (`audit`), and repo-local `verify-<app>` lifecycle
-  (`forge` + `maintain`). Complements `playwright` (low-level driver), `apiv-loop` (workflow),
+  (`forge` + `maintain`). Complements `agent-browser` (agent-facing browser protocol/policy;
+  `playwright` is its CDP transport actuator), `apiv-loop` (workflow),
   and `guard-hooks` (commit stamp & exam locks).
 
 metadata:
   bins: verify-app
-compatibility: "Python 3.10+ stdlib only. Chromium CDP on :9222 (`playwright-rs daemon start`) for web hands/eyes/states, `ffmpeg` for pixel diff, `git` for `--from-ref`/`affected`, optional Storybook & `SENTRY_AUTH_TOKEN`."
+compatibility: "Python 3.10+ stdlib only. Chromium CDP on :9222 (transport: `playwright-rs daemon start` — the `playwright` actuator under the `agent-browser` protocol) for web hands/eyes/states, `ffmpeg` for pixel diff, `git` for `--from-ref`/`affected`, optional Storybook & `SENTRY_AUTH_TOKEN`."
 allowed-tools: "Bash(verify-app:*) Bash(python3:*) Bash(playwright-rs:*) Bash(ffmpeg:*) Read Write"
 ---
 
@@ -102,7 +103,7 @@ verify-app replay --incidents .verify/incidents.json --min-recall 1.0
 | Concern | Owner |
 | :--- | :--- |
 | Executable verification (`run`, `diff`, `control`, `affected`, `replay`, `audit`, `forge`, `maintain`) | **this skill (`verify-app`)** |
-| Low-level interactive browser exploration & codegen | `playwright` (`playwright-rs`) |
+| Agent browser protocol (atomic steps, host facts, policy) & interactive exploration | `agent-browser` (`agent-browser-step`) over the `playwright` CDP transport (`playwright-rs`); codegen/locator driver remains underneath in `playwright` |
 | Enforcing `Verified-by:` commit stamps & blocking builder edits to `.verify/` / `REVIEW.md` | `guard-hooks` (`check-stamp`, `check-exam`) |
 | Plan -> Clear -> 3-round repair cap -> commit loop | `apiv-loop` |
 | Independent code review | fresh-context subagent review, findings in `REVIEW.md` |

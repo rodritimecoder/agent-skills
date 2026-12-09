@@ -179,9 +179,12 @@ vault note marks them as derived rather than quoted.
 
 ## 6. Boundaries
 
-- **`playwright`** (multimodal) — the driver: locators, AI-mode refs, headed browser for a
-  human, Playwright Codegen for recording a journey once. This skill consumes the same CDP
-  endpoint and does not reimplement it.
+- **`agent-browser`** (multimodal) — the agent-facing browser protocol/policy (atomic step
+  loop, host-owned facts, URL/consent gates). This is the entry point agents should drive a
+  browser through; the surfaces below are actuators behind it.
+- **`playwright`** (multimodal) — the CDP transport actuator under `agent-browser`: locators,
+  AI-mode refs, headed browser for a human, Playwright Codegen for recording a journey once.
+  This skill consumes the same CDP endpoint and does not reimplement either layer.
 - **`guard-hooks`** — deterministic refusals, `check-stamp` (`Verified-by:` commit gate), and `check-exam` (blocking builder edits to `.verify/` and `REVIEW.md`).
 - **`apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
 - **`parallel-test-lane`** — parallelism and blast radius for test suites (`mutate.py` unit mutations). Orthogonal: it can run `verify-app run` per lane.
