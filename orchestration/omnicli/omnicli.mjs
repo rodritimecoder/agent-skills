@@ -50,7 +50,7 @@ const MCP_HELP = `usage: omnicli mcp [--http] [--host HOST] [--port PORT] [--no-
   HTTP: pass --http to serve Streamable HTTP on loopback instead of stdio.
   HOST: pass --host HOST to set the --http bind address (default 127.0.0.1).
   PORT: pass --port PORT to set the --http bind port (default 8790).
-  NO-EXEC: pass --no-exec as a kill switch that hides omni_exec even when OMNICLI_MCP_ALLOW_EXEC=1.`;
+  NO-EXEC: pass --no-exec as a kill switch that hides codemode even when OMNICLI_MCP_ALLOW_EXEC=1.`;
 
 function retired() {
   err("omnicli: Python plans are retired — write the plan in JavaScript (.mjs).");

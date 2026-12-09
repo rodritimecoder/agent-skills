@@ -2,7 +2,7 @@
 
 Proof that the grid is recovered from the pixels, not read off them.
 
-**Source:** `kem_glitch/2026-10-06_glitch_orchestra_alignment_first/source.mp4`,
+**Source:** `kem_glitch/2026-10-06_glitch_orchestra_alignment_first_DeKBMCQNRXU/source.mp4`,
 frame 120 (`--at 4.0`), `1080×1920 @ 30 fps`, crop `140,760,340,360`.
 
 ```bash

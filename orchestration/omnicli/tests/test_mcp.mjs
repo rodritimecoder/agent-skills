@@ -25,7 +25,7 @@ function stubExecutor(impl = async () => ({ ok: true, text: "{}" })) {
   return executor;
 }
 
-const callTool = (dispatch, args, name = "omni_exec") =>
+const callTool = (dispatch, args, name = "codemode") =>
   dispatch({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }, {});
 
 function readAudit(file) {
@@ -81,34 +81,29 @@ function postJson(port, payload, headers = {}) {
   });
 }
 
-test("tools/list exposes exactly omni_exec with the pinned schema", async () => {
+test("tools/list exposes exactly codemode with the pinned schema", async () => {
   assert.equal(mcp.MCP_TOOLS.length, 1);
   const dispatch = mcp.createDispatcher({ allowExec: false, executor: stubExecutor(), auditPath: auditFile() });
   const reply = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }, {});
   const tools = reply.result.tools;
-  assert.deepEqual(tools.map((tool) => tool.name), ["omni_exec"]);
+  assert.deepEqual(tools.map((tool) => tool.name), ["codemode"]);
+  assert.ok(!JSON.stringify(tools).includes("omni_exec"));
   assert.equal(tools[0].title, mcp.MCP_TOOLS[0].title);
   const schema = tools[0].inputSchema;
   assert.equal(schema.type, "object");
+  assert.deepEqual(schema.properties, { code: { type: "string" } });
+  assert.deepEqual(Object.keys(schema.properties), ["code"]);
+  assert.deepEqual(schema.required, ["code"]);
   assert.equal(schema.additionalProperties, false);
-  assert.deepEqual(Object.keys(schema.properties), [
-    "script", "code", "timeout_ms", "timeout", "max_output_tokens", "max_calls", "max_bytes", "session",
-  ]);
-  assert.equal(schema.properties.script.type, "string");
   assert.equal(schema.properties.code.type, "string");
-  assert.equal(schema.properties.timeout_ms.type, "integer");
-  assert.equal(schema.properties.timeout.type, "number");
-  assert.equal(schema.properties.max_output_tokens.type, "integer");
-  assert.equal(schema.properties.max_calls.type, "integer");
-  assert.equal(schema.properties.max_bytes.type, "integer");
-  assert.equal(schema.properties.session.type, "string");
 });
 
-test("tools/list lists omni_exec with and without the exec opt-in", async () => {
+test("tools/list lists codemode with and without the exec opt-in", async () => {
   for (const allowExec of [false, true]) {
     const dispatch = mcp.createDispatcher({ allowExec, executor: stubExecutor(), auditPath: auditFile() });
     const reply = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" }, {});
-    assert.deepEqual(reply.result.tools.map((tool) => tool.name), ["omni_exec"]);
+    assert.deepEqual(reply.result.tools.map((tool) => tool.name), ["codemode"]);
+    assert.ok(!reply.result.tools.map((tool) => tool.name).includes("omni_exec"));
   }
 });
 
@@ -135,14 +130,35 @@ test("notifications and responses get no reply", async () => {
   assert.equal(await dispatch({ jsonrpc: "2.0", id: 9, result: {} }, {}), null);
 });
 
-test("omni_exec is rejected unless allowExec is true", async () => {
+test("codemode and hidden alias omni_exec are rejected unless allowExec is true", async () => {
   const executor = stubExecutor();
   const dispatch = mcp.createDispatcher({ allowExec: false, executor, auditPath: auditFile() });
-  const reply = await callTool(dispatch, { script: "console.log(1)" });
-  assert.equal(reply.result.isError, true);
-  assert.match(reply.result.content[0].text, /OMNICLI_MCP_ALLOW_EXEC/);
-  assert.match(reply.result.content[0].text, /--no-exec/);
+  for (const name of ["codemode", "omni_exec"]) {
+    const reply = await callTool(dispatch, { code: "console.log(1)", script: "console.log(1)" }, name);
+    assert.equal(reply.result.isError, true);
+    assert.match(reply.result.content[0].text, /^codemode is disabled\./);
+    assert.match(reply.result.content[0].text, /OMNICLI_MCP_ALLOW_EXEC/);
+    assert.match(reply.result.content[0].text, /--no-exec/);
+  }
   assert.equal(executor.calls.length, 0);
+});
+
+test("codemode{code} runs and hidden alias omni_exec{script} still runs but is not advertised", async () => {
+  const executor = stubExecutor();
+  const dispatch = mcp.createDispatcher({ allowExec: true, executor, auditPath: auditFile() });
+  const listReply = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }, {});
+  assert.deepEqual(listReply.result.tools.map((tool) => tool.name), ["codemode"]);
+  assert.ok(!listReply.result.tools.map((tool) => tool.name).includes("omni_exec"));
+  assert.ok(!JSON.stringify(listReply.result.tools).includes("omni_exec"));
+  const primary = await callTool(dispatch, { code: "console.log(1)" }, "codemode");
+  assert.equal(primary.result.isError, false);
+  assert.equal(executor.calls.length, 1);
+  assert.equal(executor.calls[0].code, "console.log(1)");
+  const alias = await callTool(dispatch, { script: "console.log(2)" }, "omni_exec");
+  assert.equal(alias.result.isError, false);
+  assert.equal(executor.calls.length, 2);
+  assert.equal(executor.calls[1].code, "console.log(2)");
+  assert.equal(executor.calls[1].script, "console.log(2)");
 });
 
 test("env opt-in enables exec and --no-exec is a kill switch", async () => {
@@ -156,7 +172,7 @@ test("env opt-in enables exec and --no-exec is a kill switch", async () => {
       stdout.on("data", (chunk) => (out += chunk));
       const executor = stubExecutor();
       const done = mcp.runMcp({ argv, stdin, stdout, executor, auditPath: auditFile() });
-      stdin.end(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "omni_exec", arguments: { script: "1" } } })}\n`);
+      stdin.end(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "codemode", arguments: { code: "1" } } })}\n`);
       await done;
       return { reply: JSON.parse(out.trim()), executor };
     };
@@ -176,7 +192,7 @@ test("env opt-in enables exec and --no-exec is a kill switch", async () => {
 test("timeout seconds map to timeoutMs and explicit timeout_ms wins", async () => {
   const executor = stubExecutor();
   const dispatch = mcp.createDispatcher({ allowExec: true, executor, auditPath: auditFile() });
-  await callTool(dispatch, { script: "console.log(1)", timeout: 8, max_calls: 7, max_bytes: 128, max_output_tokens: 99, session: "s-1" });
+  await callTool(dispatch, { code: "console.log(1)", timeout: 8, max_calls: 7, max_bytes: 128, max_output_tokens: 99, session: "s-1" });
   assert.equal(executor.calls[0].timeoutMs, 8000);
   assert.equal(executor.calls[0].maxCalls, 7);
   assert.equal(executor.calls[0].maxBytes, 128);
@@ -190,12 +206,12 @@ test("timeout seconds map to timeoutMs and explicit timeout_ms wins", async () =
   assert.equal(executor.calls[2].maxBytes, 16000);
 });
 
-test("empty script is refused", async () => {
+test("empty code is refused", async () => {
   const executor = stubExecutor();
   const dispatch = mcp.createDispatcher({ allowExec: true, executor, auditPath: auditFile() });
   const reply = await callTool(dispatch, {});
   assert.equal(reply.result.isError, true);
-  assert.match(reply.result.content[0].text, /script is required/);
+  assert.equal(reply.result.content[0].text, '{"error": "code is required"}');
   assert.equal(executor.calls.length, 0);
 });
 
@@ -220,6 +236,20 @@ test("nonzero executor exit is an error without raw args", async () => {
   assert.ok(!JSON.stringify(reply).includes(secret));
 });
 
+test("failed executeCodemode result returns the full text envelope, not error-field only", async () => {
+  const executor = stubExecutor(async () => ({
+    ok: false,
+    text: "Script failed\nWall time 0.1 seconds\nOutput:\n\nScript error:\nError: boom",
+    error: "Script error:\nError: boom",
+  }));
+  const dispatch = mcp.createDispatcher({ allowExec: true, executor, auditPath: auditFile() });
+  const reply = await callTool(dispatch, { code: "throw new Error('boom')" }, "codemode");
+  assert.equal(reply.result.isError, true);
+  assert.ok(reply.result.content[0].text.startsWith("Script failed"));
+  assert.ok(reply.result.content[0].text.includes("Error: boom"));
+  assert.equal(executor.calls.length, 1);
+});
+
 test("executor failures never leak internals", async () => {
   const executor = stubExecutor(async () => {
     throw new Error("SECRET_BOOM");
@@ -242,7 +272,7 @@ test("audit JSONL records shape only, never args or tokens", async () => {
   const entry = entries[0];
   assert.deepEqual(Object.keys(entry), ["ts", "transport", "tool", "target", "ok", "bytes", "remote"]);
   assert.equal(entry.transport, "stdio");
-  assert.equal(entry.tool, "omni_exec");
+  assert.equal(entry.tool, "codemode");
   assert.equal(entry.target, null);
   assert.equal(entry.ok, false);
   assert.equal(entry.remote, null);
@@ -306,7 +336,7 @@ test("HTTP health, DELETE, GET 405, notification 202 and session header", async 
   try {
     const health = await rawRequest(port, { method: "GET", path: "/health", headers: AUTH });
     assert.equal(health.status, 200);
-    assert.deepEqual(JSON.parse(health.body), { ok: true, service: "omnicli-mcp", tools: ["omni_exec"] });
+    assert.deepEqual(JSON.parse(health.body), { ok: true, service: "omnicli-mcp", tools: ["codemode"] });
     assert.equal((await rawRequest(port, { method: "GET", path: "/health" })).status, 401);
     assert.equal((await rawRequest(port, { method: "GET", path: "/omni", headers: AUTH })).status, 405);
     const deleted = await rawRequest(port, { method: "DELETE", path: "/mcp", headers: AUTH });
@@ -366,12 +396,12 @@ test("HTTP tools/call audits with the http transport", async () => {
   const executor = stubExecutor();
   const { port, close, auditPath } = await startServer({ executor });
   try {
-    const response = await postJson(port, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "omni_exec", arguments: { script: "1" } } }, AUTH);
+    const response = await postJson(port, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "codemode", arguments: { code: "1" } } }, AUTH);
     assert.equal(response.status, 200);
     assert.equal(executor.calls.length, 1);
     const [entry] = readAudit(auditPath);
     assert.equal(entry.transport, "http");
-    assert.equal(entry.tool, "omni_exec");
+    assert.equal(entry.tool, "codemode");
     assert.match(entry.remote, /^127\.0\.0\.1:\d+$/);
     assert.equal(entry.ok, true);
   } finally {
@@ -433,7 +463,7 @@ test("stdio uses raw line framing, one JSON object per line", async () => {
   const replies = lines.map((line) => JSON.parse(line));
   assert.equal(replies[0].id, 1);
   assert.equal(replies[1].id, 2);
-  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), ["omni_exec"]);
+  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), ["codemode"]);
   assert.equal(replies[2].error.code, -32700);
 });
 
@@ -450,7 +480,7 @@ test("stdio handles invalid requests without crashing", async () => {
   assert.equal(replies[1].error.code, -32600);
 });
 
-test("omni_exec runs a real codemode.mjs script with no stub executor", async () => {
+test("codemode runs a real codemode.mjs script with no stub executor", async () => {
   const home = mkdtempSync(join(tmpdir(), "omnicli-mcp-home-"));
   const previousHome = process.env.HOME;
   const previousDb = process.env.OMNICLI_DB;
@@ -458,7 +488,7 @@ test("omni_exec runs a real codemode.mjs script with no stub executor", async ()
   process.env.OMNICLI_DB = join(home, ".local", "share", "omnicli", "catalog.db");
   try {
     const dispatch = mcp.createDispatcher({ allowExec: true, auditPath: join(root, "codemode-audit.jsonl") });
-    const reply = await callTool(dispatch, { script: "return 6 * 7;", session: "codemode-e2e" });
+    const reply = await callTool(dispatch, { code: "return 6 * 7;", session: "codemode-e2e" });
     assert.equal(reply.result.isError, false);
     assert.equal(typeof reply.result.content[0].text, "string");
     assert.ok(reply.result.content[0].text.includes("42"));

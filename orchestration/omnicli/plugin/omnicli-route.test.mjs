@@ -12,7 +12,7 @@ await writeFile(
   bin,
   `#!/bin/sh
 case "$1" in
-  exec) printf '{"result":42,"argv":"%s"}' "$*" ;;
+  exec) printf '{"ok":true,"wallMs":1,"calls":[],"text":"argv: %s"}' "$*" ;;
   *) printf '{"error":"unknown verb"}'; exit 2 ;;
 esac
 `,
@@ -42,7 +42,7 @@ await chmod(guardBin, 0o755);
 process.env.HOME = root;
 process.env.OMNICLI_BIN = bin;
 process.env.GUARD_BIN = guardBin;
-const { default: plugin } = await import(`./omnicli-route.js?test=${Date.now()}`);
+const { default: plugin, EXEC_TOOL_SPEC } = await import(`./omnicli-route.js?test=${Date.now()}`);
 
 function fakeCtx(project = join(root, "project")) {
   const tools = new Map();
@@ -89,17 +89,26 @@ async function setup(project) {
   return ctx;
 }
 
-test("registers only exec in the omnicli codemode namespace", async () => {
+test("registers only codemode with no namespace", async () => {
   const ctx = await setup();
   assert.equal(ctx._tools.size, 1);
-  assert.equal(ctx._tools.has("exec"), true);
-  const def = ctx._tools.get("exec");
-  assert.equal(def.options.namespace, "omnicli");
+  assert.equal(ctx._tools.has("codemode"), true);
+  const def = ctx._tools.get("codemode");
+  assert.equal(def.options.namespace, undefined);
   assert.equal(def.options.codemode, true);
-  assert.equal(ctx._namespace().name, "omnicli");
+  assert.equal(ctx._namespace(), null);
   assert.equal(def.input.type, "object");
-  assert.deepEqual(Object.keys(def.input.properties).sort(), ["max_calls", "max_output_tokens", "script", "session", "timeout_ms"]);
-  assert.deepEqual(def.input.required, ["script"]);
+  assert.deepEqual(Object.keys(def.input.properties).sort(), ["code"]);
+  assert.deepEqual(def.input.required, ["code"]);
+  assert.equal(EXEC_TOOL_SPEC.name, "codemode");
+  assert.deepEqual(EXEC_TOOL_SPEC.parameters, { code: "string" });
+  assert.match(EXEC_TOOL_SPEC.description, /Pi QuickJS-WASM Code Mode/);
+  assert.match(EXEC_TOOL_SPEC.description, /tools\.\*/);
+  assert.match(EXEC_TOOL_SPEC.description, /api/);
+  assert.match(EXEC_TOOL_SPEC.description, /searchTools/);
+  assert.match(EXEC_TOOL_SPEC.description, /describeTool/);
+  assert.match(EXEC_TOOL_SPEC.description, /describeNamespace/);
+  assert.match(EXEC_TOOL_SPEC.description, /models/);
 });
 
 test("OMNICLI_ROUTE_OFF=1 disables registration and hooks", async () => {
@@ -115,14 +124,22 @@ test("OMNICLI_ROUTE_OFF=1 disables registration and hooks", async () => {
 
 test("forwards timeout, output, call and session flags to omnicli exec", async () => {
   const ctx = await setup();
-  const exec = await ctx._tools.get("exec").execute({
+  const exec = await ctx._tools.get("codemode").execute({
+    code: "console.log('hi')",
+    timeout_ms: 1500,
+    max_output_tokens: 900,
+    max_calls: 3,
+    session: "s9",
+  });
+  assert.match(exec.content, /argv: exec .*plan-.*\.mjs --timeout-ms 1500 --max-output-tokens 900 --max-calls 3 --session s9 --json/);
+  const legacy = await ctx._tools.get("codemode").execute({
     script: "console.log('hi')",
     timeout_ms: 1500,
     max_output_tokens: 900,
     max_calls: 3,
     session: "s9",
   });
-  assert.match(exec.content, /exec .*plan-.*\.mjs --timeout-ms 1500 --max-output-tokens 900 --max-calls 3 --session s9 --json/);
+  assert.match(legacy.content, /argv: exec .*plan-.*\.mjs --timeout-ms 1500 --max-output-tokens 900 --max-calls 3 --session s9 --json/);
 });
 
 test("unprimed skills-path read, grep and bash calls are allowed", async () => {
@@ -180,5 +197,6 @@ test("injects the routing block once", async () => {
   hook(event);
   assert.equal(event.system.length, 1);
   assert.match(event.system[0].text, /\[omnicli route\]/);
-  assert.match(event.system[0].text, /tools\.omnicli\.exec/);
+  assert.match(event.system[0].text, /codemode/);
+  assert.match(event.system[0].text, /searchTools/);
 });

@@ -8,7 +8,7 @@ reel, cross-checked against three earlier vault records, and measured on a fixtu
 ## Primary source
 
 `DgfaY6mg8Ec` — *"Your Questions, Straight Answers"* (uploaded 2026-12-03)
-vault: [`2026-12-04_your_questions_straight_answers`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-04_your_questions_straight_answers/notes.md)
+vault: [`2026-12-03_your_questions_straight_answers_DgfaY6mg8Ec`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-03_your_questions_straight_answers_DgfaY6mg8Ec/notes.md)
 transcript: `.../transcript.md`
 
 **Verbatim (spoken):**
@@ -29,10 +29,10 @@ transcript: `.../transcript.md`
 
 | Record | What it supplies |
 | :--- | :--- |
-| [`2026-10-30_karpathy_llm_wikis`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-30_karpathy_llm_wikis/notes.md) | A cite-your-source hook took verified answers from 70% → **92.5%** on a 200-file test; folders + ICM matched the best wiki at **100%** for **0.97×** vs its **2.05×** tokens |
-| [`2026-11-17_attention`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-17_do_you_really_understand_attention_and_how_it_impacts_how_we/notes.md) | Context as a budget: one distractor token flips the answer (`question 46% · filler 54%`), so the injected set is the thing that competes for weight |
-| [`2026-11-13_tier_list`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliability_and_/notes.md) | Native memory = **B**, knowledge graphs = **C** — the placement this lane is built to occupy |
-| [`2026-10-21_graph_is_not_obsidian`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-21_graph_is_not_obsidian/notes.md) | Modelled relations vs generated links; the boundary where the lane must escalate to `kem-graph-memory` |
+| [`2026-10-29_karpathy_llm_wikis_DfFSZDvN6oV`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-29_karpathy_llm_wikis_DfFSZDvN6oV/notes.md) | A cite-your-source hook took verified answers from 70% → **92.5%** on a 200-file test; folders + ICM matched the best wiki at **100%** for **0.97×** vs its **2.05×** tokens |
+| [`2026-11-17_attention`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-17_do_you_really_understand_attention_and_how_it_impa_Df2XtROtvML/notes.md) | Context as a budget: one distractor token flips the answer (`question 46% · filler 54%`), so the injected set is the thing that competes for weight |
+| [`2026-11-13_tier_list`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliab_Dfr4vU4tkTO/notes.md) | Native memory = **B**, knowledge graphs = **C** — the placement this lane is built to occupy |
+| [`2026-08-15_graph_is_not_obsidian_DcEBQNPNPzs`](/run/media/rodri/AI/creator-vault/kem_glitch/2026-08-15_graph_is_not_obsidian_DcEBQNPNPzs/notes.md) | Modelled relations vs generated links; the boundary where the lane must escalate to `kem-graph-memory` |
 
 ---
 

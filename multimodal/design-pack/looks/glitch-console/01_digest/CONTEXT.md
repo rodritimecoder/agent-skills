@@ -1,7 +1,7 @@
 # Stage 01 · Digest (Evidence & Ingestion)
 
 > **Workspace:** `multimodal/design-pack/looks/glitch-console/01_digest`  
-> **Source:** `/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-06_glitch_orchestra_alignment_first/source.mp4`  
+> **Source:** `/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-06_glitch_orchestra_alignment_first_DeKBMCQNRXU/source.mp4`  
 > **Goal:** Ingest video evidence across key choreography ranges, crop terminal windows and avatar baselines using nearest-neighbor scaling (preserving discrete pixels), and produce the verifiable `evidence.json` ledger.
 
 ---

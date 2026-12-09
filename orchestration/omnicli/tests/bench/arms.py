@@ -7,7 +7,7 @@ bucketed by delay, posted to a channel. What changes is where the bytes live.
 * ``static`` preloads all 120 tool schemas and then makes the 25 calls.
 * ``discover`` starts with one ``tool_search`` call that returns the three
   contracts it needs, then makes the same 25 calls.
-* ``plan`` sends one short ``omnicli exec`` plan that pages both collections
+* ``plan`` sends one short ``codemode{code}`` plan that pages both collections
   inside the QuickJS-WASM ``CodemodeSandbox`` of
   ``@earendil-works/pi-codemode``; only the plan's return value and a post call
   reach the transcript. The program's tool table is a JSON snapshot of the
@@ -71,17 +71,17 @@ SEARCH_CONTRACT = (
 )
 
 EXEC_CONTRACT = (
-    "Run one JavaScript plan with omnicli exec; the plan pages the catalogue "
+    "Run one JavaScript plan with the codemode tool; the plan pages the catalogue "
     "inside the sandbox and only its return value comes back. Args: "
     + json.dumps(
-        {"script": "<javascript>", "timeout_ms": 120000},
+        {"code": "<javascript>"},
         separators=(",", ":"),
         sort_keys=True,
     )
 )
 
 SKILL_SENTENCE = (
-    "omnicli exec runs one JavaScript plan in a QuickJS-WASM CodemodeSandbox "
+    "codemode{code} runs one JavaScript plan in a QuickJS-WASM CodemodeSandbox "
     "(@earendil-works/pi-codemode) where catalogue calls are plain async "
     "functions, so paging loops and joins stay there and only the final value "
     "is returned."
@@ -300,7 +300,7 @@ def plan_arm(
 
     transcript = ledger.Transcript(TASK + "\n\n" + EXEC_CONTRACT + "\n" + SKILL_SENTENCE)
     transcript.assistant(PLAN_SOURCE)
-    transcript.tool("omnicli_exec", compact(result))
+    transcript.tool("codemode", compact(result))
     post_args = {"channel": CHANNEL, "text": _post_text(answer)}
     _append_call(transcript, backend, POST_TOOL, post_args)
 

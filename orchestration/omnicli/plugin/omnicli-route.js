@@ -9,17 +9,49 @@ const MAX_BUFFER = 2 * 1024 * 1024;
 const PLANS_DIR = join(homedir(), ".local/share/omnicli/plans");
 const SHELL_TOOLS = new Set(["bash", "shell"]);
 
-export const ROUTING = "[omnicli route] Workstation tools run via `omnicli_exec` / `tools.omnicli.exec` (Pi QuickJS-WASM Code Mode). Use `await searchTools()` inside scripts; keep ordinary repo work on native tools.";
+export const ROUTING = "[omnicli route] Workstation tools run via the `codemode` tool (Pi QuickJS-WASM Code Mode). Inside the script use `api` / `await searchTools()` for in-script discovery; keep ordinary repo work on native tools.";
 export const EXEC_TOOL_SPEC = {
-  name: "exec",
-  description: "Run one JS Code Mode script in QuickJS-WASM (`tools.*`, `searchTools`, `describeTool`, `describeNamespace`, `models`).",
-  parameters: { script: "string", timeout_ms: "integer?", max_output_tokens: "integer?", max_calls: "integer?", session: "string?" },
+  name: "codemode",
+  description: "Run one JS script in Pi QuickJS-WASM Code Mode (`tools.*`, `api`/`searchTools`/`describeTool`/`describeNamespace`, `models`).",
+  parameters: { code: "string" },
 };
+
+function sliceHeadByBytes(s, maxBytes) {
+  let bytes = 0;
+  let end = 0;
+  for (const ch of s) {
+    const b = Buffer.byteLength(ch, "utf8");
+    if (bytes + b > maxBytes) break;
+    bytes += b;
+    end += ch.length;
+  }
+  return s.slice(0, end);
+}
+
+function sliceTailByBytes(s, maxBytes) {
+  const chars = [...s];
+  let bytes = 0;
+  let start = chars.length;
+  for (let i = chars.length - 1; i >= 0; i -= 1) {
+    const b = Buffer.byteLength(chars[i], "utf8");
+    if (bytes + b > maxBytes) break;
+    bytes += b;
+    start = i;
+  }
+  return chars.slice(start).join("");
+}
 
 function cap(text, max = CAP) {
   const s = String(text ?? "");
-  if (Buffer.byteLength(s, "utf8") <= max) return s;
-  return `${s.slice(0, Math.floor(max * 0.65))}\n… [capped at ${max} bytes] …\n${s.slice(-Math.floor(max * 0.25))}`;
+  const limit = Number.isFinite(Number(max)) && Number(max) >= 0 ? Math.floor(Number(max)) : CAP;
+  if (Buffer.byteLength(s, "utf8") <= limit) return s;
+  const marker = `\n… [capped at ${limit} bytes] …\n`;
+  const markerBytes = Buffer.byteLength(marker, "utf8");
+  if (limit <= markerBytes) return sliceHeadByBytes(s, limit);
+  const budget = limit - markerBytes;
+  const headBytes = Math.floor(budget * 0.65);
+  const tailBytes = budget - headBytes;
+  return `${sliceHeadByBytes(s, headBytes)}${marker}${sliceTailByBytes(s, tailBytes)}`;
 }
 
 function run(argv, timeout = 310_000) {
@@ -50,21 +82,36 @@ async function guard(tool, command) {
 
 function schema() {
   const properties = Object.fromEntries(Object.entries(EXEC_TOOL_SPEC.parameters).map(([k, v]) => [k, { type: v.replace("?", "") }]));
-  return { type: "object", properties, required: ["script"], additionalProperties: false };
+  return { type: "object", properties, required: ["code"], additionalProperties: false };
 }
 
 async function execute(input) {
+  const source = input.code ?? input.script ?? "";
+  const capLimit = input.max_bytes != null && Number.isFinite(Number(input.max_bytes)) && Number(input.max_bytes) >= 0 ? Math.floor(Number(input.max_bytes)) : CAP;
   await mkdir(PLANS_DIR, { recursive: true });
   const file = join(PLANS_DIR, `plan-${Date.now()}-${process.pid}.mjs`);
-  await writeFile(file, String(input.script ?? ""), "utf8");
+  await writeFile(file, String(source), "utf8");
   const argv = ["exec", file];
   if (input.timeout_ms != null) argv.push("--timeout-ms", String(input.timeout_ms));
   if (input.max_output_tokens != null) argv.push("--max-output-tokens", String(input.max_output_tokens));
   if (input.max_calls != null) argv.push("--max-calls", String(input.max_calls));
   if (input.session != null) argv.push("--session", String(input.session));
+  if (input.timeout != null) argv.push("--timeout", String(input.timeout));
   argv.push("--json");
-  const result = await run(argv, input.timeout_ms != null ? Number(input.timeout_ms) + 10_000 : 310_000);
-  return { content: cap(result.code === 0 ? result.stdout : `omnicli exec failed (rc ${result.code}):\n${result.stderr || result.stdout}`) };
+  const runTimeout = input.timeout_ms != null && Number.isFinite(Number(input.timeout_ms))
+    ? Number(input.timeout_ms) + 10_000
+    : input.timeout != null && Number.isFinite(Number(input.timeout))
+      ? Number(input.timeout) * 1000 + 10_000
+      : 310_000;
+  const result = await run(argv, runTimeout);
+  try {
+    const parsed = JSON.parse(result.stdout);
+    if (parsed && typeof parsed.text === "string") return { content: cap(parsed.text, capLimit) };
+  } catch {}
+  if (result.code !== 0) {
+    return { content: cap(`omnicli exec failed (rc ${result.code}):\n${result.stderr || result.stdout}`, capLimit) };
+  }
+  return { content: cap(result.stdout, capLimit) };
 }
 
 export default {
@@ -72,8 +119,7 @@ export default {
   async setup(ctx) {
     if (process.env.OMNICLI_ROUTE_OFF === "1") return;
     await ctx.tool.transform((editor) => {
-      editor.namespace({ name: "omnicli", description: "Workstation tool catalogue via one Code Mode exec tool." });
-      editor.add({ name: EXEC_TOOL_SPEC.name, description: EXEC_TOOL_SPEC.description, input: schema(), options: { namespace: "omnicli", codemode: true }, execute });
+      editor.add({ name: EXEC_TOOL_SPEC.name, description: EXEC_TOOL_SPEC.description, input: schema(), options: { codemode: true }, execute });
     });
     await ctx.tool.hook("execute.before", async (event) => {
       const command = event?.input?.command;

@@ -203,7 +203,7 @@ test("mcp stdio runs initialize, tools/list and tools/call without stubs", async
   const messages = [
     { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
     { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "omni_exec", arguments: { script: "return 6 * 7;" } } },
+    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "codemode", arguments: { code: "return 6 * 7;" } } },
   ];
   const result = await new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(process.execPath, [CLI, "mcp"], { cwd: REPO, env: envFor(box, { OMNICLI_MCP_ALLOW_EXEC: "1" }) });
@@ -218,7 +218,7 @@ test("mcp stdio runs initialize, tools/list and tools/call without stubs", async
   const replies = result.stdout.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
   assert.equal(replies.length, 3);
   assert.equal(replies[0].result.serverInfo.name, "omnicli-mcp");
-  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), ["omni_exec"]);
+  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), ["codemode"]);
   assert.equal(replies[2].result.isError, false);
   assert.match(replies[2].result.content[0].text, /42/);
 });

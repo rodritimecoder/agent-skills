@@ -1,7 +1,7 @@
 # Architecture — the verification gate
 
 Source: Reel [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/), 02:37.
-Vault entry: `2026-10-28_verification_hands_and_eyes`.
+Vault entry: `2026-10-27_verification_hands_and_eyes_DfAIPrAtteM`.
 
 ---
 

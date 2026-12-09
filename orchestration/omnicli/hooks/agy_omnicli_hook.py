@@ -3,9 +3,9 @@ import json, os, sys
 from pathlib import Path
 
 ROUTING = (
-    "[omnicli route] Workstation tools run via `omnicli_exec` / `tools.omnicli.exec` "
-    "(Pi QuickJS-WASM Code Mode). Use `await searchTools()` inside "
-    "scripts; keep ordinary repo work on native tools."
+    "[omnicli route] Workstation tools run via the `codemode` tool "
+    "(Pi QuickJS-WASM Code Mode, `code` param). Inside the script use "
+    "`api` / `await searchTools()` for in-script discovery; keep ordinary repo work on native tools."
 )
 
 def _session_id(payload):

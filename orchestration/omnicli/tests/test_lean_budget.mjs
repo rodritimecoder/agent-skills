@@ -16,7 +16,8 @@ const CHARS_PER_TOKEN = 4;
 
 const TOTAL_LOC_SKIP_DIRS = new Set(["node_modules", ".venv", ".local", "tests", "__pycache__", ".git"]);
 const FILE_LOC_SKIP_DIRS = new Set(["node_modules", ".venv", ".local", "__pycache__", ".git"]);
-const TOTAL_LOC_SKIP_FILES = new Set(["package-lock.json", ".omnicli_trace.jsonl"]);
+// License note: pi-discovery.mjs is a vendored upstream port, excluded from the hand-written LOC budget.
+const TOTAL_LOC_SKIP_FILES = new Set(["package-lock.json", ".omnicli_trace.jsonl", "pi-discovery.mjs"]);
 const SOURCE_SUFFIXES = new Set([".mjs", ".js", ".py"]);
 
 function walk(dir, skipDirs, files = []) {

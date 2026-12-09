@@ -1,13 +1,15 @@
 # omnicli — Exec-only Code Mode gateway over the workstation tool catalog
 
-Exec-only Code Mode gateway over the workstation tool catalog: one `omnicli exec` plan calls tools as `tools.<name>(args)`. Use when a task needs a catalog tool or a multi-call JavaScript plan.
+Exec-only Code Mode gateway over the workstation tool catalog: one `codemode{code}` plan runs JavaScript in a sandbox and calls tools as `await tools.<name>(args)`. Use when a task needs a catalog tool or a multi-call JavaScript plan.
 
 ## Use
 
 Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here.
 
+The harness tool is `codemode{code}`: `code` is the raw body of an async function (not JSON, no fence); only what you `return`/`text()` comes back. Inside the script, discover with `await api(...)`, `searchTools(q)`, `describeTool(n)` / `describeNamespace(n)`, then call `await tools.<name>(args)` and `models.*`.
+
 ```bash
-omnicli exec plan.mjs      # one JS plan in QuickJS-WASM; also -c '<js>' or -
+omnicli exec plan.mjs      # CLI equivalent of codemode; also -c '<js>' or -
 omnicli index|status|mcp [--http]
 ```
 

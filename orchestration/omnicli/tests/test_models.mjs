@@ -154,8 +154,9 @@ test("classify validates its arguments synchronously", async (t) => {
   assert.throws(() => models.classify(model, null), /expects a context object/);
   assert.throws(() => models.classify(model, {}), /context\.state must be an object/);
   assert.throws(() => models.classify(model, { state: {}, questions: { q: { type: "ranking", instructions: "x", criteria: [] } } }), /type must be "choice", "score", or "bool"/);
-  assert.throws(() => models.classify(model, { state: {}, questions: { q: { type: "bool", instructions: "x", criteria: { true: "yes" } } } }), /invalid criteria/);
-  assert.throws(() => models.classify(model, { state: {}, images: [{ type: "image", data: 1, mimeType: "image/png" }], questions: { q: boolQuestion } }), /images must be an array of image blocks/);
+  assert.throws(() => models.classify(model, { state: {}, questions: { q: { type: "bool", instructions: "x", criteria: { true: "yes" } } } }), /is a "bool" question, so criteria must be \{ true: string, false: string \}/);
+  assert.throws(() => models.classify(model, { state: {}, images: [{ type: "image", data: 1, mimeType: "image/png" }], questions: { q: boolQuestion } }), /context\.images\[0\] must be an image block/);
+  assert.throws(() => models.classify(model, { state: {}, images: "nope", questions: { q: boolQuestion } }), /context\.images must be an array/);
   assert.throws(() => models.classify({ provider: "local", id: "text-only" }, { state: {}, images: [{ type: "image", data: "QUJD", mimeType: "image/png" }], questions: { q: boolQuestion } }), /does not accept image input/);
 });
 
@@ -167,16 +168,35 @@ test("getAvailableOfType keeps only reachable endpoints", async (t) => {
   assert.deepEqual(await models.getAvailableOfType("image"), []);
 });
 
+test("generateImages resolves the model before checking context and options, with no provider call", async () => {
+  let fetchCalls = 0;
+  const countingFetch = async () => { fetchCalls += 1; throw new Error("provider must not be called"); };
+  const unconfigured = createModelRuntime({ imageUrl: "", fetchImpl: countingFetch });
+  assert.throws(() => unconfigured.generateImages({ provider: "local", id: "local-image" }, { input: [{ type: "text", text: "a red fox" }] }), /Unknown image model "local\/local-image"/);
+  assert.throws(() => unconfigured.generateImages(undefined, { input: [{ type: "text", text: "x" }] }), /expects an image model as its first argument, got undefined\. models\.getModelOfType\(\) returns undefined/);
+  assert.equal(fetchCalls, 0);
+
+  const models = createModelRuntime({ imageUrl: "http://127.0.0.1:1", fetchImpl: countingFetch });
+  const imageModel = { provider: "local", id: "local-image" };
+  assert.throws(() => models.generateImages({ provider: "local", id: "nope" }, { prompt: "x" }), /Unknown image model "local\/nope"/);
+  assert.throws(() => models.generateImages(imageModel, { prompt: "x" }), /context\.input must be a non-empty array of blocks/);
+  assert.throws(() => models.generateImages(imageModel, { input: [{ type: "text", text: "x" }] }, { apiKey: "secret" }), /does not accept options\.apiKey/);
+  assert.throws(() => models.generateImages(imageModel, { input: [{ type: "text", text: "x" }] }, { aspectRatio: " " }), /options\.aspectRatio must be a non-empty string/);
+  assert.equal(fetchCalls, 0);
+
+  const classifiers = createModelRuntime({ decisionUrl: "http://127.0.0.1:1", fetchImpl: countingFetch });
+  const model = classifiers.getModelOfType("classifier", "local", "h2o-lightning-4b");
+  assert.throws(() => classifiers.classify({ provider: "local", id: "nope" }, null), /Unknown classifier model "local\/nope"/);
+  assert.throws(() => classifiers.classify(model, null), /expects a context object as its second argument/);
+  assert.equal(fetchCalls, 0);
+});
+
 test("generateImages reports an unconfigured image slot instead of calling out", async () => {
-  const models = createModelRuntime({ imageUrl: "" });
+  const models = createModelRuntime({ imageUrl: "", models: [{ type: "image", provider: "local", id: "local-image", name: "Local Image Model", api: "images", input: ["text", "image"], url: "http://127.0.0.1:1" }] });
   const result = await models.generateImages({ provider: "local", id: "local-image" }, { input: [{ type: "text", text: "a red fox" }] });
   assert.equal(result.stopReason, "error");
   assert.deepEqual(result.output, []);
   assert.match(result.errorMessage, /No image-generation model configured/);
-  assert.throws(() => models.generateImages(undefined, { input: [{ type: "text", text: "x" }] }), /expects an image model as its first argument/);
-  assert.throws(() => models.generateImages({ provider: "local", id: "local-image" }, { prompt: "x" }), /context\.input/);
-  assert.throws(() => models.generateImages({ provider: "local", id: "local-image" }, { input: [{ type: "text", text: "x" }] }, { apiKey: "secret" }), /does not accept options\.apiKey/);
-  assert.throws(() => models.generateImages({ provider: "local", id: "local-image" }, { input: [{ type: "text", text: "x" }] }, { aspectRatio: " " }), /options\.aspectRatio must be a non-empty string/);
 });
 
 test("generateImages posts to the configured endpoint and returns image blocks", async (t) => {

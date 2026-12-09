@@ -4,7 +4,8 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { Bm25Ranker, createToolSearchDocument, executeCodemode, renderCodemodeDescription, tokenize } from "../lib/codemode.mjs";
+import { executeCodemode, renderCodemodeDescription } from "../lib/codemode.mjs";
+import { rankDocuments, tokenize, toolSearchText } from "../lib/pi-discovery.mjs";
 import { createModelRuntime } from "../lib/models.mjs";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
@@ -212,24 +213,32 @@ test("a failing tool keeps partial output and lists the calls made before the fa
   assert.match(result.text, /Tool calls made before the failure \(they are not undone\): alpha\/echo \(ok\), alpha\/write \(error\)/);
 });
 
-test("ALL_TOOLS lists identifiers with their descriptions", async () => {
-  const result = await run('text(ALL_TOOLS.map((tool) => tool.name).sort().join(",")); text(ALL_TOOLS.find((tool) => tool.name === "alpha_echo").description);');
+test("ALL_TOOLS lists identifiers with rendered tool samples as descriptions", async () => {
+  const result = await run('text(ALL_TOOLS.map((tool) => tool.name).sort().join(",")); const description = ALL_TOOLS.find((tool) => tool.name === "alpha_echo").description; text(description); text(String(description.length > "Echo the given text back to the caller".length));');
   assert.equal(result.ok, true);
   assert.match(result.text, /alpha_echo,alpha_write,beta_search/);
   assert.match(result.text, /Echo the given text back to the caller/);
+  assert.match(result.text, /declare const tools:/);
+  assert.match(result.text, /true/);
 });
 
 test("searchTools ranks tools with BM25 and honours limit and namespace", async () => {
-  const all = await run('text(JSON.stringify(await searchTools("index", { limit: 2 }))); text(JSON.stringify(await searchTools("write echo")));');
+  const all = await run('text(JSON.stringify((await searchTools("index", { limit: 2 })).map((tool) => tool.name))); text(JSON.stringify((await searchTools("write echo")).map((tool) => tool.name)));');
   assert.equal(all.ok, true);
-  assert.match(all.text, /\[\{"name":"beta_search"\}\]/);
-  assert.match(all.text, /\[\{"name":"alpha_write"\},\{"name":"alpha_echo"\}\]/);
+  assert.match(all.text, /\["beta_search"\]/);
+  assert.match(all.text, /\["alpha_write","alpha_echo"\]/);
 
-  const limited = await run('text(JSON.stringify(await searchTools("search", { limit: 1 })));');
-  assert.match(limited.text, /\[\{"name":"beta_search"\}\]/);
+  const shaped = await run('const hits = await searchTools("index", { limit: 1 }); text(JSON.stringify(Object.keys(hits[0]).sort())); text(hits[0].description);');
+  assert.equal(shaped.ok, true);
+  assert.match(shaped.text, /\["description","name"\]/);
+  assert.match(shaped.text, /Search the document index for matches/);
+  assert.match(shaped.text, /declare const tools:/);
 
-  const namespaced = await run('text(JSON.stringify(await searchTools("echo", { namespace: "alpha" })));');
-  assert.match(namespaced.text, /\[\{"name":"alpha_echo"\}\]/);
+  const limited = await run('text(JSON.stringify((await searchTools("search", { limit: 1 })).map((tool) => tool.name)));');
+  assert.match(limited.text, /\["beta_search"\]/);
+
+  const namespaced = await run('text(JSON.stringify((await searchTools("echo", { namespace: "alpha" })).map((tool) => tool.name)));');
+  assert.match(namespaced.text, /\["alpha_echo"\]/);
 
   const other = await run('text(JSON.stringify(await searchTools("echo", { namespace: "beta" })));');
   assert.match(other.text, /\[\]/);
@@ -237,6 +246,32 @@ test("searchTools ranks tools with BM25 and honours limit and namespace", async 
   const invalid = await run('await searchTools(42);');
   assert.equal(invalid.ok, false);
   assert.match(invalid.error, /expects a query string/);
+
+  const badLimit = await run('await searchTools("echo", { limit: 0 });');
+  assert.equal(badLimit.ok, false);
+  assert.match(badLimit.error, /limit must be a positive integer/);
+});
+
+test("api() shows namespaces loosely, tools by name, and search hits", async () => {
+  const loose = await run('text(await api("ALPHA"));');
+  assert.equal(loose.ok, true);
+  assert.match(loose.text, /\/\/ alpha/);
+  assert.match(loose.text, /tools\.alpha_echo\(args: unknown\): Promise<unknown>;/);
+  assert.match(loose.text, /tools\.alpha_write\(args: unknown\): Promise<unknown>;/);
+
+  const byName = await run('text(await api("alpha/echo"));');
+  assert.equal(byName.ok, true);
+  assert.match(byName.text, /Echo the given text back to the caller/);
+  assert.match(byName.text, /tools\.alpha_echo\(args: unknown\): Promise<unknown>;/);
+
+  const searched = await run('text(await api({ query: "echo" }));');
+  assert.equal(searched.ok, true);
+  assert.match(searched.text, /\/\/ best matches for "echo"/);
+  assert.match(searched.text, /tools\.alpha_echo\(args: unknown\): Promise<unknown>;/);
+
+  const looseInvariant = await run('text(String((await api("ALPHA")) === (await api("alpha"))));');
+  assert.equal(looseInvariant.ok, true);
+  assert.match(looseInvariant.text, /true/);
 });
 
 test("describeTool and describeNamespace expose declarations", async () => {
@@ -246,6 +281,13 @@ test("describeTool and describeNamespace expose declarations", async () => {
   assert.match(result.text, /declare const tools:[\s\S]*alpha_echo\(args: unknown\): Promise<unknown>;/);
   assert.match(result.text, /\{"name":"alpha","tools":\["alpha_echo","alpha_write"\]\}/);
   assert.match(result.text, /undefined/);
+});
+
+test("describeNamespace matches identifiers only, unlike loose api() lookup", async () => {
+  const result = await run('text(String(await describeNamespace("ALPHA"))); text(String(await describeTool("ALPHA_ECHO"))); text(JSON.stringify(await describeNamespace("alpha")));');
+  assert.equal(result.ok, true);
+  assert.equal((result.text.match(/undefined/g) ?? []).length, 2);
+  assert.match(result.text, /\{"name":"alpha","tools":\["alpha_echo","alpha_write"\]\}/);
 });
 
 test("image saves a PNG to a temp file and rejects remote URLs", async () => {
@@ -356,22 +398,24 @@ test("unparseable source fails without starting the sandbox", async () => {
   assert.match(bad.error, /max_output_tokens/);
 });
 
-test("tokenize and Bm25Ranker follow the Pi ranking contract", () => {
+test("vendored tokenize and rankDocuments follow the Pi ranking contract", () => {
   assert.deepEqual(tokenize("Searching the issues"), ["searching", "issue"]);
   assert.deepEqual(tokenize("Searches issues"), ["search", "issue"]);
   const documents = [
-    createToolSearchDocument({ name: "mcp__docs__search", description: "Search documents", parameters: { type: "object", properties: { query: { type: "string", description: "words to search" } } } }),
-    createToolSearchDocument({ name: "mcp__docs__read", description: "Read a document", parameters: { type: "object", properties: { path: { type: "string" } } } }),
+    { name: "mcp__docs__search", text: toolSearchText({ description: "Search documents", inputSchema: { type: "object", properties: { query: { type: "string", description: "words to search" } } } }) },
+    { name: "mcp__docs__read", text: toolSearchText({ description: "Read a document", inputSchema: { type: "object", properties: { path: { type: "string" } } } }) },
   ];
-  const ranked = new Bm25Ranker().rank("search documents", documents, 2);
-  assert.equal(ranked[0].name, "mcp__docs__search");
-  assert.deepEqual(new Bm25Ranker().rank("", documents, 2), []);
-  assert.deepEqual(new Bm25Ranker().rank("documents", documents, 0), []);
+  const ranked = rankDocuments("search documents", documents, 2);
+  assert.equal(ranked[0], "mcp__docs__search");
+  assert.deepEqual(rankDocuments("", documents, 2), []);
+  assert.deepEqual(rankDocuments("documents", documents, 0), []);
 });
 
 test("renderCodemodeDescription fits the token budget", () => {
   const full = renderCodemodeDescription();
   assert.match(full, /tools\.<name>/);
+  assert.match(full, /api\(\.\.\.\)/);
+  assert.match(full, /api\(\)/);
   assert.match(full, /searchTools/);
   assert.match(full, /models/);
   const short = renderCodemodeDescription({ maxTokens: 30 });
