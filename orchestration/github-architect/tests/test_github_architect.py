@@ -219,20 +219,22 @@ class TestInstallHook(unittest.TestCase):
         text = hook.read_text(encoding="utf-8")
         self.assertIn(f'sync_skills="{self.repo}/sync_skills.sh"', text)
         self.assertIn('bash "$sync_skills" verify', text)
+        self.assertIn(f'ci_gate="{self.repo}/scripts/ci_gate.py"', text)
+        self.assertIn('python3 "$ci_gate" --mode fast', text)
 
-    def _build_hook(self, verify_rc):
+    def _build_hook(self, verify_rc, ci_rc=0, create_ci_gate=True):
         script = self.tmp / "check_messages_stub.py"
         script.write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
-        gate = self.tmp / "gate.py"
-        gate.write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
-        audit = self.tmp / "audit.py"
-        audit.write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
         (self.repo / "sync_skills.sh").write_text(
             f"#!/usr/bin/env bash\nexit {verify_rc}\n", encoding="utf-8")
+        if create_ci_gate:
+            ci_gate = self.repo / "scripts" / "ci_gate.py"
+            ci_gate.parent.mkdir(parents=True, exist_ok=True)
+            ci_gate.write_text(f"import sys\nsys.exit({ci_rc})\n", encoding="utf-8")
         hook = self.repo / ".git" / "hooks" / "pre-push"
         hook.parent.mkdir(parents=True, exist_ok=True)
         hook.write_text(git_sync.HOOK_TEMPLATE.format(
-            script=script, skills_repo=self.repo, gate=gate, audit=audit))
+            script=script, skills_repo=self.repo))
         hook.chmod(0o755)
         return hook
 
@@ -242,6 +244,20 @@ class TestInstallHook(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertNotEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
         self.assertIn("sync-skills verify failed", proc.stderr)
+
+    def test_generated_hook_exits_nonzero_when_ci_gate_fails(self):
+        hook = self._build_hook(verify_rc=0, ci_rc=1)
+        proc = subprocess.run(["bash", str(hook)], cwd=str(self.repo),
+                              capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("ci_gate fast check failed", proc.stderr)
+
+    def test_generated_hook_fails_closed_when_ci_gate_missing(self):
+        hook = self._build_hook(verify_rc=0, create_ci_gate=False)
+        proc = subprocess.run(["bash", str(hook)], cwd=str(self.repo),
+                              capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("failing closed", proc.stderr)
 
     def test_generated_hook_exits_zero_when_every_gate_passes(self):
         hook = self._build_hook(verify_rc=0)

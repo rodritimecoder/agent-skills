@@ -867,19 +867,28 @@ repo="$(git rev-parse --show-toplevel)"
 python3 "{script}" check-messages --repo "$repo"
 rc=$?
 if [ "$repo" = "{skills_repo}" ]; then
-  gate="{gate}"
-  if [ -f "$gate" ]; then
-    python3 "$gate" || grc=$?
-    grc=${{grc:-0}}
-    [ "$rc" -eq 0 ] && rc=$grc
-  fi
   sync_skills="{skills_repo}/sync_skills.sh"
-  if [ -f "$sync_skills" ]; then
+  if [ ! -f "$sync_skills" ]; then
+    echo "❌ missing $sync_skills: failing closed." >&2
+    rc=1
+  else
     bash "$sync_skills" verify || src=$?
     src=${{src:-0}}
     [ "$rc" -eq 0 ] && rc=$src
     if [ "$src" -ne 0 ]; then
       echo "❌ sync-skills verify failed: surface and harness copies disagree. Fix before pushing." >&2
+    fi
+  fi
+  ci_gate="{skills_repo}/scripts/ci_gate.py"
+  if [ ! -f "$ci_gate" ]; then
+    echo "❌ missing $ci_gate: failing closed." >&2
+    rc=1
+  else
+    python3 "$ci_gate" --mode fast || grc=$?
+    grc=${{grc:-0}}
+    [ "$rc" -eq 0 ] && rc=$grc
+    if [ "$grc" -ne 0 ]; then
+      echo "❌ ci_gate fast check failed. Fix before pushing." >&2
     fi
   fi
 fi
@@ -891,10 +900,6 @@ if [ -f "$readme_check" ] && [ -x "$readme_check" ]; then
   if [ "$rrc" -ne 0 ]; then
     echo "❌ readme-check failed: README face drift. Fix before pushing." >&2
   fi
-fi
-audit="{audit}"
-if [ -f "$audit" ]; then
-  python3 "$audit" --repo "$repo" >/dev/null 2>&1 || true
 fi
 exit $rc
 """
@@ -909,7 +914,7 @@ def cmd_install_hook(args) -> int:
             print(f"❌ {hook} exists and was not written by github-architect. Pass --force to replace it.")
             return 1
     hook.parent.mkdir(parents=True, exist_ok=True)
-    hook.write_text(HOOK_TEMPLATE.format(script=Path(__file__).resolve(), skills_repo=Path(__file__).resolve().parents[3], gate=Path(__file__).resolve().parent.parent / ".." / "omnicli" / "tests" / "routing_gate.py", audit=Path(__file__).resolve().parent.parent / ".." / "omnicli" / "tests" / "reach_audit.py"))
+    hook.write_text(HOOK_TEMPLATE.format(script=Path(__file__).resolve(), skills_repo=Path(__file__).resolve().parents[3]))
     hook.chmod(0o755)
     print(f"🪝 Installed pre-push description gate at {hook}")
     return 0

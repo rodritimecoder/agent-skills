@@ -40,12 +40,8 @@ except ModuleNotFoundError:
         if venv_py is not None:
             if __name__ == "__main__":
                 os.execv(str(venv_py), [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]])
-            # Imported by a runner (`python3 -m unittest test_markitdown_cli`): the
-            # re-exec must re-enter that runner, not replay its arguments as a test
-            # name -- which is how this used to fail with a confusing AttributeError.
             os.chdir(Path(__file__).resolve().parent)
             os.execv(str(venv_py), [str(venv_py), "-m", "unittest", Path(__file__).stem])
-    # No usable markitdown venv on this runner: classes below skip with the reason.
 
 CLI = [sys.executable, str(SKILL_DIR / "scripts" / "markitdown_cli.py")]
 
