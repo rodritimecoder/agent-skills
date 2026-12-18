@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(__file__))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import reach_filter as rf
 
@@ -133,7 +134,7 @@ class TestReachFilter(unittest.TestCase):
             {"id": "2", "title": "Topic 2", "replies": 20, "node": {"title": "tech"}, "member": {"username": "u2"}},
             {"id": "3", "title": "Topic 3", "replies": 30, "node": {"title": "tech"}, "member": {"username": "u3"}},
         ]
-        cmd = [sys.executable, os.path.join(os.path.dirname(__file__), "reach_filter.py"), "v2ex", "-p", "title,replies", "-n", "2"]
+        cmd = [sys.executable, str(ROOT / "scripts" / "reach_filter.py"), "v2ex", "-p", "title,replies", "-n", "2"]
         res = subprocess.run(cmd, input=json.dumps(sample), capture_output=True, text=True)
         self.assertEqual(res.returncode, 0)
         self.assertIn("| Title", res.stdout)

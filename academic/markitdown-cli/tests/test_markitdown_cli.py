@@ -21,9 +21,11 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 
 # Run inside the skill's venv, where markitdown is importable. (The CLI does
 # this same re-exec automatically when invoked as a script.)
+HAS_MARKITDOWN = True
 try:
     import markitdown  # noqa: F401
 except ModuleNotFoundError:
+    HAS_MARKITDOWN = False
     if os.environ.get("_MD_TEST_REEXEC") != "1":
         os.environ["_MD_TEST_REEXEC"] = "1"
         # Bundle copies are rsynced with `--exclude .venv`, so the in-tree symlink
@@ -35,16 +37,15 @@ except ModuleNotFoundError:
             ) if c.is_file()),
             None,
         )
-        if venv_py is None:
-            sys.exit("markitdown is not installed and no skill venv was found")
-        if __name__ == "__main__":
-            os.execv(str(venv_py), [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]])
-        # Imported by a runner (`python3 -m unittest test_markitdown_cli`): the
-        # re-exec must re-enter that runner, not replay its arguments as a test
-        # name -- which is how this used to fail with a confusing AttributeError.
-        os.chdir(Path(__file__).resolve().parent)
-        os.execv(str(venv_py), [str(venv_py), "-m", "unittest", Path(__file__).stem])
-    sys.exit("markitdown is not installed in the skill venv")
+        if venv_py is not None:
+            if __name__ == "__main__":
+                os.execv(str(venv_py), [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]])
+            # Imported by a runner (`python3 -m unittest test_markitdown_cli`): the
+            # re-exec must re-enter that runner, not replay its arguments as a test
+            # name -- which is how this used to fail with a confusing AttributeError.
+            os.chdir(Path(__file__).resolve().parent)
+            os.execv(str(venv_py), [str(venv_py), "-m", "unittest", Path(__file__).stem])
+    # No usable markitdown venv on this runner: classes below skip with the reason.
 
 CLI = [sys.executable, str(SKILL_DIR / "scripts" / "markitdown_cli.py")]
 
@@ -56,6 +57,7 @@ def run(*args, stdin=None):
     return subprocess.run(CLI + list(args), capture_output=True, text=True, input=stdin)
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestBasics(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -107,6 +109,7 @@ class TestBasics(unittest.TestCase):
         self.assertIn("directory", r.stderr.lower())
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestBatchBehaviour(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -164,6 +167,7 @@ class TestBatchBehaviour(unittest.TestCase):
         self.assertNotEqual(run(str(self.p / "nope.pdf")).returncode, 0)
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestFrontmatter(unittest.TestCase):
     def test_yaml_quoting(self):
         self.assertEqual(m.yaml_quote('Report: Q1 "final"'), '"Report: Q1 \\"final\\""')
@@ -175,6 +179,7 @@ class TestFrontmatter(unittest.TestCase):
         self.assertEqual(m.with_frontmatter("content", None), "content")
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestOcrIsLocalAndOptional(unittest.TestCase):
     """The OCR path must be a local OpenAI-compatible endpoint, not tesseract."""
 
@@ -223,6 +228,7 @@ class TestOcrIsLocalAndOptional(unittest.TestCase):
         self.assertIn("CUSTOM", engine.__dict__.values().__str__())
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestEndpointProbe(unittest.TestCase):
     def setUp(self):
         seen = []          # closure: `self` inside a request handler is NOT the TestCase
@@ -265,6 +271,7 @@ class TestEndpointProbe(unittest.TestCase):
         self.assertIn("llava", r.stdout)
 
 
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestOcrEndToEnd(unittest.TestCase):
     """End-to-end OCR against a stub OpenAI-compatible vision server.
 
@@ -358,6 +365,8 @@ class TestOcrEndToEnd(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.received, [], "no vision call should happen without --ocr")
 
+
+@unittest.skipUnless(HAS_MARKITDOWN, "markitdown is not installed and no skill venv was found")
 class TestTokenShieldingAndInspection(unittest.TestCase):
     def setUp(self):
         import tempfile

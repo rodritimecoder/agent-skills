@@ -5,16 +5,16 @@ Spawning LIGHTON_LAUNCHER directly skips the pinned-King/eviction logic, which
 is how a "just OCR this page" call can knock the primary coder out of VRAM.
 """
 
-import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ENGINE = Path(__file__).resolve().parent.parent / "scripts" / "ocr_engine.py"
-_spec = importlib.util.spec_from_file_location("ocr_engine", ENGINE)
-engine = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(engine)
+MODULES = Path(__file__).resolve().parent.parent / "modules"
+sys.path.insert(0, str(MODULES))
+
+import ocr_engine as engine
 
 
 class LightonStartCommand(unittest.TestCase):
