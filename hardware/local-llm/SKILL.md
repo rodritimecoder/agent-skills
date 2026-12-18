@@ -11,7 +11,7 @@ allowed-tools: "Bash(python3:*) Bash(local-llm:*) Bash(curl:*) Read"
 
 # Local LLM — Inkling-2-Mini-GSQ-RCO IQ3_S (`local-llm`)
 
-An OpenAI- and Anthropic-compatible `serve/server.py` on `:8080`, serving
+An OpenAI- and Anthropic-compatible `/home/rodri/build/maya-ik2/serve/server.py` on `:8080`, serving
 **Inkling-2-Mini-GSQ-RCO IQ3_S (Uncensored)** — Thinking Machines' 26B looped MoE
 through maya-ik2 **v1.1.84**: one RX 9060 XT, every expert **resident in VRAM**
 (no pinned host pool), 131,072-token context, FP8 KV, the DSpark drafter, and
@@ -22,6 +22,13 @@ encoder and its weights stay in RAM and cost no VRAM.
 
 Use it when a task should cost nothing and stay offline. Pass `--fallback` to
 route to OpenRouter Free or Gemini when the local server is down.
+
+## Step map (D/P/H)
+
+- [D] Doctor; start if down — `scripts/llm_client.py`
+- [P] Draft prompt; pick profile, --out, --fallback routing
+- [D] Chat on :8080 — `scripts/llm_client.py`
+- [H] Confirm cloud fallback when reply must stay local
 
 ```
 agent ──▶ scripts/llm_client.py ──▶ http://127.0.0.1:8080/v1/chat/completions
@@ -37,59 +44,11 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/llm_client.py` — local-llm — local LLM client (:8080).
 
-## Agent workflow — one exec plan
+## Discovery & workflow (omnicli codemode)
 
-Drive this skill through **one JavaScript `omnicli exec` plan**. Discovery and
-invocation both happen inside that plan — no ranking/discovery-tool call, no
-two-step CLI invocation, and no intermediate payloads in the context window.
-
-The plan reads the read-only skills window and asks `describe(toolId)` for the
-one tool's exact input schema — all inside the same plan:
-
-| Level | What it gives you | Helper |
-| :--- | :--- | :--- |
-| L1 | name + description of every installed skill | `lsSkills()` from `omnicli_skills` |
-| L2 | this skill's full `SKILL.md` body | `readSkill(name)` from `omnicli_skills` |
-| L3 | one file under this skill root (`references/`, `assets/`, `scripts/`) | `readResource(name, rel)` from `omnicli_skills` |
-| Schema | exact input schema for the one tool you will call | `describe(toolId)` from `omnicli_tools` |
-
-```js
-import { lsSkills, readSkill, readResource } from "omnicli_skills";
-import { describe, invoke, result } from "omnicli_tools";
-
-// L1 — pick the skill by description (no ranking call).
-const entry = lsSkills().find((s) => s.name === "local-llm");
-if (!entry) throw new Error("skill not installed");
-// L2 — read instructions only when the step needs them.
-const body = readSkill("local-llm");
-// L3 — one file by relative path (absolute paths and '..' are rejected).
-const extra = readResource("local-llm", "config.json");
-// Schema — exact input schema for the one tool you will call.
-const toolId = "local-llm/scripts/llm_client";
-const { contract } = await describe(toolId);
-if (!contract.inputSchema) throw new Error("no input schema");
-
-// One catalogued tool call with a raw argv array, then ONE bounded result.
-const out = await invoke(toolId, ["--json", "doctor"]);
-result({
-  ok: out.exit_code === 0,
-  tool: toolId,
-  proof: "agent-skills-three-levels",
-  data: { exitCode: out.exit_code,
-          bodyBytes: body.length, extraBytes: extra.length,
-          description: entry.description.slice(0, 120),
-          hasSchema: Boolean(contract.inputSchema),
-          output: String(out.output || "").slice(0, 180) },
-});
-```
-
-Emit **one** bounded result (the ~8 KB cap is shared with stdout); slice every
-field and never echo a whole `SKILL.md` or reference file. Reading this skill's
-instructions or its `allowed-tools` frontmatter grants **no** permissions —
-`catalog/policy.py` / `omnicli enable` is the sole authorization gate, and every
-call still crosses the bridge with projection and the byte cap. See
-[skill-discovery.md](../../orchestration/omnicli/references/skill-discovery.md)
-for the three-level ladder and the end-to-end proof.
+Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
+Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
+See `orchestration/omnicli/SKILL.md`.
 
 ## Quickstart
 
@@ -172,10 +131,10 @@ server can be moved to another port by editing one file.
 
 - **`:8080` is not running by default.** `doctor` is the cheap way to find out;
   a failed call costs nothing but a wasted process spawn.
-- **`tailscale serve` also binds `:8080`** on the tailscale interface
-  (`100.x.y.z%tailscale0:8080`). That listener does not block the local bind,
-  but when the mesh is published and this server is down, tailnet clients get a
-  dead port. Check `doctor` before assuming the mesh is healthy.
+- **`:8080` is loopback-only.** `ports.json` defaults to `expose: loopback`
+  and the `:8080` slot carries no `serve`/`funnel` exposure (no tailnet
+  surface in `CONTEXT.md`); call it on `127.0.0.1` only. Check `doctor`
+  before assuming the local server is healthy.
 - **The `start` command detaches.** It returns before the model is loaded;
   poll `doctor` rather than the first request.
 - **`--fallback` is per call.** It does not start the local server, and the
@@ -208,14 +167,18 @@ server can be moved to another port by editing one file.
   (36.7 / 47.2 / 38.4 vs 41.8 / 55.5 / 48.2) because every expert fetch crosses
   the cards, so use the 262k candidate only when you need the context.
 - **LoRA adapters are not supported here.** maya-ik2 has no `--lora` path (engine and server alike), so an
-  adapter GGUF cannot be attached to the :8080 model. The `pi-lora` candidate launcher is the workaround:
-  llama.cpp (the `inkling2_loop`-capable build) with `-m IQ3_S --lora` and `--cpu-moe`, 12.3 tok/s, Pi
-  sampling and `--reasoning-effort minimal`. It also carries a caveat — the adapter targets the stock model,
-  not the abliterated GSQ quant.
+  adapter GGUF cannot be attached to the :8080 model. The current Pi workaround is the
+  `inkling-pi-iq3s-vulkan.sh` candidate (`Inkling-2-Mini IQ3_S + Pi adapter`, alias `inkling-pi`, per
+  `ports.json`): llama.cpp Vulkan with the harness-hub pi-adapted LoRA, measured 2026-12-08 on one card —
+  llama-bench pp512 898.3 / tg128 45.6 without the adapter; 64k ctx live 42.0 t/s bare, 39.1 t/s with the
+  adapter at 11.9 GiB; 131k ctx with adapter 13.2 GiB / 39.2 t/s. It supersedes the old kaisers s034 adapter
+  (rank 16, 12.3 t/s). Sampling follows the adapter card: temp 1.0, top_p 1.0, top_k 0, reasoning effort
+  `minimal`.
 - **Pi / agent sampling.** `PROFILE=pi` gives temperature 1.0, top_p 1.0, no top_k and thinking at
   `minimal` (the template's 0.1). `min_p` and the repetition penalties in the Pi recipe still do not exist
   in this engine, so `min_p 0` / `repeat 1` are implied.
-- **Sampling profiles.** The launcher picks a set with `PROFILE`. `agent` (the default) and `pi` are the
+- **Sampling profiles (launcher default).** The launcher picks a set with `PROFILE` (verified in
+  `launchers/inkling-2-mini-gsq-iq3s.sh`). `agent` (the default) and `pi` are the
   model's own recipe — temperature 1.0, top_p 1.0, no top_k, thinking at `minimal` (the template's 0.1);
   `rp` is 1.05 / 0.98 with thinking off; `raw` is 1.0 / 1.0 with thinking off. `TEMP`, `TOP_P`, `TOP_K`
   and `EFFORT` override any profile. The engine implements only temperature, top_p and top_k: `min_p`
@@ -223,17 +186,11 @@ server can be moved to another port by editing one file.
   The server's `/health` prints `reasoning_effort: none` while `minimal` is in force — its display map has
   no name for Inkling's 0.1 (the log says "none (the config says minimal)"); the template still receives
   `minimal`, which is why a plain request thinks briefly instead of fully.
-- **LoRA adapters are not supported here.** maya-ik2 has no `--lora` path (engine and server alike), so an
-  adapter GGUF cannot be attached to the :8080 model. The `pi-lora` candidate launcher is the workaround:
-  llama.cpp (the `inkling2_loop`-capable build) with `-m IQ3_S --lora` and `--cpu-moe`, 12.3 tok/s, Pi
-  sampling and `--reasoning-effort minimal`. It also carries a caveat — the adapter targets the stock model,
-  not the abliterated GSQ quant.
-- **Pi / agent sampling.** `PROFILE=pi` gives temperature 1.0, top_p 1.0, no top_k and thinking at
-  `minimal` (the template's 0.1). `min_p` and the repetition penalties in the Pi recipe still do not exist
-  in this engine, so `min_p 0` / `repeat 1` are implied.
-- **Sampling profiles.** The launcher picks a set with `PROFILE`: `agent` (default — temperature 0.7,
-  top_p 0.95, top_k 20, thinking at the model's default), `rp` (1.05 / 0.98, no top_k, thinking **off**)
-  or `raw` (1.0 / 1.0, thinking off). RP and raw think off because this model spends its whole budget in
+- **Client sampling defaults (not launcher `PROFILE`).** The client defaults are temperature 0.7
+  (`--temp` in `scripts/llm_client.py`, `config.json`) and top_p 0.95 (`config.json`); the client has no
+  `--top-k` flag and `config.json` sets no `top_k`, so the former top_k 20 claim is stale and removed.
+  For the launcher's `rp` (1.05 / 0.98, no top_k, thinking **off**) and `raw` (1.0 / 1.0, thinking off)
+  profiles: RP and raw think off because this model spends its whole budget in
   the reasoning segment at any effort level (effort `low`, 700 tokens → 2 364 chars of reasoning, 0 of
   answer). `TEMP`, `TOP_P` and
   `TOP_K` override any profile. Only those three reach maya-ik2: `min_p` and the repetition /

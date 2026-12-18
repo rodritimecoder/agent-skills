@@ -1,7 +1,9 @@
 # 🐱 Kem Mode (`kem-mode`)
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 Kem Glitch's operating front door (folded together with the former `kem-thought` library) —
-36 steering principles distilled from Glitch Cat Club transcripts, the unified Kem-skill
+37 steering principles distilled from Glitch Cat Club transcripts, the unified Kem-skill
 trigger table, deterministic hooks for OpenCode and Antigravity, and `/kem-mode`.
 
 Lineage: Lauren Tan's `pstack` packages principles and operational skills behind `poteto-mode`
@@ -22,23 +24,29 @@ kem-mode/
 ├── opencode-plugin/
 │   └── kem-mode.js           # OpenCode V2 context + prompt hook (preamble + JIT injection)
 ├── harnesses/                # Host harness bindings (t3-code, gemini-antigravity, opencode, etc.)
-├── principles/               # 36 principles, one file each
+├── principles/               # 37 principles, one file each
 │   ├── INDEX.md              # generated catalogue: slug, when it applies, source reel
 │   ├── code-decides.md
 │   ├── ...
 ├── scripts/
 │   ├── build_index.py        # writes principles/INDEX.md; --check fails on drift
 │   ├── mode_cite.py          # check <artifact> [--require N] — fails on a missing citation
+│   ├── tag_steps.py          # check/suggest D/P/H step tags — [D] must resolve to an in-skill script
+│   ├── skill_fix.py          # six-tier SKILL.md audit/apply (imports the skill_fix_* libraries below)
+│   ├── skill_fix_hooks.py    # Tier 3A hook audit + prune drift guard (import-only; no CLI)
+│   ├── skill_fix_trace.py    # Tier 1A trace check (import-only; no CLI)
+│   ├── skill_fix_verify.py   # Tiers 2B/2A verify + freshness checks (import-only; no CLI)
 │   └── skill_usage.py        # OpenCode skill census + multi-harness injection receipts
 ├── tests/
 │   ├── kem_mode_plugin.test.mjs
 │   ├── test_agy_kem_mode_hook.py
 │   ├── test_loader_budget.py      # gates every skill/principle loader against silent truncation
 │   ├── test_mode_cite.py          # the citation gate's own tests
-│   ├── test_routing_coverage.py   # 36/36 routes, zero dangling slugs, SKILL.md byte budget
+│   ├── test_routing_coverage.py   # 37/37 routes, zero dangling slugs, SKILL.md byte budget
+│   ├── test_tag_steps.py          # the D/P/H step-tag gate's own tests (incl. the real SKILL.md)
 │   └── test_skill_usage.py
 └── references/
-    ├── routing.md            # 24-row task-shape → principle routing matrix (all 36 covered)
+    ├── routing.md            # 25-row task-shape → principle routing matrix (all 37 covered)
     └── voice.md              # how Kem speaks: structure, metaphors, sign-off
 ```
 
@@ -67,7 +75,8 @@ The H1 must contain every word of its slug, enforced by `test_principle_heading_
 **Evidence** — `define-done-first` · `prototype-the-decision` ·
 `give-it-hands-and-eyes` · `hold-out-the-tests` · `mutate-the-test` · `measure-then-claim` ·
 `cite-what-you-claim` · `fix-the-measuring-not-the-results` · `the-old-system-is-the-oracle` ·
-`verified-commit` · `state-the-invariant-first` · `check-the-judge` · `always-run-the-control`
+`verified-commit` · `state-the-invariant-first` · `check-the-judge` · `always-run-the-control` ·
+`observability-trace`
 
 **Craft & coordination** — `label-provenance` · `foundations-over-shiny-objects` · `no-code-comments`
 
@@ -86,8 +95,8 @@ measure, then claim — run the control first
 ```
 
 Each principle file is short enough to load on demand. `references/routing.md` holds the full
-24-row task-shape matrix for picking them, backed by a six-bucket quick router in `SKILL.md`:
-all 36 have at least one row, and the table is a default route rather than a whitelist, so
+25-row task-shape matrix for picking them, backed by a six-bucket quick router in `SKILL.md`:
+all 37 have at least one row, and the table is a default route rather than a whitelist, so
 naming a principle always works.
 
 ## How this was derived

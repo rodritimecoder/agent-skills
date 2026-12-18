@@ -68,3 +68,10 @@ does not exist, or marks an `untested:` row as `pass`.
 | `affected` maps changed files to pass watch globs and feature source citations | stack | test:test_s10_affected_checks_maps_diff_to_passes_and_features | pass |
 | `replay` measures past-incident recall against verification gates | stack | test:test_s11_replay_incidents_measures_recall | pass |
 | `audit` inspects all 8 lifecycle stages and exits 4 on any checking gap | stack | test:test_s12_audit_stack_flags_gaps_and_passes_covered | pass |
+| `audit` sdlc view on an empty repo reads gap/nothing for every stage and `self_checked` is empty | stack | test:test_s16_audit_sdlc_empty_repo_all_nothing | pass |
+| `audit` sdlc view lists self-checked stages (`align`, `plan`) for a self-only `.apiv` plan | stack | test:test_s17_audit_sdlc_self_only_plan_is_self_checked | pass |
+| `audit` sdlc align/plan read human/separate_reviewer on a signed plan with a filled §7 Findings line | stack | test:test_s18_audit_sdlc_signed_part7_plan_is_human_and_separate | pass |
+| `audit` sdlc verify grades `pass.json` only as partial/self_only | stack | test:test_s19_audit_sdlc_pass_only_verify_is_self_only | pass |
+| `audit` sdlc verify grades REVIEW.md-only and CODEOWNERS-only as partial/separate_reviewer | stack | test:test_s20_audit_sdlc_review_and_codeowners_only_verify_are_separate_partial | pass |
+| `audit` sdlc implement grades tests without mutation/property evidence as partial/code | stack | test:test_s21_audit_sdlc_tests_without_adv_is_partial_code | pass |
+| `audit` sdlc view leaves the 8-stage covered/gaps/exit semantics unchanged | stack | test:test_s22_audit_sdlc_full_fixture_preserves_top_level_semantics | pass |

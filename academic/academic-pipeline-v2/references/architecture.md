@@ -1,6 +1,6 @@
 # Academic Notes Pipeline v2 — Plan
 
-**Status:** Draft plan (no code yet), revised per feedback and per the 2026-10-25 audit corrections. This document plans to supersede v1 `academic-icm` for structuring + render **after v2 passes its own gates**; v1 remains the live implementation until then.
+**Status:** Implemented (runner, gates and tests exist; originally a draft plan), revised per feedback and per the 2026-10-25 audit corrections. This document plans to supersede v1 `academic-icm` for structuring + render **after v2 passes its own gates on a real course**; v1 was retired to `archived/` on 2026-12-10, so v2 is now the only pipeline (still draft until a real course passes). See `SKILL.md` for the current draft/status warning.
 **Goal:** Text-first ingestion (Canvas + Zoom) → parallel classifier sifting → ICM/Kem-structured corpus → three focused HTML outputs.
 **Principle:** Clean upstream, render downstream. Poison sits upstream. Code decides wherever it can.
 
@@ -62,14 +62,11 @@ Either may carry an **explainer video** (Zoom recording or local MP4). Store URL
 
 ## 5. Stage 2 — Sifting (parallel classifiers)
 
-**Concurrency (planned):** the local 26B classifier (Inkling-2-Mini-Unbound-v2, port 8080 per `ports.py list`) + free OpenRouter models (`openrouter-free`: nemotron, etc.) running in parallel, plus `free-swarm` fan-out. Repeated classifier prompts are skipped by the `glitch-cat/semantic-cache` Python module. Classifiers are cheap and fast — high-volume triage, not deep reasoning.
+**Concurrency (planned):** the local 26B classifier (port 8080 per `ports.py list`) running in parallel with `subagent-spaces` fan-out (the former `free-swarm`/`openrouter-free` routes retired 2026-12-10). Repeated classifier prompts are skipped by the `glitch-cat/semantic-cache` Python module. Classifiers are cheap and fast — high-volume triage, not deep reasoning.
 
-**`free-swarm` (real path `orchestration/free-swarm`):** it is not a CLI command. It is an OpenCode subagent skill. Invocation:
-1. Install once: `python3 orchestration/free-swarm/scripts/install.py` (symlinks the nine `free-*` agents into `~/.config/opencode/agents`).
-2. In a session: launch named read-only subagents such as `subagent(agent: "free-glm", ...)`, `free-minimax`, `free-lightning`, etc., with `background: true` for parallel fan-out.
-3. Outside the loop: `python3 orchestration/free-swarm/scripts/fanout.py --models glm,minimax,flint "<task>"` for deterministic fan-out with answers written to disk.
+**`subagent-spaces` fan-out:** launch harness-native subagents in-session, or run classifier jobs inside `subagent-spaces` rootless-Podman slots for isolation and disk-backed outputs.
 
-For this pipeline, fan the "extract 6-8 cues" / "tag topics" / "summarize tutorial solution" jobs across several `free-*` agents and merge or majority-vote the results.
+For this pipeline, fan the "extract 6-8 cues" / "tag topics" / "summarize tutorial solution" jobs across several parallel workers and merge or majority-vote the results.
 
 **`semantic-cache` (module path `glitch-cat/semantic-cache`):** this is an importable Python library, **not a CLI command**. Import it in code (e.g. `from glitch-cat.semantic_cache import ...`) rather than invoking a `semantic-cache` executable. It has no CLI entry, so the cache layer must be wired in code.
 
@@ -128,9 +125,9 @@ Three Kem/Glitch Cat skills anchor the pipeline. Each maps to a distinct concern
 - **How implemented (planned):** digestion prompts (is_admin_fluff, is_duplicate, topic_tag, quality_score, cue_candidate, node_type) get routed — easy ones to the cheapest free 9B, harder ones to the local 26B (Inkling-2-Mini-Unbound-v2, :8080). Shadow verification catches bad classifier outputs; harvested failures feed back into better prompts. Replaces ad-hoc fan-out with measured routing + verification + learning.
 - **Why here:** this is the digestion engine — "mix of free models + classifiers in parallel with quality control."
 
-### 7.2 `free-swarm` (path `orchestration/free-swarm`) — parallel fan-out (digestion + conversion)
-- **What:** nine zero-cost OpenCode models exposed as named read-only subagents; fan a task out to all of them at once for independent answers, majority votes, long-context reads, cheap parallel review.
-- **How invoked:** install agents with `python3 orchestration/free-swarm/scripts/install.py`, then either launch `free-*` subagents in-session or run `python3 orchestration/free-swarm/scripts/fanout.py --models glm,minimax,flint "<task>"` for disk-backed fan-out.
+### 7.2 `subagent-spaces` — parallel fan-out (digestion + conversion)
+- **What:** parallel classifier workers (harness-native subagents in-session, or rootless Podman slots via `subagent-spaces`) for independent answers, majority votes, long-context reads, cheap parallel review.
+- **How invoked:** launch native subagents in-session, or run jobs in `subagent-spaces` slots with outputs written to disk.
 - **How implemented (planned):** for each week's notes, fan the "extract 6-8 cues" / "tag topics" / "summarize tutorial solution" jobs across several of the 9 models in parallel, then take a majority vote or merge. For Cornell conversion, parallel subagents per note so the whole course converts in one pass. Cheap and fast because they're all free-tier.
 - **Why here:** this is the "speed up digestion" and "turn stuff to cornell/anki" accelerator — parallelism across models.
 
@@ -141,7 +138,7 @@ Three Kem/Glitch Cat skills anchor the pipeline. Each maps to a distinct concern
 
 ### Kem playbook (operating discipline across all stages)
 - **Code decides wherever it can.** Deterministic filters (empty links, size thresholds, week-range scope) run in code; models only judge ambiguity. `eval-router`'s complexity classifier is the boundary.
-- **The poison sits upstream.** Sift before structuring; `free-swarm` votes filter garbage before it hits the corpus.
+- **The poison sits upstream.** Sift before structuring; parallel fan-votes filter garbage before it hits the corpus.
 - **Always run the control.** Every phase ends with Launch -> Doctor -> Drive -> Evidence -> Cleanup; per-stage gates (hard stops on failure) with serialized evidence.
 - **A skill is instructions; a hook is code that ALWAYS runs.** Guard-hooks protect destructive ops; don't rely on model obedience.
 - **A judge that shares the author's context is not a judge.** Independent context for the 0-context gate.
@@ -156,7 +153,7 @@ write `05_verify/step_05.json`.
 - **Stage 2 (sift) gate `[D]+[P]`:** markdown + KaTeX balance; classifier confidence floor (low-confidence items routed to review queue, not auto-dropped); no `.vtt` in DOM. Output: `step_02.json`.
 - **Stage 3 (structure) gate `[D]`:** schema (JSON shape, stem inheritance, source linkage via OKF v0.2); one-home-per-fact check; STALE detection by mtime. Output: `step_03.json`.
 - **Stage 4 (render) gate `[D]`:** render smoke - each HTML parses, no console errors, constellation/anki/cornell each load; Anki UI loads from viz.html-derived template. Output: `step_04.json`.
-- **Stage 5 (final) gate `[P]`:** 0-context judge (`jev-decision`, independent context) accepts a sample; range server optional (constellation video drawers degrade gracefully). Output: `step_05.json`.
+- **Stage 5 (final) gate `[P]`:** Fresh-context judge (opencode `judge` agent, `opencode-go/claude-haiku-5-5`, via `scripts/gates.py` `cli_judge`) accepts the final sample; skipped when no judge is provided. Output: `step_05.json`.
 
 Exit codes gate CI. "Always run the control."
 
@@ -167,7 +164,7 @@ Exit codes gate CI. "Always run the control."
 | `canvas-cli`, `zoom-recorder`, `markitdown-cli` (ingestion) | `academic-icm` monolithic orchestrator |
 | `cornell-notes` skill (white-page renderer) | `viz.html` mega-page → 3 focused HTMLs |
 | `okf-architect` (OKF v0.2 curriculum architecture) | `CURRICULUM_TREE.md` manual tree |
-| `free-swarm` (`orchestration/free-swarm` subagents + fanout) | ad-hoc parallel fan-out |
+| `subagent-spaces` (Podman slots + native subagents) | ad-hoc parallel fan-out |
 
 ## 10. Phased rollout (validation-first)
 

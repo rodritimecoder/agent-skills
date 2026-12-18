@@ -91,6 +91,13 @@ MODEL_REGISTRY = {
         "path": MODELS_DIR / "crisperwhisper-2-large-q4_k.gguf",
         "desc": "CrisperWhisper 2.0 Large Q4_K (7.2x real-time verbatim ASR)",
     },
+    "cohere": {
+        "family": "cohere_asr2",
+        "task": "asr",
+        "path": MODELS_DIR / "cohere-transcribe-2.0-nano-q8_0.gguf",
+        "server_id": "cohere-asr",
+        "desc": "Cohere Transcribe 2 Nano 450M Q8_0 streaming ASR (primary on CPU :8087; language tag must be primary subtag, e.g. en)",
+    },
     # TTS Models
     "supertonic": {
         "family": "supertonic",

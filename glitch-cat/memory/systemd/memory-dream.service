@@ -1,0 +1,10 @@
+[Unit]
+Description=Memory dream cycle (observe -> dream -> gate)
+After=default.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /home/rodri/src/my-agent-skills/glitch-cat/memory/_tools/cycle.sh
+
+[Install]
+WantedBy=default.target

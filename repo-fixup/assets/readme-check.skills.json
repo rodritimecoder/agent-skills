@@ -1,0 +1,11 @@
+{
+  "scan_files": ["README.md", "INDEX.md"],
+  "require_root_readme": true,
+  "abs_patterns_mode": "extend",
+  "abs_path_patterns": [],
+  "skills": {
+    "enabled": true,
+    "marker": "SKILL.md",
+    "require_marker_link": true
+  }
+}

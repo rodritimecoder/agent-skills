@@ -30,6 +30,10 @@ class TestCheckReadmes(unittest.TestCase):
             "---\nname: canvas-cli\ndescription: demo\n---\n# canvas-cli\n",
         )
         write(self.skill / "README.md", "# canvas-cli — demo skill\n\nSee [SKILL.md](./SKILL.md).\n")
+        write(
+            self.root / "academic" / "README.md",
+            "# academic\n\n| Skill |\n| :--- |\n| **[`canvas-cli`](./canvas-cli)** | demo |\n",
+        )
 
     def run_checker(self, *extra):
         return subprocess.run(
@@ -49,6 +53,12 @@ class TestCheckReadmes(unittest.TestCase):
         proc = self.run_checker()
         self.assertEqual(proc.returncode, 1)
         self.assertIn("FAIL missing-skill-readme academic/canvas-cli", proc.stdout)
+
+    def test_missing_domain_table_row_fails(self):
+        write(self.root / "academic" / "README.md", "# academic\n\nNo table.\n")
+        proc = self.run_checker()
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("FAIL missing-domain-table-row academic/canvas-cli", proc.stdout)
 
     def test_missing_domain_readme_fails(self):
         (self.root / "hardware" / "README.md").unlink()

@@ -1,0 +1,20 @@
+{
+  "kem-observe": {
+    "command": ["python3", "-m", "unittest", "discover", "-s", "glitch-cat/kem-observe/tests", "-p", "test_*.py"],
+    "cwd": ".",
+    "timeoutSeconds": 300,
+    "scoreName": "verification"
+  },
+  "kem-mode": {
+    "command": ["python3", "-m", "unittest", "discover", "-s", "glitch-cat/kem-mode/tests", "-p", "test_routing_coverage.py"],
+    "cwd": ".",
+    "timeoutSeconds": 300,
+    "scoreName": "verification"
+  },
+  "apiv-loop": {
+    "command": ["python3", "-m", "unittest", "discover", "-s", "glitch-cat/apiv-loop/tests", "-p", "test_*.py"],
+    "cwd": ".",
+    "timeoutSeconds": 300,
+    "scoreName": "verification"
+  }
+}

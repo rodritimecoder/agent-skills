@@ -18,6 +18,8 @@ No model is involved. The gate is a pixel diff, and it can fail.
     sprite-forge map    stage/ --into sprites.js --name conductor
     sprite-forge verify stage/                  # the gate
     sprite-forge verify stage/ --mutate 3       # proves the gate can fail
+    sprite-forge particles reel.mp4 --rect 140,640,520,360 --from 2.5 --to 10.0 --map 16x10 -o stage/
+    sprite-forge particles-verify stage/
 
 Exit codes: 0 pass, 1 fail, 2 usage error.
 """
@@ -712,6 +714,281 @@ def cmd_motion_verify(args) -> int:
     return 0 if report["pass"] else 1
 
 
+def frame_particles(path: Path, tol: int, min_size: int, max_cells: float,
+                    pitch: float) -> list[dict]:
+    im = Image.open(path).convert("RGB")
+    px = im.load()
+    w, h = im.size
+    bg = border_bg(px, w, h, tol)
+    mask = bytearray(w * h)
+    for y in range(h):
+        base = y * w
+        for x in range(w):
+            mask[base + x] = 1 if dist(px[x, y], bg) > tol else 0
+    dets = []
+    for part in components(mask, w, h):
+        if len(part) < min_size:
+            continue
+        xs = [p % w for p in part]
+        ys = [p // w for p in part]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        if x0 <= 1 or y0 <= 1 or x1 >= w - 2 or y1 >= h - 2:
+            continue
+        bw, bh = x1 - x0 + 1, y1 - y0 + 1
+        if bw < 3 or bh < 3:
+            continue
+        if bw > max_cells * pitch or bh > max_cells * pitch:
+            continue
+        votes: Counter = Counter(px[p % w, p // w] for p in part)
+        dets.append({
+            "bbox_px": [x0, y0, bw, bh],
+            "cx_px": round(sum(xs) / len(xs), 2),
+            "cy_px": round(sum(ys) / len(ys), 2),
+            "area": len(part),
+            "hex": hexed(votes.most_common(1)[0][0]),
+        })
+    return dets
+
+
+def track_series(per_frame: list[list[dict]], origins: list[tuple],
+                 pitch: float) -> tuple[list[dict], list[list[dict]]]:
+    tracks: list[dict] = []
+    series: list[list[dict]] = []
+    for fi, dets in enumerate(per_frame):
+        ox, oy = origins[fi]
+        art = []
+        for d in dets:
+            art.append({
+                "x": round((d["cx_px"] - ox) / pitch, 3),
+                "y": round((d["cy_px"] - oy) / pitch, 3),
+                "w": round(d["bbox_px"][2] / pitch, 3),
+                "h": round(d["bbox_px"][3] / pitch, 3),
+                "area": d["area"], "hex": d["hex"], "bbox_px": d["bbox_px"],
+            })
+        cand = []
+        for di, d in enumerate(art):
+            for t in tracks:
+                if fi - t["last_frame"] <= 3:
+                    err = max(abs(d["x"] - t["x"]), abs(d["y"] - t["y"]))
+                    if err <= 2.5:
+                        cand.append((err, di, t["id"]))
+        cand.sort()
+        used_d: set[int] = set()
+        used_t: set[int] = set()
+        assign: dict[int, int] = {}
+        for _, di, tid in cand:
+            if di in used_d or tid in used_t:
+                continue
+            assign[di] = tid
+            used_d.add(di)
+            used_t.add(tid)
+        frame = []
+        for di, d in enumerate(art):
+            if di in assign:
+                tid = assign[di]
+                tracks[tid].update(last_frame=fi, x=d["x"], y=d["y"])
+            else:
+                tid = len(tracks)
+                tracks.append({"id": tid, "last_frame": fi, "x": d["x"], "y": d["y"],
+                               "first_frame": fi})
+            frame.append({"track": tid, **{k: d[k] for k in
+                          ("x", "y", "w", "h", "area", "hex", "bbox_px")}})
+        series.append(frame)
+    summary = [{"id": t["id"], "first_frame": t["first_frame"],
+                "last_frame": t["last_frame"]} for t in tracks]
+    return summary, series
+
+
+def _q(v: float, grid: float = 0.25) -> float:
+    return round(round(v / grid) * grid, 3)
+
+
+def _qhex(h: str) -> str:
+    return "#" + "".join("%02x" % min(255, round(int(h[i:i + 2], 16) / 32) * 32)
+                         for i in (1, 3, 5))
+
+
+def signature(frame: list[dict]) -> tuple:
+    return tuple(sorted((d["track"], _q(d["x"]), _q(d["y"]), _q(d["w"]),
+                         _q(d["h"]), _qhex(d["hex"])) for d in frame))
+
+
+def steps_from_series(series: list[list[dict]]) -> list[dict]:
+    steps = []
+    for sig, hold in run_lengths([signature(f) for f in series]):
+        steps.append({
+            "particles": [{"track": t, "x": x, "y": y, "w": w, "h": h, "hex": hx}
+                          for t, x, y, w, h, hx in sig],
+            "holds": hold,
+        })
+    return steps
+
+
+def build_sheet(files: list[Path], series: list[list[dict]], steps: list[dict],
+                out: Path) -> None:
+    from PIL import ImageDraw
+    starts = []
+    at = 0
+    for s in steps:
+        starts.append(at)
+        at += s["holds"]
+    starts = starts[:12]
+    if not starts:
+        return
+    tiles = []
+    for fi in starts:
+        im = Image.open(files[fi]).convert("RGB")
+        draw = ImageDraw.Draw(im)
+        for d in series[fi]:
+            x0, y0, bw, bh = d["bbox_px"]
+            draw.rectangle([x0, y0, x0 + bw - 1, y0 + bh - 1], outline=(0, 255, 0), width=2)
+        im.thumbnail((340, 340))
+        tiles.append(im)
+    cols = 3
+    rows = (len(tiles) + cols - 1) // cols
+    tw = max(t.width for t in tiles)
+    th = max(t.height for t in tiles)
+    sheet = Image.new("RGB", (cols * tw, rows * th), (30, 30, 30))
+    for i, t in enumerate(tiles):
+        sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
+    sheet.save(out)
+
+
+def cmd_particles(args) -> int:
+    reel = Path(args.reel)
+    if not reel.exists():
+        sys.exit(f"sprite-forge: no such reel: {reel}")
+    if args.to <= args.from_:
+        sys.exit("sprite-forge: --to must be after --from")
+    rect = parse_rect(args.rect)
+    w, h = parse_map(args.map)
+    info = probe(reel)
+    fps = info.get("fps") or 30.0
+
+    with tempfile.TemporaryDirectory() as tmp:
+        files = extract_range(reel, args.from_, args.to, rect, Path(tmp) / "frames")
+        metrics = [frame_metrics(f, args.tol) for f in files]
+        present = [m for m in metrics if m]
+        absent = sum(1 for m in metrics if not m)
+        if present:
+            ox = sorted(m["bbox"][0] for m in present)
+            oy = sorted(m["bbox"][1] for m in present)
+            med = (ox[len(ox) // 2], oy[len(oy) // 2])
+        else:
+            med = (0, 0)
+        if args.pitch:
+            pitch = args.pitch
+        else:
+            if len(present) < 4:
+                sys.exit("sprite-forge: fewer than 4 frames with a body in this window "
+                         "(pass --pitch for body-less crops such as a caption glyph)")
+            ref = max(present, key=lambda m: m["bbox"][2])
+            pitch = ref["bbox"][2] / w
+        origins = [med] * len(metrics)
+        per_frame = [frame_particles(f, args.tol, args.min_size,
+                                     args.max_cells, pitch) for f in files]
+        summaries, series = track_series(per_frame, origins, pitch)
+        steps = steps_from_series(series)
+        frames_with = sum(1 for s in series if s)
+        if args.out:
+            stage = Path(args.out)
+            stage.mkdir(parents=True, exist_ok=True)
+            build_sheet(files, series, steps, stage / "sheet.png")
+
+    total = sum(s["holds"] for s in steps)
+    particles = {
+        "stage": {"reel": str(reel.resolve()), "rect": list(rect), "map": [w, h]},
+        "window": {"from": args.from_, "to": args.to, "frames": len(series),
+                   "fps": fps, "absent_frames": absent,
+                   "frames_with_particles": frames_with},
+        "pitch": pitch,
+        "tracks": summaries,
+        "steps": steps,
+        "series": series,
+    }
+
+    if args.out:
+        (Path(args.out) / "particles.json").write_text(
+            json.dumps(particles, indent=2) + "\n")
+
+    if args.json:
+        print(json.dumps(particles, indent=2))
+        return 0
+
+    print(f"particles  {len(series)} frames  {args.from_:.2f}s–{args.to:.2f}s"
+          f"  pitch {pitch:.2f}  tracks {len(summaries)}  frames-with {frames_with}")
+    for i, s in enumerate(steps):
+        desc = "; ".join(f"#{p['track']} ({p['x']:.2f},{p['y']:.2f}) "
+                         f"{p['w']:.2f}x{p['h']:.2f} {p['hex']}"
+                         for p in s["particles"]) or "empty"
+        print(f"  step {i:<3} holds {s['holds']:<3} {desc}")
+    if args.out:
+        print(f"\nwrote {args.out}/particles.json and sheet.png "
+              f"({min(len(steps), 12)} step frames)")
+    return 0
+
+
+def expand_steps(steps: list[dict], n: int) -> list[list[dict]]:
+    out = []
+    for s in steps:
+        out.extend([s["particles"]] * s["holds"])
+    if len(out) < n:
+        out += [out[-1] if out else []] * (n - len(out))
+    return out[:n]
+
+
+def cmd_particles_verify(args) -> int:
+    stage = Path(args.stage)
+    label = stage.resolve().name
+    path = stage / "particles.json"
+    if not path.exists():
+        sys.exit(f"sprite-forge: {path} missing — run `particles` first")
+    data = json.loads(path.read_text())
+    steps = data.get("steps")
+    series = data.get("series")
+    if not steps or series is None:
+        sys.exit("sprite-forge: particles.json carries no steps/series — re-run `particles`")
+    if args.mutate is not None:
+        if not 0 <= args.mutate < len(steps):
+            sys.exit(f"sprite-forge: --mutate wants a step 0..{len(steps) - 1}")
+        if not steps[args.mutate]["particles"]:
+            sys.exit(f"sprite-forge: step {args.mutate} has no particles to mutate")
+        steps = json.loads(json.dumps(steps))
+        steps[args.mutate]["particles"][0]["x"] += 1.0
+    n = len(series)
+    predicted = expand_steps(steps, n)
+    pos_err = 0.0
+    tint_err = 0
+    mismatches = 0
+    for actual, pred in zip(series, predicted):
+        amap = {d["track"]: d for d in actual}
+        pmap = {d["track"]: d for d in pred}
+        if set(amap) != set(pmap):
+            mismatches += 1
+            pos_err = max(pos_err, 1.0)
+        for tid in set(amap) & set(pmap):
+            pos_err = max(pos_err, abs(amap[tid]["x"] - pmap[tid]["x"]),
+                          abs(amap[tid]["y"] - pmap[tid]["y"]))
+            tint_err = max(tint_err, dist(rgb(amap[tid]["hex"]), rgb(pmap[tid]["hex"])))
+    ok = pos_err <= args.max_error and tint_err <= args.max_tint and mismatches == 0
+    report = {"stage": str(stage), "frames": n, "steps": len(steps),
+              "max_pos_error": round(pos_err, 3), "unit": "art cells",
+              "max_tint_error": tint_err, "track_mismatches": mismatches,
+              "mutated_step": args.mutate, "pass": ok}
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0 if ok else 1
+    print(f"particles-verify  {label}  {n} frames  {len(steps)} steps"
+          f"  (steps replayed against the measurement)")
+    if args.mutate is not None:
+        print(f"  step {args.mutate} shifted +1.0 cells — the gate must reject this")
+    print(f"  max position error {pos_err:.3f} art cells  (limit {args.max_error})")
+    print(f"  max tint error {tint_err}  (limit {args.max_tint})"
+          f"   track mismatches {mismatches}")
+    print(("PASS" if ok else "FAIL") + f"  {label}")
+    return 0 if ok else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="sprite-forge", description=__doc__.splitlines()[0], epilog='Exit codes: 0 pass, 1 fail, 2 usage error, 3 runtime/dependency unavailable.')
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -764,6 +1041,31 @@ def main() -> int:
     p.add_argument("--max-tint", type=int, default=12)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_motion_verify)
+
+    p = sub.add_parser("particles", help="track notes/dots/stars above a body over a window")
+    p.add_argument("reel")
+    p.add_argument("--rect", required=True)
+    p.add_argument("--from", dest="from_", type=float, required=True)
+    p.add_argument("--to", type=float, required=True)
+    p.add_argument("--map", required=True)
+    p.add_argument("--tol", type=int, default=BG_TOL)
+    p.add_argument("--pitch", type=float,
+                   help="art-cell pitch in px (default: from the widest body bbox)")
+    p.add_argument("--min-size", type=int, default=12,
+                   help="ignore components smaller than this many pixels")
+    p.add_argument("--max-cells", type=float, default=6.0,
+                   help="ignore components wider/taller than this many art cells (bodies)")
+    p.add_argument("-o", "--out")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_particles)
+
+    p = sub.add_parser("particles-verify", help="replay the particle steps against the measurement")
+    p.add_argument("stage")
+    p.add_argument("--max-error", type=float, metavar="CELLS", default=0.5)
+    p.add_argument("--max-tint", type=int, default=40)
+    p.add_argument("--mutate", type=int, help="shift one step +1.0 cells to prove the gate fails")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_particles_verify)
 
     args = parser.parse_args()
     return args.func(args)

@@ -25,6 +25,14 @@ allowed-tools: "Bash(agent-reach:*) Bash(python3:*) Bash(opencli:*) Bash(rdt:*) 
 - **Backend health check**: Run `agent-reach doctor --json` to verify active backends before dispatching.
 - **Routing**: This file contains routing tables and quick recipes; load specialized reference runbooks on-demand from `references/{search,social,career,dev,web,video,finance}.md`.
 
+## Step map (D/P/H)
+
+- [P] Route intent to platform/runbook; doctor-check backend
+- [P] Resolve null backend/auth via runbook first
+- [P] Fetch/search platforms; combine sources in parallel
+- [D] Token-shield/project results — `scripts/reach_filter.py`
+- [P] Synthesize findings across sources
+
 ---
 
 ## Available scripts

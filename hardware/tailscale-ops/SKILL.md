@@ -18,6 +18,13 @@ Use this skill to check whether a remote compute/GPU node is online, to apply or
 inspect what this workstation advertises on the tailnet, or to send files to
 another machine.
 
+## Step map (D/P/H)
+
+- [D] Status/peers/doctor inspect — `scripts/ts_ops.sh`
+- [P] Judge live vs declared surface; pick sync target
+- [D] Sync declared surface — `scripts/ts_ops.sh`
+- [H] Approve funnel/manifest exposure changes
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
@@ -25,59 +32,11 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/ts_ops.sh` — Reconcile, inspect and repair the exposed tailnet surface.
 
-## Agent workflow — one exec plan
+## Discovery & workflow (omnicli codemode)
 
-Drive this skill through **one JavaScript `omnicli exec` plan**. Discovery and
-invocation both happen inside that plan — no ranking/discovery-tool call, no
-two-step CLI invocation, and no intermediate payloads in the context window.
-
-The plan reads the read-only skills window and asks `describe(toolId)` for the
-one tool's exact input schema — all inside the same plan:
-
-| Level | What it gives you | Helper |
-| :--- | :--- | :--- |
-| L1 | name + description of every installed skill | `lsSkills()` from `omnicli_skills` |
-| L2 | this skill's full `SKILL.md` body | `readSkill(name)` from `omnicli_skills` |
-| L3 | one file under this skill root (`references/`, `assets/`, `scripts/`) | `readResource(name, rel)` from `omnicli_skills` |
-| Schema | exact input schema for the one tool you will call | `describe(toolId)` from `omnicli_tools` |
-
-```js
-import { lsSkills, readSkill, readResource } from "omnicli_skills";
-import { describe, invoke, result } from "omnicli_tools";
-
-// L1 — pick the skill by description (no ranking call).
-const entry = lsSkills().find((s) => s.name === "tailscale-ops");
-if (!entry) throw new Error("skill not installed");
-// L2 — read instructions only when the step needs them.
-const body = readSkill("tailscale-ops");
-// L3 — one file by relative path (absolute paths and '..' are rejected).
-const extra = readResource("tailscale-ops", "scripts/ts_ops.sh");
-// Schema — exact input schema for the one tool you will call.
-const toolId = "tailscale-ops/scripts/ts_ops";
-const { contract } = await describe(toolId);
-if (!contract.inputSchema) throw new Error("no input schema");
-
-// One catalogued tool call with a raw argv array, then ONE bounded result.
-const out = await invoke(toolId, ["--json", "status"]);
-result({
-  ok: out.exit_code === 0,
-  tool: toolId,
-  proof: "agent-skills-three-levels",
-  data: { exitCode: out.exit_code,
-          bodyBytes: body.length, extraBytes: extra.length,
-          description: entry.description.slice(0, 120),
-          hasSchema: Boolean(contract.inputSchema),
-          output: String(out.output || "").slice(0, 180) },
-});
-```
-
-Emit **one** bounded result (the ~8 KB cap is shared with stdout); slice every
-field and never echo a whole `SKILL.md` or reference file. Reading this skill's
-instructions or its `allowed-tools` frontmatter grants **no** permissions —
-`catalog/policy.py` / `omnicli enable` is the sole authorization gate, and every
-call still crosses the bridge with projection and the byte cap. See
-[skill-discovery.md](../../orchestration/omnicli/references/skill-discovery.md)
-for the three-level ladder and the end-to-end proof.
+Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
+Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
+See `orchestration/omnicli/SKILL.md`.
 
 ## Policy: the manifest owns the tailnet
 
@@ -85,7 +44,7 @@ for the three-level ladder and the end-to-end proof.
 reconciles the machine to it:
 
 ```json
-"tailscale": { "root": 3773, "paths": { "/chat": 7778 } }
+"tailscale": { "root": 3773, "paths": { "/chat": 7778, "/omni": 8790 } }
 ```
 
 - `tailscale.root` is the `:443 /` backend (t3-code).

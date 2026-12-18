@@ -86,7 +86,7 @@ test("maxCalls refuses a call before it runs", async () => {
   assert.deepEqual(result.calls.map((call) => call.status), ["ok", "ok"]);
 });
 
-test("a tool disabled by policy is rejected before its executor runs", async () => {
+test("a tool disabled by policy is hidden from the sandbox and never runs", async () => {
   const entry = makeTool("alpha/echo", "Echo the given text back", "should not run");
   const result = await executeCodemode({
     code: "await tools.alpha_echo({ text: 'x' });",
@@ -94,7 +94,7 @@ test("a tool disabled by policy is rejected before its executor runs", async () 
   });
   assert.equal(result.ok, false);
   assert.equal(entry.runs.length, 0);
-  assert.match(result.error, /tool "alpha\/echo" is disabled by policy/);
+  assert.match(result.error, /tools\.alpha_echo does not exist/);
   assert.match(result.error, /No tool calls were made\./);
 });
 
@@ -109,7 +109,7 @@ test("policy.json decides without an explicit decide callback", async () => {
     const denied = await executeCodemode({ code: "await tools.alpha_echo({});", tools: [echo.tool], skills: [], storePath: null });
     assert.equal(denied.ok, false);
     assert.equal(echo.runs.length, 0);
-    assert.match(denied.error, /disabled by policy/);
+    assert.match(denied.error, /tools\.alpha_echo does not exist/);
     const allowed = await executeCodemode({ code: "text(await tools.alpha_write({}));", tools: [write.tool], skills: [], storePath: null });
     assert.equal(allowed.ok, true);
     assert.match(allowed.text, /good/);
@@ -146,7 +146,7 @@ test("an explicit policy.json disable overrides a DB-enabled tool", async () => 
     const result = await executeCodemode({ code: "await tools.alpha_echo({});", tools: [entry.tool], skills: [], storePath: null });
     assert.equal(result.ok, false);
     assert.equal(entry.runs.length, 0);
-    assert.match(result.error, /tool "alpha\/echo" is disabled by policy/);
+    assert.match(result.error, /tools\.alpha_echo does not exist/);
   } finally {
     if (previous === undefined) delete process.env.OMNICLI_DB; else process.env.OMNICLI_DB = previous;
     fs.rmSync(dir, { recursive: true, force: true });
@@ -162,17 +162,56 @@ test("a DB-disabled or enabled-less tool without a policy entry still fails clos
     const denied = await executeCodemode({ code: "await tools.alpha_echo({});", tools: [disabled.tool], skills: [], storePath: null });
     assert.equal(denied.ok, false);
     assert.equal(disabled.runs.length, 0);
-    assert.match(denied.error, /disabled by policy/);
+    assert.match(denied.error, /tools\.alpha_echo does not exist/);
 
     const unset = makeTool("beta/search", "Search the document index for matches", "should not run");
     const closed = await executeCodemode({ code: "await tools.beta_search({});", tools: [unset.tool], skills: [], storePath: null });
     assert.equal(closed.ok, false);
     assert.equal(unset.runs.length, 0);
-    assert.match(closed.error, /disabled by policy/);
+    assert.match(closed.error, /tools\.beta_search does not exist/);
   } finally {
     if (previous === undefined) delete process.env.OMNICLI_DB; else process.env.OMNICLI_DB = previous;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("disabled tools are absent from ALL_TOOLS and searchTools; searchSkills finds zero-tool skills by body and returns SKILL.md location", async () => {
+  const dir = temp();
+  try {
+    const mdPath = path.join(dir, "leanrea", "SKILL.md");
+    fs.mkdirSync(path.dirname(mdPath), { recursive: true });
+    fs.writeFileSync(mdPath, "---\nname: leanrea\ndescription: Desktop app inspection utility.\n---\n\nReverse engineer an Electron app.asar bundle and decompile it.\n");
+    const echo = makeTool("alpha/echo", "Echo the given text back", "ok");
+    const write = makeTool("alpha/write", "Write a file to disk", "ok");
+    const search = makeTool("beta/search", "Search the document index for matches", "ok");
+    const result = await executeCodemode({
+      code: [
+        'text(ALL_TOOLS.map((tool) => tool.name).sort().join(","));',
+        'text(JSON.stringify((await searchTools("write", { limit: 5 })).map((tool) => tool.name)));',
+        'text(JSON.stringify(await searchSkills("electron asar", { limit: 3 })));',
+        'text(JSON.stringify(await describeNamespace("leanrea")));',
+        'text(String(await api("leanrea")).slice(0, 300));',
+        'text(JSON.stringify(await searchSkills("leanrea", { limit: 2 })));',
+      ].join("\n"),
+      tools: [echo.tool, write.tool, search.tool],
+      skills: [{ name: "leanrea", description: "Desktop app inspection utility.", md_path: mdPath }],
+      storePath: null,
+      decide: (id) => id !== "alpha/write",
+    });
+    assert.equal(result.ok, true, result.text);
+    assert.match(result.text, /alpha_echo,beta_search/);
+    assert.doesNotMatch(result.text, /alpha_write/);
+    assert.match(result.text, /\[\{"name":"leanrea","description":"Desktop app inspection utility\.","location":"[^"]*leanrea[\\/]SKILL\.md"\}\]/);
+    assert.match(result.text, /"md_path":"[^"]*leanrea[\\/]SKILL\.md"/);
+    assert.match(result.text, /Desktop app inspection utility\./);
+
+    const invalid = await executeCodemode({
+      code: "await searchSkills(42);",
+      tools: [], skills: [], storePath: null, decide: () => true,
+    });
+    assert.equal(invalid.ok, false);
+    assert.match(invalid.error, /expects a query string/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("a catalogue tool without _execute runs through buildToolArgv and execFile", async (t) => {

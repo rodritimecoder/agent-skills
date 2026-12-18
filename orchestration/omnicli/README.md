@@ -6,7 +6,7 @@ Exec-only Code Mode gateway over the workstation tool catalog: one `codemode{cod
 
 Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here.
 
-The harness tool is `codemode{code}`: `code` is the raw body of an async function (not JSON, no fence); only what you `return`/`text()` comes back. Inside the script, discover with `await api(...)`, `searchTools(q)`, `describeTool(n)` / `describeNamespace(n)`, then call `await tools.<name>(args)` and `models.*`.
+The harness tool is `codemode{code}`: `code` is the raw body of an async function (not JSON, no fence); only what you `return`/`text()` comes back. Inside the script, discover with `await api(...)`, `searchTools(q)`, `describeTool(n)` / `describeNamespace(n)`, `searchSkills(q)` (returns skill `SKILL.md` locations), then call `await tools.<name>(args)` and `models.*`. Only policy-enabled tools are exposed.
 
 ```bash
 omnicli exec plan.mjs      # CLI equivalent of codemode; also -c '<js>' or -

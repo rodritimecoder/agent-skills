@@ -11,7 +11,7 @@ description: >
   4-corner coordinates with calibrated confidence) without open-ended prose. The client
   names the served model in every result. The server roster and swapping belongs to model-layer.
 compatibility: "Requires a decision server on :8083 answering /v1/systemone (noul | choice | score). h2o-lightning-4b v2 (stock Q5_K_M + F16 projector) runs behind the h2o-serve shim with its pinned llama.cpp on :8621; Valen-Decision-1.5 runs on its own `valen` runtime (gguf-runtime 0.2.0, CPU) with bbox served natively; Valen int4 is stock llama.cpp + valen_int4_serve (text only); GLiDE-0.4B runs behind glide-serve with a private llama.cpp encoder. Set DECISION_REQUIRE_H2O=1 to reject any other slot occupant."
-allowed-tools: "Bash(python3:*) Bash(decision-model:*) Bash(h2o-serve:*) Bash(glide-serve:*) Read Write"
+allowed-tools: "Bash(python3:*) Bash(decision-model:*) Bash(h2o-serve:*) Read Write"
 ---
 
 # Decision Model (`decision-model`)
@@ -24,6 +24,13 @@ Backend bring-up, acceptance and stop rules: [CONTEXT.md](CONTEXT.md).
 
 ---
 
+## Step map (D/P/H)
+
+- [D] Doctor/caps check slot — `scripts/decision_model.py`
+- [P] Frame typed bool/choice/score/box question
+- [D] Run query; read calibrated probabilities — `scripts/decision_model.py`
+- [H] Apply present/confidence gates before acting
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
@@ -31,59 +38,11 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/decision_model.py` — decision-model client — Calibrated Decision & Visual Grounding engine.
 
-## Agent workflow — one exec plan
+## Discovery & workflow (omnicli codemode)
 
-Drive this skill through **one JavaScript `omnicli exec` plan**. Discovery and
-invocation both happen inside that plan — no ranking/discovery-tool call, no
-two-step CLI invocation, and no intermediate payloads in the context window.
-
-The plan reads the read-only skills window and asks `describe(toolId)` for the
-one tool's exact input schema — all inside the same plan:
-
-| Level | What it gives you | Helper |
-| :--- | :--- | :--- |
-| L1 | name + description of every installed skill | `lsSkills()` from `omnicli_skills` |
-| L2 | this skill's full `SKILL.md` body | `readSkill(name)` from `omnicli_skills` |
-| L3 | one file under this skill root (`references/`, `assets/`, `scripts/`) | `readResource(name, rel)` from `omnicli_skills` |
-| Schema | exact input schema for the one tool you will call | `describe(toolId)` from `omnicli_tools` |
-
-```js
-import { lsSkills, readSkill, readResource } from "omnicli_skills";
-import { describe, invoke, result } from "omnicli_tools";
-
-// L1 — pick the skill by description (no ranking call).
-const entry = lsSkills().find((s) => s.name === "decision-model");
-if (!entry) throw new Error("skill not installed");
-// L2 — read instructions only when the step needs them.
-const body = readSkill("decision-model");
-// L3 — one file by relative path (absolute paths and '..' are rejected).
-const extra = readResource("decision-model", "CONTEXT.md");
-// Schema — exact input schema for the one tool you will call.
-const toolId = "decision-model/scripts/decision_model";
-const { contract } = await describe(toolId);
-if (!contract.inputSchema) throw new Error("no input schema");
-
-// One catalogued tool call with a raw argv array, then ONE bounded result.
-const out = await invoke(toolId, ["--json", "doctor"]);
-result({
-  ok: out.exit_code === 0,
-  tool: toolId,
-  proof: "agent-skills-three-levels",
-  data: { exitCode: out.exit_code,
-          bodyBytes: body.length, extraBytes: extra.length,
-          description: entry.description.slice(0, 120),
-          hasSchema: Boolean(contract.inputSchema),
-          output: String(out.output || "").slice(0, 180) },
-});
-```
-
-Emit **one** bounded result (the ~8 KB cap is shared with stdout); slice every
-field and never echo a whole `SKILL.md` or reference file. Reading this skill's
-instructions or its `allowed-tools` frontmatter grants **no** permissions —
-`catalog/policy.py` / `omnicli enable` is the sole authorization gate, and every
-call still crosses the bridge with projection and the byte cap. See
-[skill-discovery.md](../../orchestration/omnicli/references/skill-discovery.md)
-for the three-level ladder and the end-to-end proof.
+Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
+Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
+See `orchestration/omnicli/SKILL.md`.
 
 ## ⚡ Primitives & Capabilities
 
@@ -173,7 +132,7 @@ Valen is a custom `valen` architecture (block bidirectional attention, decision 
 /run/media/rodri/AI/sh/glide-decider.sh      # :8083 front, encoder on a private llama.cpp port
 /run/media/rodri/AI/sh/decide.sh glide       # rotate the shared slot to it
 ```
-GLiDE is a 0.4B ModernBERT **encoder** plus a separate 255x1024 bf16 decision readout. The GGUF carries the encoder only — no `modern-bert.decision.type`, no head tensors — so a stock `llama-server` answers `501 This model is not a decision model` on `/v1/systemone`. `modules/glide_serve.py` closes the gap the same way `pplx_decider.py` does: it runs llama-server with `--embeddings --pooling none`, reads the hidden state of the last real token before `[SEP]`, applies the readout, softmaxes the first N option slots and serves Fastino's own `/v1/systemone` contract (`choice`, `noul`, `score`, `probabilities`, `confidence`). Prompts, option codes and truncation follow `glide/prompt.py`: 7999 tokens max, first 1024 + tail.
+GLiDE is a 0.4B ModernBERT **encoder** plus a separate 255x1024 bf16 decision readout. The GGUF carries the encoder only — no `modern-bert.decision.type`, no head tensors — so a stock `llama-server` answers `501 This model is not a decision model` on `/v1/systemone`. `modules/glide_serve.py` closes the gap the same way `pplx_decider.py` does: it runs llama-server with `--embeddings --pooling none`, reads the hidden state of the last real token before `[SEP]`, applies the readout, softmaxes the first N option slots and serves Fastino's own `/v1/systemone` contract (`choice`, `noul`, `score`, `probabilities`, `confidence`). Prompts, option codes and truncation follow `prompt.py` in upstream fastino/GLiDE-0.4B: 7999 tokens max, first 1024 + tail.
 
 - **Weights:** `models/irdor/GLiDE-0.4B-Q8_0-GGUF/` — `glide-0.4b-q8_0.gguf` (421 MB on disk, 400 MiB, 8.5 BPW) + `readout.safetensors` (522 KB) + `decision_config.json` (255 single-token option codes). The readout is not in the GGUF; keep it next to it.
 - **Verified against the model card** on Q8_0: refund `0.789` vs `0.784`, cancel `0.086` vs `0.089`, urgent `0.593` vs `0.595`, priority `[0.031, 0.306, 0.663]` vs `[0.032, 0.311, 0.656]`, and the card's exact `usage.input_tokens = 395` — prompt layout and tokenization match the official server.

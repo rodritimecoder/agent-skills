@@ -9,7 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-CLI_PATH = Path(__file__).resolve().parent / "ed_cli.py"
+CLI_PATH = Path(__file__).resolve().parent.parent / "scripts" / "ed_cli.py"
+sys.path.insert(0, str(CLI_PATH.parent))
 
 os.environ["ED_API_TOKEN"] = "test-token"
 os.environ["ED_BASE_URL"] = "https://edstem.org/api/"

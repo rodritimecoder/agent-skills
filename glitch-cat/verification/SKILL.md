@@ -24,6 +24,13 @@ allowed-tools: "Bash(verify-app:*) Bash(python3:*) Bash(playwright-rs:*) Bash(ff
 
 Sources: [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/) · [`DfCsHxbtV3J`](https://www.instagram.com/reel/DfCsHxbtV3J/) · [`DfSJyHpNyBe`](https://www.instagram.com/reel/DfSJyHpNyBe/) · [`DgVK_JVtzDU`](https://www.instagram.com/reel/DgVK_JVtzDU/) · [`DgXrTEBAGWv`](https://www.instagram.com/reel/DgXrTEBAGWv/) · [`DgkilgfATtA`](https://www.instagram.com/reel/DgkilgfATtA/).
 
+## Step map (D/P/H)
+
+- [D] Doctor, run, diff, control — `scripts/verify.py`
+- [P] Define hands/eyes journey, pass, expectations
+- [P] Judge failures, flake, partial layers from evidence
+- [H] Accept partial/unconfigured — never call it pass
+
 ---
 
 ## Available scripts
@@ -58,7 +65,7 @@ Sources: [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/) · [`DfCsH
 | **Mutation Control** | `verify-app control --file ... --find ... --replace ...` | Vacuous / false-green gates (`exit 1` required — `exit 3` runtime crash fails) |
 | **Differential Oracle** | `verify-app diff --old-cmd ... --new-cmd ... --inputs ...` | Semantic drift during rewrites (`the-old-system-is-the-oracle`) |
 | **Diff Selection & Recall** | `verify-app affected` · `verify-app replay --incidents ...` | Unmapped changed files and blind spots in past-incident detection |
-| **Gap Audit** | `verify-app audit .` | Stages in the 8-stage lifecycle checked by *"nothing"* or *"the agent itself"* |
+| **Gap Audit** | `verify-app audit .` | Stages in the 8-stage lifecycle checked by *"nothing"* or *"the agent itself"*, plus the SDLC `align`/`plan`/`implement`/`verify` view (`sdlc` + `self_checked`) naming self-checked stages |
 
 ---
 

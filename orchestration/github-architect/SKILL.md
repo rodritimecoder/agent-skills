@@ -19,6 +19,13 @@ synchronizes a fleet of repositories across machines, and bootstraps a whole
 agent workstation from GitHub with no physical drive. Repositories it creates
 are **strictly private** by default.
 
+## Step map (D/P/H)
+
+- [D] Look + secret/blob guard — `scripts/publication_guard.py`
+- [P] Draft commit header/body; stage validated paths only
+- [D] Commit, gate, pull, push, report — `scripts/git_sync.py`
+- [H] Confirm protected-branch push or public publish
+
 ---
 
 ## Available scripts
@@ -135,6 +142,8 @@ git-sync check-messages --repo PATH [--upstream ORIGIN/BRANCH] [--strict] [--jso
 # 13. Install the pre-push description gate so no bare `git push` can bypass it
 git-sync install-hook --repo PATH [--force]
 ```
+
+Publish-by-default (root `AGENTS.md` invariant 4): publish immediately on verified finish.
 
 ---
 

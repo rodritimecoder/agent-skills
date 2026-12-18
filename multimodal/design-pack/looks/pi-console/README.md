@@ -129,3 +129,9 @@ capture) with 5x5 medians; pixel coordinates, crop files and hexes are recorded 
 (thin stroke, not 5x5-measurable — sampled from a flat neighbour). The substrate rules
 (grid, ANSI-16, glyphs, truncation, focus, keybar, status row) are in
 [`profiles/ghostty.md`](profiles/ghostty.md).
+
+## Gate evidence
+
+- `design-pack verify looks/pi-console` — PASS (2026-12-12): 7 files, 0 fail / 0 warn.
+- `design-pack check looks/pi-console` — PASS (2026-12-12): 6 HTML targets × 7 viewports = 42 viewport checks, 0 issues (headless Chromium; ≤100 ms press budget, 12 px type floor, 4.5:1 contrast floor).
+- Negative controls stay in `tests/fail_control*.html`; the unit suite (22 tests) was green on the same date. Human sign-off is not part of the gate — a PASS is machine conformance and behaviour only.

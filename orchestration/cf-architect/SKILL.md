@@ -17,6 +17,13 @@ allowed-tools: "Bash(cf-architect:*) Bash(cf:*) Bash(npm:*) Read"
 
 # Cloudflare Architect (`cf-architect`)
 
+## Step map (D/P/H)
+
+- [D] Probe account + doctor — `scripts/cf_architect.py`
+- [D] Run budget math for the workload — `scripts/cf_architect.py`
+- [P] Choose Workers/DO/R2/Container/Tunnel; one authority
+- [H] Enable R2 in dashboard if probe gates it (10042)
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`

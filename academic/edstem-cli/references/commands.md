@@ -4,7 +4,7 @@ Everything the quickstart does not show. The same context flags apply
 throughout — `--table`, `--project`, `--out`, `--limit`, `--format`.
 
 ```bash
-CLI=/run/media/rodri/AI/skills/edstem-cli/scripts/ed_cli.py
+CLI=scripts/ed_cli.py
 ```
 
 ## Workspace files and Git sync
@@ -53,7 +53,7 @@ reported via `.edstem-workspace.json` but never deleted from the repo;
 
 ```bash
 # The authenticated user profile and their organisation
-python3 $CLI me
+python3 $CLI user
 
 # List workspaces across all enrolled courses, optionally searching title/author/course
 python3 $CLI workspaces --table

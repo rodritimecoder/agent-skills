@@ -3,13 +3,13 @@ name: markitdown-cli
 
 description: >
   Use when you must read a file the agent cannot open, or turn it into Markdown with MarkItDown
-  (markitdown-cli, scripts/markitdown_cli.py): PDF, DOCX, PPTX, XLSX, XLS, EPUB, RTF, Outlook .msg,
-  HTML, CSV, TSV, JSON, XML, YAML, ipynb, ZIP, images, or a URL (YouTube, Wikipedia, RSS, Bing).
+  (markitdown-cli, scripts/markitdown_cli.py): PDF, DOCX, PPTX, XLSX, XLS (URL-based/sniffed), EPUB, Outlook .msg,
+  HTML, CSV, TSV, JSON, XML, YAML (TSV/XML/YAML: sniffed plain-text passthrough), ipynb, ZIP, images, or a URL (YouTube, Wikipedia, RSS, Bing).
   One file to stdout, -o to a path, -r over a tree, -i - from stdin. Token-saving flags --outline,
   --section, --grep, -p heading,words -n 15, --table. Scans and screenshots: --ocr against a local
-  vision model. Legacy binary .doc/.ppt/.xls are not converted — save as .docx first.
+  vision model. Legacy binary .doc/.ppt are not converted — save as .docx/.pptx first.
 
-compatibility: "Requires the markitdown package. OCR needs a local OpenAI-compatible server (MARKITDOWN_OCR_BASE_URL); the optional LLM clients need ANTHROPIC_API_KEY."
+compatibility: "Requires the markitdown package. OCR needs a local OpenAI-compatible server (MARKITDOWN_OCR_BASE_URL); the optional LLM clients (--llm-client {openai,azure,anthropic}) need the corresponding API key (e.g. ANTHROPIC_API_KEY for anthropic)."
 allowed-tools: "Bash(markitdown-cli:*) Bash(python3:*) Read Write"
 ---
 
@@ -19,6 +19,13 @@ Converts files to Markdown using Microsoft's
 [MarkItDown](https://github.com/microsoft/markitdown). Everything runs out of
 a virtualenv inside this skill — no system packages needed. The script
 re-execs itself, so plain `python3` is all you need.
+
+## Step map (D/P/H)
+
+- [D] Doctor/format check — `scripts/markitdown_cli.py`
+- [D] Convert file/tree/URL to Markdown — `scripts/markitdown_cli.py`
+- [P] Pick outline/section/grep focus; judge OCR result
+- [H] Re-save legacy Office files before conversion
 
 ---
 
@@ -33,9 +40,9 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 | Category | Extensions |
 | :--- | :--- |
-| Documents | `pdf`, `docx`, `pptx`, `xlsx`, `xls`, `epub`, `rtf`*, `msg` (Outlook) |
+| Documents | `pdf`, `docx`, `pptx`, `xlsx`, `xls` (URL-based/sniffed), `epub`, `msg` (Outlook) |
 | Web | `html`, `htm` |
-| Data | `csv`, `tsv`, `json`, `jsonl`, `xml`, `yaml`, `yml` |
+| Data | `csv`, `tsv` (sniffed plain-text passthrough), `json`, `jsonl`, `xml` (sniffed plain-text passthrough), `yaml`/`yml` (sniffed plain-text passthrough) |
 | Text | `txt`, `md`, `markdown` |
 | Notebook | `ipynb` |
 | Archive | `zip` (converts each member) |
@@ -43,11 +50,11 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 | Audio | `mp3`, `wav`, `m4a`, `mp4` (metadata only, no transcription) |
 | URLs | YouTube, Wikipedia, RSS, Bing SERP — pass the URL as the input |
 
-\* `rtf` is only handled if it is actually plain text; real RTF is not converted.
+RTF is not converted. `xls`/`xlsx` are URL-based/sniffed by content per `--list-formats`.
 
-**Legacy binary `.doc`, `.ppt`, `.xls` from old Office are not supported.**
-They are skipped during batch runs. Convert them first (LibreOffice, or Word
-"Save As" to `.docx`/`.pptx`) — passing a legacy file to a single-file
+**Legacy binary `.doc`/`.ppt` from old Office are not supported.**
+They are skipped during batch runs. Convert them first (LibreOffice, or Word/PowerPoint
+"Save As" — `.doc` to `.docx`, `.ppt` to `.pptx`) — passing a legacy file to a single-file
 conversion can emit raw binary-looking text rather than failing cleanly.
 
 ---

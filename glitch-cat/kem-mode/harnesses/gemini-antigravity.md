@@ -17,7 +17,8 @@ Antigravity (Google DeepMind's agentic CLI engine powering Gemini agents) provid
    - `"share"`: shares underlying object storage like a git worktree (`hg share` / `git worktree`).
 4. **Surgical File Edits:** Use `replace_file_content` for single contiguous edits. Avoid full-file rewrites on existing codebases.
 5. **Reactive Resumption:** The system resumes execution when background subagents report back or background commands finish. Never poll `manage_task` or run `sleep` commands.
-6. **Artifact Storage:** Conversation-scoped persistent artifacts belong in `<appDataDir>/brain/<conversation-id>/`, with scratch data in `.../scratch/`.
+6. **New-Session Handoff:** use the `conversations` skill to create a new conversation with the handoff prompt as its initial prompt; if unavailable, print the prompt for the user.
+7. **Artifact Storage:** Conversation-scoped persistent artifacts belong in `<appDataDir>/brain/<conversation-id>/`, with scratch data in `.../scratch/`.
 
 ---
 

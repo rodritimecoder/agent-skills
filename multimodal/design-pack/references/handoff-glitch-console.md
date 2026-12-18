@@ -51,7 +51,7 @@ Measured at 30 fps (`FRAME_MS = 33.33 ms`) from the Glitch Orchestra source vide
 | Jump | **6-row jump** (`dy: -6`, `topRow = 0`, 6-row air gap over fixed platform): `squash (231) → jump (297/264) → descent (66) → squash (264/297) → rest (396 ms)` |
 | Floor-rise spawn | **23 frames (`759 ms` @ 30 fps)**: `SPAWN_HEIGHTS` steps `2→4→6→8→10` (`[2, 3, 3, 2, 13]` frames), `floorDy = 2` for frames `0..14` then `0`, with linear sRGB lerp from `--spawn-flash` (`#f2f3f8`) to bot accent |
 | 13 measured holds | `[66, 99, 132, 165, 198, 231, 264, 297, 330, 363, 396, 495, 660]` ms (`--hold-min: 66ms`, `--hold-max: 660ms`), irregular on purpose |
-| 5 `Pixels.moods` | `outputting` (dual-slot `♪`/`♫` conveyor anchored to `restRow`), `thinking` (5-step `0.65×px` dust cascade → `1.25px` band), `absorbing` (`0.95×px` diagonal taste blocks + `66 ms` 72% `--paper` flash), `aligning` (`-2.5px` right-to-left `✶`/`✴`/`✻` wave + coral specks), `packet` (`0.65×px` hopper + `.comm-line` `▪ ▪ ▪ ▪` → `■ ■ ■ ■` ping) |
+| 5 `Pixels.moods` | `outputting` (stepped `♪`→`♫` conveyor: up, then right, then burst gap; DOM overlay notes at measured slots past the canvas edge), `thinking` (8 measured `0.6×px` white/yellow dot cascades), `absorbing` (`0.95×px` diagonal taste blocks + `66 ms` 72% `--paper` flash), `aligning` (halo `✶` pair + dark-grey depth dot, measured 44-frame cycle, centred on the head block), `packet` (canvas-idle; `.comm-line` refs dots accumulate 500 ms apart, flash → settle); caption `.star` spans cycle `✳·✚✱✶✻` on a measured 43-frame spinner |
 | Reduced motion | `prefers-reduced-motion: reduce` freezes sprites at `rest` and disables CSS animations/transitions |
 
 ---
@@ -66,7 +66,7 @@ Measured at 30 fps (`FRAME_MS = 33.33 ms`) from the Glitch Orchestra source vide
 | `looks/glitch-console/examples/` | `terminal.html` · `board.html` · `alignment.html` · `timing.html` (all 1-to-1 reference screens + live timing diagrams from `Pixels.*`) |
 | `looks/glitch-console/states.html` | Deterministic 23-frame `spawn` keyframes and step-by-step frames for all 5 `Pixels.moods` |
 | `looks/glitch-console/profiles/` | `vst3.md` contract + `vst3-controls.html` 5-state comparison plate |
-| `looks/glitch-console/traces/` | `conductor_t4/`, `conductor_jump_t543/`, `spawn_t18/` measured crops, grids, and `motion.json` |
+| `looks/glitch-console/traces/` | `conductor_t4/`, `conductor_jump_t543/`, `spawn_t18/` measured crops, grids, and `motion.json`; `conductor_tells_boot/` particles trace (notes/dots/status/spinner) with `particles.json` + verify/mutate gates |
 | `scripts/design_pack.py` | Strict static gate (`verify`), Playwright wrapper (`check`), `look`, `tokens`, `sprite` (parses `const MAPS` block only) |
 | `scripts/check_components.py` | Playwright 7-viewport behaviour gate (overlap, clipping, primitive discipline, keyboard reachability, `≤100 ms` press latency, `≥3:1` contrast) |
 | `tests/test_gates.py` | Unit tests covering `verify`, `check`, negative controls (`fail_control.html`, `border-radius: 3px`, implicit ease), and `sprite all` |

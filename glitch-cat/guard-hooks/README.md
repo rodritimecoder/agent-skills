@@ -13,6 +13,9 @@ guard-hooks protect KeepMD          # lock a file against deletion/mutation
 
 Entry points:
 - `scripts/guard.py`
+- `scripts/hook_audit.py`
+- `bin/guard-hooks`
+- `guard_hooks.py`
 
 ## Layout
 
@@ -30,10 +33,12 @@ guard-hooks/
 │   ├── commit-msg
 │   └── pre-commit
 ├── scripts/
-│   └── guard.py
+│   ├── guard.py
+│   └── hook_audit.py
 ├── tests/
 │   ├── test_comments.py
 │   ├── test_detection.py
+│   ├── test_hook_audit.py
 │   └── test_stamp_and_exam.py
 ├── SKILL.md
 ├── config.json

@@ -189,6 +189,42 @@ vault note marks them as derived rather than quoted.
 - **`apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
 - **`parallel-test-lane`** — parallelism and blast radius for test suites (`mutate.py` unit mutations). Orthogonal: it can run `verify-app run` per lane.
 
+### SDLC self-check view in `audit`
+
+`verify-app audit` also returns an `sdlc` view — `align`, `plan`, `implement`, `verify`, each
+`{status, checked_by, evidence, fill_with}` — plus `self_checked`, the stable-ordered list of
+stages whose `checked_by` is `self_only`. This view is additional: the original 8-stage
+`covered`/`partial`/`gaps`/`exit` semantics are unchanged, and `sdlc` never feeds the exit code.
+
+Detectors (deterministic heuristics, with limits):
+
+- **`align`** — any `.apiv/*.md` with a `## Alignment` section whose Restatement line is filled
+  (non-empty after stripping template `<...>` tokens and the placeholders
+  `todo`/`tbd`/`none`/`n/a`/`...`) **and** whose plan text contains sign-off wording
+  (`signed off|sign-off|signed by|approved by`, case-insensitive) reads
+  `covered`/`human`; a filled Alignment without sign-off reads `partial`/`self_only`; no plan or
+  unfilled Alignment reads `gap`/`nothing`. *Limit:* the sign-off check is wording, not
+  provenance — it proves the words are present, not who wrote them.
+- **`plan`** — any `.apiv/*.md` whose `## 7.` section (up to the next `##`) has a filled
+  `Findings:` line (≥20 non-placeholder characters after `Findings:`, ignoring `>`-quoted
+  template lines) reads `covered`/`separate_reviewer`; `.apiv` present without it, or
+  `AGENTS.md`/`PLAN.md` evidence only, reads `partial`/`self_only`; nothing reads
+  `gap`/`nothing`. *Limit:* a filled Findings line is a heuristic proxy for a separate review,
+  not proof of one.
+- **`implement`** — reuses the build stage's evidence: `covered`/`code` only with tests **and**
+  mutation/property/control evidence (`has_adv`); tests without it read `partial`/`code`;
+  no tests read `gap`/`nothing`.
+- **`verify`** — `REVIEW.md` **and** `.verify/pass.json` read `covered`/`separate_reviewer`;
+  `REVIEW.md` only or `.github/CODEOWNERS` only reads `partial`/`separate_reviewer` (mirroring
+  the 8-stage review stage — CODEOWNERS names a separate reviewer, so it is graded separate
+  even though assigning ownership is not itself a review); `pass.json` only reads
+  `partial`/`self_only`; neither reads `gap`/`nothing`.
+
+This is the observability/evaluation split: `audit` owns the evaluation judgement (*who checked
+each stage*), while trace capture — timelines, tokens, cost — is owned by `kem-observe`
+(local Langfuse). Use `kem-observe` for the trace source and this view for whether a stage was
+checked by anyone other than its author; the audit does not read Langfuse.
+
 ---
 
 ## 7. Forge — the gate is constructed, not distributed

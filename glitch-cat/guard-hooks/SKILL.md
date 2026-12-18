@@ -9,7 +9,7 @@ description: >
   or a force push, to protect credentials and state files, or to add a hook that always runs rather
   than an instruction that might not.
 
-compatibility: "Requires git to install the pre-commit and pre-push hooks."
+compatibility: "Requires git to install the pre-commit hook and the optional commit-msg hook."
 allowed-tools: "Bash(guard-hooks:*) Bash(guard:*) Bash(git:*) Read Write"
 ---
 
@@ -25,6 +25,13 @@ prevents the execution.
 > should not be lines in your AGENTS.md, this should not be lines in your
 > plans. Nine times out of ten, the answer is hooks."*
 
+## Step map (D/P/H)
+
+- [D] Command/path-tier gate — `bin/guard-hooks`
+- [D] Comment/stamp/exam gates — `bin/guard-hooks`
+- [D] Hook-writer audit — `scripts/hook_audit.py`
+- [H] Approve escalated rm/bypass
+
 ---
 
 ## Available scripts
@@ -33,6 +40,7 @@ Bundled CLI scripts, referenced relative to the skill root. Run `<command> --hel
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/guard.py` — Deterministic Guard Hooks (Kem Glitch Architecture).
+- `scripts/hook_audit.py` — Hook-writer inventory + conflict gate (`[--root DIR] [--json]`).
 - `bin/guard-hooks` — Compiled Rust gate (the authoritative implementation).
 - `guard_hooks.py` — Omni CLI wrapper; `--omni-schema` prints the command schema.
 
@@ -43,20 +51,18 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 | **A skill** | Instructions the model may follow — and may not. It is a request. |
 | **A hook** | Code that always runs, whatever the model was told. It is a gate. |
 
-What a hook stops: force push, `drop table`, `chmod 777`, secret leaks
-and relative-path rm are always stopped; recursive rm on absolute-ish
-targets is classified by path tier (scratch allowed + audited, home
-escalated, protected denied, unclassified escalated); and unauthorised
-deletion or mutation of protected files (`KeepMD`, `STATE.md`, `.env`,
-secrets) is blocked as before.
+Stops: force push, `drop table`, `chmod 777`, SIGKILL, secret leaks and
+relative-path rm (always); recursive rm by path tier (scratch allowed +
+audited, home/protected/unclassified escalated or denied); unauthorised
+deletion/mutation of protected files (`KeepMD`, `STATE.md`, `.env`, secrets)
+blocked as before.
 
 ---
 
 ## 🛡️ Path tiers
 
-Recursive-rm targets are classified by path tier — deterministic
-path-string logic, first-match-wins over the ordered tiers, worst
-decision wins across multiple targets.
+Recursive-rm targets: deterministic path-string logic, first-match-wins
+over ordered tiers; worst decision wins across targets.
 
 | Tier | Paths | Decision |
 | :--- | :--- | :--- |
@@ -65,25 +71,21 @@ decision wins across multiple targets.
 | **home** | `~/**`, `$HOME/**` | **escalate** (denied + "ask the operator" message + ledger entry) |
 | *(no tier matches)* | anything else | **escalate** (default-deny for the unclassified) |
 
-- Tier roots themselves (`/`, `/tmp`, `$HOME`, `~/.t3/worktrees`) are
-  unclassified → escalate: `rm -rf /tmp` still denies, `rm -r /tmp/x`
-  allows.
-- Relative-path rm (`./x`, `.`, `..`) is denied as before; force push,
+- Tier roots (`/`, `/tmp`, `$HOME`, `~/.t3/worktrees`) are unclassified
+  → escalate.
+- Relative-path rm (`./x`, `.`, `..`) denied as before; force push,
   `git reset --hard HEAD~`, drop-table, `chmod 777`, secret-leak and
-  protected-file rules are unchanged and stay hard under every path.
-- A config **without** `path_tiers` behaves exactly as v1 (legacy
-  default).
+  protected-file rules stay hard everywhere.
+- A config without `path_tiers` behaves as v1.
 
-**Audit ledger**: every tier decision (allow-audit / deny / escalate)
-and every bypass appends one JSONL entry
-`{"at","decision","tier","command","reason"}` to `$GUARD_AUDIT_LOG`,
-else `~/.local/state/guard-hooks/decisions.jsonl` (directory
-auto-created; an append failure never changes a decision).
+**Audit ledger**: each tier decision/bypass appends one JSONL entry
+(`{"at","decision","tier","command","reason"}`) to `$GUARD_AUDIT_LOG` else
+`~/.local/state/guard-hooks/decisions.jsonl`; append failure never changes
+a decision.
 
-**Bypass**: `guard-hooks allow --reason "<text>" -- <command>` — the
-reason is mandatory (missing → exit 2, nothing runs); it overrides
-ONLY the unclassified default-deny; protected and home decisions stay
-hard under `allow`; every attempt and execution lands in the ledger.
+**Bypass**: `guard-hooks allow --reason "<text>" -- <command>` — reason
+mandatory (missing → exit 2); overrides ONLY unclassified default-deny;
+protected/home/forbidden stay hard; all attempts logged.
 
 ---
 
@@ -106,7 +108,7 @@ guard-hooks wrap git push --force origin main
 #    mandatory (exit 2 without), recorded in the audit ledger
 guard-hooks allow --reason "pruning stale probe" -- rm -r /some/unclassified/path
 
-# 6. Install the git hook so every commit and push is checked
+# 6. Install the git hook (refuses to clobber a differing existing hook)
 guard-hooks install-git-hook
 
 # 7. Opt in to the comment gate: the pre-commit hook then runs check-comments
@@ -116,66 +118,49 @@ guard-hooks install-git-hook --comments
 guard-hooks install-git-hook --comments --stamp
 ```
 
+### Hook audit, installer safety, SIGKILL
+
+- `scripts/hook_audit.py [--root DIR] [--json]` — writer inventory per hook point + conflict gate (config drift, unguarded overwrites, hardcoded paths, dropped `--comments`, unwritten pre-push claims); exit 1 on conflicts. Details: `--help`.
+- Both installers refuse to overwrite a differing existing `pre-commit`/`commit-msg` (identical = success no-op).
+- SIGKILL forms (`kill -9/-SIGKILL/-s 9/--signal 9`, `pkill -9`) are forbidden — root rule: never `kill -9`. String match blocks quoted mentions; `allow` never overrides forbidden patterns. The `KeepMD` asymmetry vs path tiers is intentional.
+
 ---
 
-## 🧹 Comment gate (`check-comments`)
+## 🧹 Comment gate (`check-comments`) — enforcement only
 
-A diff gate for comments that carry no information. It reads a unified diff
-(default: `git diff --cached -U3`, or `--diff <file>` for a saved patch) and
-inspects **added body lines only** — deletions, file headers and hunk headers
-are ignored.
+The **policy and cleanup workflow live in the `kem-no-comments` skill** (`glitch-cat/kem-no-comments/`:
+categorise tautology/excuse/stale/decision-record, fresh reviewer, encodings, census
+ratchet; principle `no-code-comments` in kem-mode). This section is only the
+deterministic gate that skill — and the opt-in pre-commit hook — call.
 
-A line counts as a comment when, after trimming, it starts with `//`, `/*`,
-`#` (but not `#!`) or `--`, **or** when it sits inside a `/* … */` block that
-an earlier line in the same hunk opened. Block state advances over unchanged
-(Context) lines as well as added ones, so the line containing `*/` is still
-comment text. A bare `*` never opens a comment: only block membership makes a
-`*` line comment text.
+Diff gate over **added body lines only** of a unified diff (default
+`git diff --cached -U3`, or `--diff <file>`); deletions and headers ignored.
+A line is a comment if trimmed it starts with `//`, `/*`, `#` (not `#!`) or `--`,
+or sits in a `/* … */` block opened earlier in the hunk; bare `*` never opens one.
+Exit `1` prints one `path:line: <text>` per violation; exit `0` means clean.
 
 ```bash
-# Gate the staged diff (what the opt-in pre-commit hook runs)
-guard-hooks check-comments
-
-# Gate a saved patch, with a machine-readable summary
-guard-hooks check-comments --diff fix.patch --json
+guard-hooks check-comments                                  # staged diff (what the hook runs)
+guard-hooks check-comments --diff fix.patch --json          # saved patch, machine-readable
 ```
 
-Exit `1` prints one `path:line: <text>` line per violation plus a summary;
-exit `0` means clean. A diff with no added comments — including a
-deletion-only or empty patch — always passes.
-
-Kept by default (`comment_keep_list` in `config.json`, regex per line):
-
-| Pattern | Why |
-| :--- | :--- |
-| `SPDX-`, `Copyright`, `(c) <year>` | License and copyright headers are legally required |
-| `<marker> License …` | License header block |
-| `# type:`, `# noqa`, `eslint-disable`, `@ts-`, `prettier-`, `biome-ignore` | Tool directives honoured by linters, type checkers, formatters |
-| `#!` | Shebang |
-
-Doc comments (`///`, `//!`, `/**`, `*/`, and `*` continuation lines inside the
-block) are kept only when the comment is attached to a public or exported
-definition — an added `export`, `pub ` or top-level `def ` within the next
-three diff lines. Everything else is a violation: a comment is kept only when
-it matches the keep-list above or is such a doc comment. Delete anything else.
+The keep-list is config, not prose: `comment_keep_list` in `config.json` (license
+headers, tool directives, shebang) plus doc comments attached to a public/exported
+definition. Full semantics: `guard-hooks check-comments --help`.
 
 ### Scope it to code (`hooks/pre-commit`)
 
-The gate is **language-blind**: it has no file-extension filter, so a markdown
-`## Heading` and a YAML `# note` count as comments. On a prose or mixed repo
-that makes `install-git-hook --comments` unusable.
-
-`hooks/pre-commit` is the scoped variant — it feeds only staged code files to
-the gate and skips everything else:
+The gate is **language-blind** (markdown `## Heading` and YAML `# note` count as
+comments), so on prose/mixed repos use the scoped variant — only staged code files
+reach the gate:
 
 ```bash
 cp glitch-cat/guard-hooks/hooks/pre-commit .git/hooks/pre-commit
 chmod 755 .git/hooks/pre-commit
 ```
 
-It writes to `.git/hooks/pre-commit` directly rather than moving
-`core.hooksPath`, so an existing `pre-push` hook keeps running. Fail-closed: if
-`guard-hooks` is not on `PATH`, the commit stops.
+Writes `.git/hooks/pre-commit` directly (existing `pre-push` keeps running);
+fail-closed if `guard-hooks` off `PATH`.
 
 ---
 

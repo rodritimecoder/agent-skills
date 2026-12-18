@@ -1,5 +1,7 @@
 # icm-architect
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 An agent skill that designs any process, idea, or problem into an **ICM workspace** (folder structure as agent architecture), or restructures an existing folder, repo, or vault into one. It follows the open [Agent Skills](https://agentskills.io) format, so it works in any agent that reads `SKILL.md` (Codex, Gemini CLI, Hermes Agent, Claude Code, Cursor, GitHub Copilot and others) and in any model you hand the folder to.
 
 ICM (Interpretable Context Methodology) replaces orchestration code with structure: numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state. One agent, reading the right files at the right moment, does the work of a multi-agent framework, and a person can open any folder and see what state the system is in.
@@ -47,11 +49,12 @@ Then ask your agent to "ICM this", "structure this for agents", or "build me a w
 
 ## Local extensions
 
-This copy is upstream plus four additions. A workspace that uses none of them still follows the method.
+This copy is upstream plus five additions. A workspace that uses none of them still follows the method.
 
 - **Agentic factory** (`references/agentic-factory.md`, `assets/templates/agentic-factory/`): a sixth form for software changes built by parallel agents and gated by tests. Concealed `holdouts/`, a kanban state machine, and two human gates that are files.
 - **Kem contract** (`assets/templates/kem-contract.md`): three optional fields on any stage, `Actor`, `Step type` (D/P/H) and `Proof`. `icm-architect validate . --kem` fails on a gap.
 - **CLI** (`scripts/icm_architect.py`): `init` scaffolds (`--template pipeline|agentic-factory`, `--with-memory`), `validate` checks contracts and relative links, `doctor` reports health, `map` renders the flow (`--mermaid`). Run it from this skill; do not copy it into a workspace.
+- **Jake-mode delivery factory** (`references/jake-mode.md`, `scripts/jake_init.py`, `scripts/jake_audit.py`): gated companion only — dissolve/borrow/taste gate pass at ICM build steps, brand-agent and cohort starters, contract lint. No standalone trigger.
 - **Worked examples** (`references/examples/`): five real workspaces — course-deck production, script-to-animation, voice-driven animation, a workspace-builder pipeline, and a system map of a code project. Read one when the owner's shape is close to it; copy the shape, not the content.
 
 Also here: `references/method-paper.md` (long-form notes on the paper) and `references/reference-integrity.md` (the move-safety checklist behind Restructure step 4). `UPSTREAM.md` records the upstream commit this copy was synced from and every local delta, so the next update is a diff, not a rewrite.

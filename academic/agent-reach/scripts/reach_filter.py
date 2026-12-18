@@ -283,7 +283,7 @@ def filter_data(
 ) -> Tuple[List[Dict[str, Any]], str]:
     """
     Core functional entrypoint for filtering platform data.
-    Designed for omnicli Code Mode (omnicli exec) and programmatic use.
+    Designed for omnicli Code Mode (codemode) and programmatic use.
 
     Returns: (filtered_rows, rendered_text)
     """

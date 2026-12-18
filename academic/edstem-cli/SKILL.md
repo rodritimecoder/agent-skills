@@ -18,6 +18,13 @@ takes the same context flags — `--table`, `--project`, `--out`, `--limit` — 
 you can ask a narrow question and get a small answer, not a course's worth of
 JSON.
 
+## Step map (D/P/H)
+
+- [D] Discover/browse/read courses and threads — `scripts/ed_cli.py`
+- [P] Search and summarize; draft post/reply text
+- [H] Confirm before posting or applying workspace sync
+- [D] Diff/apply workspace to Git with tests — `scripts/workspace_sync.py`
+
 ---
 
 ## Available scripts
@@ -33,7 +40,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 | Group | Example request |
 | :--- | :--- |
-| **Discovery** — `me`, `courses` | *"Which courses am I in?"* |
+| **Discovery** — `user`, `courses` | *"Which courses am I in?"* |
 | **Threads** — `threads` | *"Show me the recent discussion posts"* |
 | **Reading** — `thread` | *"What did people say about the sort constraint?"* |
 | **Posting** — `post`, `reply` | *"Ask the class about the sort constraint"* |
@@ -49,7 +56,7 @@ Always use these. They are what keeps the response small enough to act on.
 
 | Flag | Effect |
 | :--- | :--- |
-| `--table`, `-t` | High-density Markdown table — about 98% fewer tokens on thread lists |
+| `--table`, `-t` | High-density Markdown table — far fewer tokens with --summary/--compact |
 | `--project <keys>`, `-p` | Limit the output to a comma-separated field list |
 | `--out <file>`, `-o` | Buffer bulk payloads to disk and print a one-line receipt |
 | `--limit <N>`, `-n` | Cap the number of records returned (default 30) |
@@ -64,7 +71,7 @@ Always use these. They are what keeps the response small enough to act on.
 CLI=scripts/ed_cli.py
 
 # 1. Discovery
-python3 $CLI me
+python3 $CLI user
 python3 $CLI courses --table
 python3 $CLI courses --project id,course_code --table
 

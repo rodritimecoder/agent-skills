@@ -1,0 +1,1606 @@
+#!/usr/bin/env node
+/**
+ * agent-browser-step — atomic-step browser protocol host.
+ *
+ * One step in, one perception bundle out. The host owns the session, the
+ * HUD/digest, the policy gates and the HOST_FACTS sidecar; the agent script
+ * runs in an isolated vm against injected helpers and a proxied page.
+ * Transport is the existing playwright CDP driver surface: this bin attaches
+ * over CDP (:9222 headless / :9224 headed) and never spawns a browser itself.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const vm = require('vm');
+const { execSync } = require('child_process');
+
+const SCHEMA_STEP = 'agent-browser/step@1';
+const SCHEMA_RESULT = 'agent-browser/result@1';
+const SCHEMA_FACTS = 'agent-browser/host-facts@1';
+const DEFAULT_PORT = 9222;
+const DEFAULT_TIMEOUT_MS = 10000;
+const MAX_TIMEOUT_MS = 60000;
+const HUD_LIMIT = 200;
+
+const EXIT_BY_STATUS = {
+  ok: 0,
+  stale_uid: 2,
+  page_changed: 2,
+  policy_blocked: 3,
+  consent_required: 4,
+  script_error: 5,
+  timeout: 6,
+};
+const RETRYABLE = new Set(['consent_required', 'stale_uid', 'page_changed']);
+
+class StepError extends Error {
+  constructor(status, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.code = extra.code || status.toUpperCase();
+    this.policyCode = extra.policyCode || null;
+    this.consentKind = extra.consentKind || null;
+  }
+}
+
+class UsageError extends Error {}
+
+function coded(status, message, extra) {
+  return new StepError(status, message, extra);
+}
+
+function requirePlaywright() {
+  try {
+    return require('playwright');
+  } catch {}
+  try {
+    return require('playwright-core');
+  } catch {}
+  try {
+    const root = execSync('npm root -g', { encoding: 'utf8' }).trim();
+    return require(path.join(root, 'playwright'));
+  } catch {}
+  throw new UsageError(
+    'playwright package not found (tried require("playwright"), "playwright-core", and the global npm root); ' +
+      'the transport is the playwright skill\'s driver — install or repair that first'
+  );
+}
+
+function stateBaseDir(flagValue) {
+  if (flagValue) return path.resolve(flagValue);
+  if (process.env.AGENT_BROWSER_STATE_DIR) return path.resolve(process.env.AGENT_BROWSER_STATE_DIR);
+  return path.join(os.homedir(), '.local', 'state', 'agent-browser');
+}
+
+function checkSessionId(id) {
+  if (!id || !/^[A-Za-z0-9._-]+$/.test(id)) {
+    throw new UsageError(`invalid session id ${JSON.stringify(id)} (allowed: letters, digits, . _ -)`);
+  }
+  return id;
+}
+
+function sessionDir(base, sessionId) {
+  return path.join(base, checkSessionId(sessionId));
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function writeJsonAtomic(file, obj) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+}
+
+function sha256Of(data) {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+function clampTimeout(v) {
+  const n = parseInt(v, 10);
+  if (!Number.isFinite(n)) return DEFAULT_TIMEOUT_MS;
+  return Math.min(Math.max(n, 100), MAX_TIMEOUT_MS);
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+async function writeStdout(text) {
+  await new Promise((resolve) => process.stdout.write(text, () => resolve()));
+}
+
+
+const PROTECTED_EXACT = new Set([
+  'accounts.google.com',
+  'checkout.stripe.com',
+  'payments.google.com',
+]);
+const PROTECTED_SUFFIX = ['okta.com', 'paypal.com'];
+
+function isLocalHost(hostname) {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+}
+
+function maskUrl(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    return (u.origin + u.pathname).slice(0, 120);
+  } catch {
+    return '[invalid url]';
+  }
+}
+
+function originOf(urlStr) {
+  try {
+    return new URL(urlStr).origin;
+  } catch {
+    return null;
+  }
+}
+
+// Returns null when allowed, else {code, message}.
+function checkUrlPolicy(urlStr, allowedLocalPorts, { subresource = false } = {}) {
+  let u;
+  try {
+    u = new URL(urlStr);
+  } catch {
+    return { code: 'URL_PARSE', message: `unparseable URL: ${String(urlStr).slice(0, 120)}` };
+  }
+  const host = u.hostname.toLowerCase();
+  if (PROTECTED_EXACT.has(host) || PROTECTED_SUFFIX.some((s) => host === s || host.endsWith(`.${s}`))) {
+    return { code: 'PROTECTED_HOST', message: `protected host blocked: ${host}` };
+  }
+  if (subresource) return null;
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    return { code: 'SCHEME', message: `scheme not allowed: ${u.protocol}` };
+  }
+  if (isLocalHost(host)) {
+    const port = u.port ? parseInt(u.port, 10) : u.protocol === 'https:' ? 443 : 80;
+    if (!allowedLocalPorts.includes(port)) {
+      return {
+        code: 'LOCALHOST_PORT',
+        message: `localhost port ${port} is not one of this session's declared ports [${allowedLocalPorts.join(', ')}]`,
+      };
+    }
+    return null;
+  }
+  if (u.protocol !== 'https:') {
+    return { code: 'SCHEME', message: `plain http is only allowed on declared localhost ports: ${u.origin}` };
+  }
+  return null;
+}
+
+function localhostPortOf(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (!isLocalHost(u.hostname.toLowerCase())) return null;
+    return u.port ? parseInt(u.port, 10) : u.protocol === 'https:' ? 443 : 80;
+  } catch {
+    return null;
+  }
+}
+
+// Blocked main-frame navigations (including every redirect hop) via routing.
+async function installRouteGuard(context, allowedLocalPorts, onBlocked) {
+  try {
+    await context.route('**/*', async (route) => {
+      const req = route.request();
+      const isDoc = req.resourceType() === 'document';
+      const verdict = checkUrlPolicy(req.url(), allowedLocalPorts, { subresource: !isDoc });
+      if (verdict) {
+        onBlocked({ url: maskUrl(req.url()), code: verdict.code, message: verdict.message });
+        return route.abort('blockedbyclient');
+      }
+      return route.continue();
+    });
+  } catch {
+    // Routing unavailable on this connection: pre/post navigation checks remain.
+  }
+}
+
+
+async function connectCdp(port) {
+  const pw = requirePlaywright();
+  let browser;
+  try {
+    browser = await pw.chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 10000 });
+  } catch (e) {
+    throw new UsageError(
+      `cannot attach to CDP on :${port} (${e.message.split('\n')[0]}); ` +
+        'start the transport first: `playwright-rs daemon start` (:9222) or the headed desktop browser (:9224)'
+    );
+  }
+  const context = browser.contexts()[0] || (await browser.newContext());
+  return { browser, context };
+}
+
+function tabMarker(state, tabId) {
+  return `agent-browser://${state.session_id}/${tabId}`;
+}
+
+async function stampTabMarker(page, marker) {
+  try {
+    await page.evaluate((m) => {
+      window.name = m;
+    }, marker);
+  } catch {}
+}
+
+async function resolveTabPage(state, context, tabId) {
+  const tab = state.tabs[tabId];
+  if (!tab) throw new UsageError(`unknown tab ${tabId} for session ${state.session_id}`);
+  const pages = context.pages();
+  // CDP page ordering is not stable across connections, so the recorded
+  // page_index is only a hint. The per-tab window.name marker is identity:
+  // it survives navigations and distinguishes identical-URL pages.
+  const marker = tab.marker || tabMarker(state, tabId);
+  for (const p of pages) {
+    const name = await p.evaluate(() => window.name).catch(() => '');
+    if (name === marker) return p;
+  }
+  let page = null;
+  if (tab.page_index != null && pages[tab.page_index]) {
+    const cand = pages[tab.page_index];
+    if (!tab.last_url || cand.url() === tab.last_url) page = cand;
+  }
+  if (!page && tab.last_url) page = pages.find((p) => p.url() === tab.last_url) || null;
+  if (!page) {
+    throw new UsageError(`tab ${tabId} page is gone or cannot be identified (recorded last_url=${tab.last_url || 'none'})`);
+  }
+  return page;
+}
+
+function refreshTabIndex(state, context, tabId, page) {
+  const pages = context.pages();
+  const idx = pages.indexOf(page);
+  if (idx >= 0) {
+    state.tabs[tabId].page_index = idx;
+    try {
+      state.tabs[tabId].last_url = page.url();
+    } catch {}
+  }
+}
+
+
+const KNOWN_ROLES = new Set([
+  'button', 'link', 'textbox', 'searchbox', 'checkbox', 'radio', 'combobox', 'listbox',
+  'option', 'menuitem', 'tab', 'switch', 'slider', 'spinbutton', 'cell', 'heading',
+]);
+
+function parseSnapshotLine(line) {
+  const m = line.match(/(.*?)\s*\[(?:ref=)?(e\d+)\]/);
+  if (!m) return null;
+  const desc = m[1].trim().replace(/^[-*]\s*/, '');
+  const firstWord = (desc.split(/\s+/)[0] || '').toLowerCase();
+  const role = KNOWN_ROLES.has(firstWord) ? firstWord : 'element';
+  const quoted = desc.match(/"([^"]*)"/);
+  let name = quoted ? quoted[1] : desc.slice(firstWord.length).trim();
+  name = name.replace(/\s*\[[^\]]*\].*$/, '').trim();
+  name = name.replace(/\s+/g, ' ').slice(0, 80);
+  const pointer = /cursor=pointer/.test(line);
+  // Interactive HUD only: drop structural generics/headings, which also
+  // removes focus/annotation jitter ([active]) from the digest surface.
+  if (role === 'heading') return null;
+  if (role === 'element' && !pointer) return null;
+  return { uid: m[2], role, name };
+}
+
+async function buildHud(page, viewport) {
+  let text = '';
+  try {
+    text = await page.locator('body').ariaSnapshot({ mode: 'ai' });
+  } catch {
+    return [];
+  }
+  const parsed = [];
+  for (const line of text.split('\n')) {
+    const p = parseSnapshotLine(line);
+    if (p) parsed.push(p);
+    if (parsed.length >= HUD_LIMIT) break;
+  }
+  const [vw, vh] = viewport;
+  return Promise.all(
+    parsed.map(async (p) => {
+      let at = null;
+      let visible = false;
+      let enabled = true;
+      let inputType = null;
+      let autocomplete = null;
+      try {
+        const loc = page.getByRef(p.uid);
+        const box = await loc.boundingBox().catch(() => null);
+        if (box && vw > 0 && vh > 0) {
+          const cx = box.x + box.width / 2;
+          const cy = box.y + box.height / 2;
+          at = [Math.round((cx / vw) * 1000), Math.round((cy / vh) * 1000)];
+          visible =
+            box.width > 0 && box.height > 0 && cx >= 0 && cx <= vw && cy >= 0 && cy <= vh;
+        }
+        enabled = await loc.isEnabled().catch(() => true);
+        inputType = await loc.getAttribute('type').catch(() => null);
+        autocomplete = await loc.getAttribute('autocomplete').catch(() => null);
+      } catch {}
+      const entry = {
+        uid: p.uid,
+        role: p.role,
+        name: p.name,
+        at,
+        enabled,
+        visible,
+        input_type: inputType,
+      };
+      if (autocomplete) entry.autocomplete = autocomplete;
+      return entry;
+    })
+  );
+}
+
+function digestOf(url, title, hud) {
+  // Coordinates are quantised to 5/1000 buckets in the digest so a 1px
+  // layout/scrollbar jitter does not mint a spurious PAGE_CHANGED; the HUD
+  // returned to the agent always carries exact coordinates.
+  const rows = hud.map((h) => [
+    h.uid,
+    h.role,
+    h.name,
+    h.at ? h.at.map((v) => Math.round(v / 5) * 5) : null,
+    h.enabled,
+    h.visible,
+    h.input_type || null,
+    h.autocomplete || null,
+  ]);
+  return sha256Of(JSON.stringify({ url, title, hud: rows })).slice(0, 16);
+}
+
+async function captureBundle(page, dir, stepId, { screenshot = true } = {}) {
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 1200 }).catch(() => {});
+  let viewport = [0, 0];
+  const vs = page.viewportSize();
+  if (vs) {
+    viewport = [vs.width, vs.height];
+  } else {
+    try {
+      viewport = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
+    } catch {}
+  }
+  const url = page.url();
+  const title = await page.title().catch(() => '');
+  const hud = await buildHud(page, viewport);
+  let screenshotRel = null;
+  let screenshotSha = null;
+  if (screenshot) {
+    screenshotRel = `steps/step-${String(stepId).padStart(4, '0')}.png`;
+    const abs = path.join(dir, screenshotRel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    await page.screenshot({ path: abs }).catch(() => {});
+    if (fs.existsSync(abs)) screenshotSha = sha256Of(fs.readFileSync(abs));
+  }
+  return {
+    url,
+    title,
+    viewport,
+    hud,
+    digest: digestOf(url, title, hud),
+    screenshot: screenshotRel,
+    screenshot_sha256: screenshotSha,
+  };
+}
+
+
+function blankFacts(sessionId) {
+  return {
+    schema: SCHEMA_FACTS,
+    session_id: sessionId,
+    created_at: nowIso(),
+    tab_ownership: {},
+    origins_visited: [],
+    blocked: [],
+    downloads: [],
+    uploads: [],
+    consent_events: [],
+    steps: [],
+    privileged_steps: [],
+  };
+}
+
+function recordOrigin(facts, urlStr, stepId) {
+  const origin = originOf(urlStr);
+  if (!origin || origin === 'null') return;
+  let row = facts.origins_visited.find((o) => o.origin === origin);
+  if (!row) {
+    row = { origin, first_step: stepId, steps: [] };
+    facts.origins_visited.push(row);
+  }
+  if (!row.steps.includes(stepId)) row.steps.push(stepId);
+}
+
+function finalizeFacts(facts, state) {
+  facts.tab_ownership = Object.fromEntries(
+    Object.entries(state.tabs).map(([id, t]) => [id, t.owner])
+  );
+  facts.privileged_steps = facts.steps.filter((s) => s.mode === 'privileged').map((s) => s.step_id);
+  return facts;
+}
+
+
+const FORBIDDEN_SCRIPT_PATTERNS = [
+  [/\bevaluate\b/, 'evaluate'],
+  [/\$\$|\$\(/, '$$/$ selectors'],
+  [/\$x\b/, '$x xpath'],
+  [/xpath|::-p-xpath|locator\s*\(\s*['"`]\s*\/\//i, 'xpath selectors'],
+  [/\broute\s*\(/, 'request routing'],
+  [/\bcookies?\b|clearCookies|storageState/i, 'cookie/storage access'],
+  [/addInitScript|exposeFunction|addScriptTag/, 'init-script/function injection'],
+  [/\brequire\s*\(/, 'require'],
+  [/\bimport\b/, 'import'],
+  [/\bprocess\s*\./, 'process'],
+  [/\bglobalThis\b/, 'globalThis'],
+  [/\bconstructor\b|__proto__/, 'constructor/prototype escape'],
+  [/\bFunction\s*\(/, 'Function constructor'],
+  [/\beval\s*\(/, 'eval'],
+  [/\bfetch\s*\(/, 'fetch'],
+  [/\bsetInputFiles\b/, 'setInputFiles (use fillUid on a file input)'],
+];
+
+function scanScript(script) {
+  for (const [re, label] of FORBIDDEN_SCRIPT_PATTERNS) {
+    if (re.test(script)) return label;
+  }
+  return null;
+}
+
+const IRREVERSIBLE_NAME = /\b(pay|buy|delete|remove|send|submit|purchase|place order|complete order|destroy|charge)\b/i;
+const SECRET_INPUT_TYPES = new Set(['password']);
+const SECRET_AUTOCOMPLETE = /current-password|new-password|one-time-code/i;
+
+function isSecretEntry(entry) {
+  if (!entry) return false;
+  if (entry.input_type && SECRET_INPUT_TYPES.has(entry.input_type)) return true;
+  if (entry.autocomplete && SECRET_AUTOCOMPLETE.test(entry.autocomplete)) return true;
+  return false;
+}
+
+
+function makeStepContext(opts) {
+  const {
+    context, page, tabId, state, sessionState, facts, dir,
+    stepId, mode, grants, timeoutMs, startHud, startViewport, consoleErrors,
+  } = opts;
+  return {
+    context,
+    page,
+    tabId,
+    state,
+    sessionState,
+    facts,
+    dir,
+    stepId,
+    mode,
+    grants,
+    timeoutMs,
+    deadline: Date.now() + timeoutMs,
+    startHudByUid: new Map(startHud.map((h) => [h.uid, h])),
+    startViewport,
+    consoleErrors,
+    navigated: false,
+    effects: [],
+    blocked: [],
+    downloads: [],
+    uploads: [],
+    consentEvents: [],
+    pagesByTab: {},
+    downloadQueue: [],
+    downloadWaiters: [],
+    popupQueue: [],
+    popupWaiters: [],
+    listenedPages: new Set(),
+  };
+}
+
+function remainingMs(step) {
+  return Math.max(50, step.deadline - Date.now());
+}
+
+function actionTimeout(step, cap = 5000) {
+  return Math.min(cap, remainingMs(step));
+}
+
+function currentPage(step) {
+  return step.page;
+}
+
+function attachConsole(step, page) {
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') step.consoleErrors.push(String(msg.text()).slice(0, 300));
+  });
+  page.on('pageerror', (err) => {
+    step.consoleErrors.push(String(err && err.message ? err.message : err).slice(0, 300));
+  });
+  // Buffer download/popup events from step start: scripts click first and
+  // only then call waitForDownload()/waitForPopup(), by when the event has
+  // already fired.
+  if (step.listenedPages && !step.listenedPages.has(page)) {
+    step.listenedPages.add(page);
+    page.on('download', (dl) => {
+      const w = step.downloadWaiters.shift();
+      if (w) w(dl);
+      else step.downloadQueue.push(dl);
+    });
+    page.on('popup', (pg) => {
+      const w = step.popupWaiters.shift();
+      if (w) w(pg);
+      else step.popupQueue.push(pg);
+    });
+  }
+}
+
+function nextBuffered(step, queueKey, waitersKey, timeoutMs, label) {
+  if (step[queueKey].length) return Promise.resolve(step[queueKey].shift());
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out waiting for ${label}`)), timeoutMs);
+    step[waitersKey].push((v) => {
+      clearTimeout(timer);
+      resolve(v);
+    });
+  });
+}
+
+function requireConsent(step, kind, detail) {
+  const key = `${kind}:${step.stepId}`;
+  if (step.grants.has(key)) {
+    step.consentEvents.push({ step_id: step.stepId, kind, decision: 'granted', by: 'operator' });
+    return;
+  }
+  step.consentEvents.push({ step_id: step.stepId, kind, decision: 'required', by: 'host' });
+  throw coded(
+    'consent_required',
+    `consent required for ${kind} (step ${step.stepId})${detail ? `: ${detail}` : ''}; ` +
+      `retry the same step with --consent ${kind}:${step.stepId}`,
+    { code: 'CONSENT_REQUIRED', consentKind: kind }
+  );
+}
+
+function recordBlocked(step, verdict, urlStr) {
+  step.blocked.push({ url: maskUrl(urlStr), code: verdict.code, message: verdict.message });
+}
+
+function checkHeuristicConsent(step, name) {
+  if (!name || !IRREVERSIBLE_NAME.test(name)) return;
+  let url = '';
+  try {
+    url = currentPage(step).url();
+  } catch {}
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {}
+  if (isLocalHost(host)) return;
+  requireConsent(step, 'irreversible', `control "${name.slice(0, 60)}" on a non-localhost origin`);
+}
+
+async function gotoOnPage(step, page, urlStr) {
+  const verdict = checkUrlPolicy(urlStr, step.sessionState.allowed_localhost_ports);
+  if (verdict) {
+    recordBlocked(step, verdict, urlStr);
+    throw coded('policy_blocked', verdict.message, { code: verdict.code, policyCode: verdict.code });
+  }
+  step.navigated = true;
+  const before = step.blocked.length;
+  try {
+    await page.goto(urlStr, { waitUntil: 'domcontentloaded', timeout: actionTimeout(step, 15000) });
+  } catch (e) {
+    if (step.blocked.length > before) {
+      const b = step.blocked[step.blocked.length - 1];
+      throw coded('policy_blocked', b.message, { code: b.code, policyCode: b.code });
+    }
+    throw e;
+  }
+  const finalVerdict = checkUrlPolicy(page.url(), step.sessionState.allowed_localhost_ports);
+  if (finalVerdict) {
+    recordBlocked(step, finalVerdict, page.url());
+    throw coded('policy_blocked', finalVerdict.message, {
+      code: finalVerdict.code,
+      policyCode: finalVerdict.code,
+    });
+  }
+}
+
+async function registerTab(step, page, createdByStep) {
+  const seq = step.sessionState.next_tab_seq++;
+  const tabId = `tab-${seq}`;
+  step.sessionState.tabs[tabId] = {
+    owner: 'agent_owned',
+    created_by_step: createdByStep,
+    page_index: null,
+    last_url: '',
+    marker: tabMarker(step.sessionState, tabId),
+  };
+  step.pagesByTab[tabId] = page;
+  attachConsole(step, page);
+  await stampTabMarker(page, step.sessionState.tabs[tabId].marker);
+  refreshTabIndex(step.sessionState, step.context, tabId, page);
+  return tabId;
+}
+
+function checkUid(step, uid) {
+  if (step.navigated) {
+    throw coded('stale_uid', `page changed during this step, so uid ${uid} is no longer valid; re-observe`, {
+      code: 'STALE_UID',
+    });
+  }
+  const entry = step.startHudByUid.get(uid);
+  if (!entry) {
+    throw coded('stale_uid', `uid ${uid} is not in the current HUD`, { code: 'STALE_UID' });
+  }
+  return entry;
+}
+
+async function uidLocator(step, uid) {
+  const page = currentPage(step);
+  await page.locator('body').ariaSnapshot({ mode: 'ai' }).catch(() => {});
+  return page.getByRef(uid);
+}
+
+function wrapLocator(step, loc, label) {
+  const allowed = new Set([
+    'click', 'fill', 'type', 'press', 'check', 'uncheck', 'selectOption', 'hover',
+    'waitFor', 'isVisible', 'innerText', 'textContent', 'getAttribute', 'boundingBox',
+  ]);
+  const wrap = (fn, prop) => async (...args) => {
+    const page = currentPage(step);
+    void page;
+    if (prop === 'click') {
+      const ariaLabel = await loc.getAttribute('aria-label').catch(() => null);
+      if (ariaLabel) checkHeuristicConsent(step, ariaLabel);
+      await loc.click({ timeout: actionTimeout(step), ...withoutTimeout(args[0]) });
+      step.effects.push(`clicked locator ${label}`);
+      return undefined;
+    }
+    if (prop === 'fill') {
+      const type = await loc.getAttribute('type').catch(() => null);
+      await loc.fill(args[0], { timeout: actionTimeout(step) });
+      step.effects.push(
+        type && SECRET_INPUT_TYPES.has(type)
+          ? `filled locator ${label} (redacted, length ${String(args[0] ?? '').length})`
+          : `filled locator ${label}`
+      );
+      return undefined;
+    }
+    return loc[prop](...args);
+  };
+  return new Proxy(
+    {},
+    {
+      get(_t, prop) {
+        if (prop === 'then' || typeof prop === 'symbol') return undefined;
+        if (prop === 'evaluate') {
+          if (step.mode === 'privileged') {
+            return (fn, arg) => loc.evaluate(fn, arg);
+          }
+          return () => {
+            throw coded('script_error', 'locator.evaluate is forbidden in scripted mode (use --allow-eval)', {
+              code: 'FORBIDDEN',
+            });
+          };
+        }
+        if (allowed.has(prop)) return wrap(null, prop);
+        return () => {
+          throw coded('script_error', `forbidden locator method in scripted mode: ${String(prop)}`, {
+            code: 'FORBIDDEN',
+          });
+        };
+      },
+    }
+  );
+}
+
+function withoutTimeout(obj) {
+  if (!obj || typeof obj !== 'object') return {};
+  const { timeout, ...rest } = obj;
+  return rest;
+}
+
+function wrapPage(step) {
+  const allowedPage = new Set([
+    'locator', 'getByRole', 'getByText', 'getByLabel', 'getByPlaceholder', 'getByTestId',
+    'waitForLoadState', 'waitForURL', 'title', 'url',
+  ]);
+  const impl = {
+    locator: (sel) => {
+      const s = String(sel);
+      if (/^\s*\/\//.test(s) || /xpath/i.test(s) || s.includes('::-p-xpath')) {
+        throw coded('script_error', `xpath selectors are forbidden in scripted mode: ${s.slice(0, 80)}`, {
+          code: 'FORBIDDEN',
+        });
+      }
+      return wrapLocator(step, currentPage(step).locator(s), s.slice(0, 60));
+    },
+    getByRole: (role, opts) => {
+      const name = opts && opts.name ? `: ${String(opts.name).slice(0, 40)}` : '';
+      return wrapLocator(step, currentPage(step).getByRole(role, opts), `getByRole(${role}${name})`);
+    },
+    getByText: (t, opts) => wrapLocator(step, currentPage(step).getByText(t, opts), `getByText(${String(t).slice(0, 40)})`),
+    getByLabel: (t, opts) => wrapLocator(step, currentPage(step).getByLabel(t, opts), `getByLabel(${String(t).slice(0, 40)})`),
+    getByPlaceholder: (t, opts) =>
+      wrapLocator(step, currentPage(step).getByPlaceholder(t, opts), `getByPlaceholder(${String(t).slice(0, 40)})`),
+    getByTestId: (t) => wrapLocator(step, currentPage(step).getByTestId(t), `getByTestId(${String(t).slice(0, 40)})`),
+    waitForLoadState: (s) => currentPage(step).waitForLoadState(s),
+    waitForURL: (u, o) => currentPage(step).waitForURL(u, { timeout: actionTimeout(step), ...(o || {}) }),
+    title: () => currentPage(step).title(),
+    url: () => currentPage(step).url(),
+  };
+  return new Proxy(
+    {},
+    {
+      get(_t, prop) {
+        if (prop === 'then' || typeof prop === 'symbol') return undefined;
+        if (prop === 'evaluate') {
+          if (step.mode === 'privileged') {
+            return (fn, arg) => currentPage(step).evaluate(fn, arg);
+          }
+          return () => {
+            throw coded('script_error', 'page.evaluate is forbidden in scripted mode (use --allow-eval)', {
+              code: 'FORBIDDEN',
+            });
+          };
+        }
+        if (prop === 'context') {
+          return () => ({
+            newPage: async () => {
+              const p = await step.context.newPage();
+              const tabId = await registerTab(step, p, step.stepId);
+              step.page = p;
+              step.tabId = tabId;
+              step.navigated = true;
+              return wrapPage(step);
+            },
+            pages: async () => step.context.pages(),
+          });
+        }
+        if (prop === 'keyboard') {
+          return { press: (k) => currentPage(step).keyboard.press(k) };
+        }
+        if (prop === 'waitForEvent') {
+          return (event, opts) => {
+            if (event === 'popup') return helpers.waitForPopup(opts);
+            if (event === 'download') return helpers.waitForDownload(opts);
+            throw coded('script_error', `waitForEvent('${String(event)}') is not in the scripted API`, {
+              code: 'FORBIDDEN',
+            });
+          };
+        }
+        if (allowedPage.has(prop)) return impl[prop];
+        return () => {
+          throw coded('script_error', `forbidden page API in scripted mode: ${String(prop)}`, {
+            code: 'FORBIDDEN',
+          });
+        };
+      },
+    }
+  );
+}
+
+function makeHelpers(step) {
+  const pageProxy = wrapPage(step);
+
+  const helpers = {
+    page: pageProxy,
+
+    goto: async (urlStr) => {
+      const page = currentPage(step);
+      await gotoOnPage(step, page, String(urlStr));
+      step.effects.push(`goto ${originOf(page.url()) || maskUrl(String(urlStr))}`);
+      refreshTabIndex(step.sessionState, step.context, step.tabId, page);
+    },
+
+    clickUid: async (uid) => {
+      const entry = checkUid(step, String(uid));
+      checkHeuristicConsent(step, entry.name);
+      const loc = await uidLocator(step, String(uid));
+      await loc.click({ timeout: actionTimeout(step) });
+      step.effects.push(`clicked ${uid}`);
+    },
+
+    fillUid: async (uid, text) => {
+      const entry = checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      if (entry.input_type === 'file') {
+        requireConsent(step, 'upload', `file input ${uid}`);
+        await loc.setInputFiles(String(text));
+        const base = path.basename(String(text));
+        step.uploads.push({ step_id: step.stepId, filename: base });
+        step.effects.push(`uploaded file to ${uid} (${base})`);
+        return;
+      }
+      await loc.fill(String(text), { timeout: actionTimeout(step) });
+      step.effects.push(
+        isSecretEntry(entry)
+          ? `filled ${uid} (redacted, length ${String(text).length})`
+          : `filled ${uid}`
+      );
+    },
+
+    typeUid: async (uid, text) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      await loc.pressSequentially(String(text), { timeout: actionTimeout(step) });
+      step.effects.push(`typed into ${uid}`);
+    },
+
+    press: async (key) => {
+      await currentPage(step).keyboard.press(String(key));
+      step.effects.push(`pressed ${key}`);
+    },
+
+    selectUid: async (uid, value) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      try {
+        await loc.selectOption(String(value), { timeout: actionTimeout(step) });
+      } catch {
+        await loc.selectOption({ label: String(value) }, { timeout: actionTimeout(step) });
+      }
+      step.effects.push(`selected ${uid}`);
+    },
+
+    checkUid: async (uid) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      await loc.check({ timeout: actionTimeout(step) });
+      step.effects.push(`checked ${uid}`);
+    },
+
+    uncheckUid: async (uid) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      await loc.uncheck({ timeout: actionTimeout(step) });
+      step.effects.push(`unchecked ${uid}`);
+    },
+
+    hoverUid: async (uid) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      await loc.hover({ timeout: actionTimeout(step) });
+      step.effects.push(`hovered ${uid}`);
+    },
+
+    clickAt: async (x, y) => {
+      if (step.navigated) {
+        throw coded('stale_uid', 'page changed during this step; coordinates from the old HUD are stale', {
+          code: 'STALE_UID',
+        });
+      }
+      const nx = Number(x);
+      const ny = Number(y);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1000 || ny < 0 || ny > 1000) {
+        throw coded('script_error', `clickAt coordinates must be normalised 0..1000, got (${x}, ${y})`, {
+          code: 'BAD_COORDS',
+        });
+      }
+      const [vw, vh] = step.startViewport;
+      await currentPage(step).mouse.click((nx / 1000) * vw, (ny / 1000) * vh);
+      step.effects.push(`clicked at @(${Math.round(nx)},${Math.round(ny)})`);
+    },
+
+    scroll: async (arg) => {
+      const dy = typeof arg === 'number' ? arg : (arg && arg.dy) || 600;
+      await currentPage(step).mouse.wheel(0, Number(dy));
+      step.effects.push(`scrolled ${dy}`);
+    },
+
+    scrollUid: async (uid) => {
+      checkUid(step, String(uid));
+      const loc = await uidLocator(step, String(uid));
+      await loc.scrollIntoViewIfNeeded({ timeout: actionTimeout(step) });
+      step.effects.push(`scrolled ${uid} into view`);
+    },
+
+    waitForText: async (text, timeoutMs) => {
+      const t = String(text);
+      await currentPage(step).waitForFunction(
+        (txt) => document.body && document.body.innerText.includes(txt),
+        t,
+        { timeout: Math.min(parseInt(timeoutMs, 10) || 5000, remainingMs(step)) }
+      );
+      step.effects.push(`waited for text: ${t.slice(0, 60)}`);
+    },
+
+    waitForTextGone: async (text, timeoutMs) => {
+      const t = String(text);
+      await currentPage(step).waitForFunction(
+        (txt) => document.body && !document.body.innerText.includes(txt),
+        t,
+        { timeout: Math.min(parseInt(timeoutMs, 10) || 5000, remainingMs(step)) }
+      );
+      step.effects.push(`waited for text to go: ${t.slice(0, 60)}`);
+    },
+
+    waitForUrl: async (substr, timeoutMs) => {
+      const s = String(substr);
+      await currentPage(step).waitForURL((u) => u.href.includes(s), {
+        timeout: Math.min(parseInt(timeoutMs, 10) || 5000, remainingMs(step)),
+      });
+      step.effects.push(`waited for url: ${s.slice(0, 60)}`);
+    },
+
+    expectText: async (text) => {
+      const t = String(text);
+      try {
+        await currentPage(step).waitForFunction(
+          (txt) => document.body && document.body.innerText.includes(txt),
+          t,
+          { timeout: Math.min(5000, remainingMs(step)) }
+        );
+      } catch {
+        throw coded('script_error', `expectText failed: ${JSON.stringify(t.slice(0, 120))} not present`, {
+          code: 'EXPECT_FAILED',
+        });
+      }
+      step.effects.push(`expectText passed: ${t.slice(0, 60)}`);
+    },
+
+    expectUrl: async (substr) => {
+      const s = String(substr);
+      try {
+        await currentPage(step).waitForURL((u) => u.href.includes(s), {
+          timeout: Math.min(5000, remainingMs(step)),
+        });
+      } catch {
+        throw coded('script_error', `expectUrl failed: ${JSON.stringify(s.slice(0, 120))} not in ${currentPage(step).url()}`, {
+          code: 'EXPECT_FAILED',
+        });
+      }
+      step.effects.push(`expectUrl passed: ${s.slice(0, 60)}`);
+    },
+
+    newTab: async (urlStr) => {
+      const page = await step.context.newPage();
+      const tabId = await registerTab(step, page, step.stepId);
+      step.page = page;
+      step.tabId = tabId;
+      if (urlStr) {
+        await gotoOnPage(step, page, String(urlStr));
+        step.effects.push(`new tab ${tabId} goto ${originOf(page.url()) || ''}`);
+      }
+      refreshTabIndex(step.sessionState, step.context, tabId, page);
+      return tabId;
+    },
+
+    switchTab: async (tabIdRaw) => {
+      const tabId = String(tabIdRaw);
+      const tab = step.sessionState.tabs[tabId];
+      if (!tab || tab.owner !== 'agent_owned') {
+        throw coded('script_error', `cannot switch to tab ${tabId}: not an agent-owned tab of this session`, {
+          code: 'BAD_TAB',
+        });
+      }
+      let page = step.pagesByTab[tabId] || null;
+      if (!page) page = await resolveTabPage(step.sessionState, step.context, tabId);
+      step.pagesByTab[tabId] = page;
+      step.page = page;
+      step.tabId = tabId;
+      step.navigated = true;
+      attachConsole(step, page);
+      step.effects.push(`switched to ${tabId}`);
+      return tabId;
+    },
+
+    waitForPopup: async (opts) => {
+      const timeout = Math.min((opts && opts.timeout) || 5000, remainingMs(step));
+      const popup = await nextBuffered(step, 'popupQueue', 'popupWaiters', timeout, 'popup');
+      const tabId = await registerTab(step, popup, step.stepId);
+      step.effects.push(`popup captured as ${tabId}`);
+      return tabId;
+    },
+
+    waitForDownload: async (opts) => {
+      const timeout = Math.min((opts && opts.timeout) || 10000, remainingMs(step));
+      const download = await nextBuffered(step, 'downloadQueue', 'downloadWaiters', timeout, 'download');
+      const filename = download.suggestedFilename();
+      if (!step.grants.has(`download:${step.stepId}`)) {
+        step.downloads.push({ step_id: step.stepId, filename, consent: 'denied' });
+        try {
+          await download.delete();
+        } catch {}
+        requireConsent(step, 'download', filename);
+      }
+      requireConsent(step, 'download', filename);
+      const dlDir = path.join(step.dir, 'downloads');
+      fs.mkdirSync(dlDir, { recursive: true });
+      const safe = filename.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120) || 'download';
+      let dest = path.join(dlDir, safe);
+      let n = 1;
+      while (fs.existsSync(dest)) dest = path.join(dlDir, `${safe}.${n++}`);
+      await download.saveAs(dest);
+      const rel = `downloads/${path.basename(dest)}`;
+      let size = null;
+      try {
+        size = fs.statSync(dest).size;
+      } catch {}
+      step.downloads.push({ step_id: step.stepId, filename, consent: 'granted', path: rel, size });
+      step.effects.push(`downloaded ${filename}`);
+      return { filename, path: rel, size };
+    },
+  };
+
+  helpers.waitTextGone = helpers.waitForTextGone;
+  return helpers;
+}
+
+async function runScriptInVm(step, script, helpers) {
+  const sandbox = {
+    ...helpers,
+    console: { log: () => {}, warn: () => {}, error: () => {} },
+    setTimeout,
+    clearTimeout,
+  };
+  const ctx = vm.createContext(sandbox, {
+    codeGeneration: { strings: false, wasm: false },
+    name: 'agent-browser-script',
+  });
+  const wrapped = `(async () => {\n${script}\n})()`;
+  const promise = vm.runInContext(wrapped, ctx, { timeout: Math.max(1000, remainingMs(step) + 5000) });
+  let timer = null;
+  const timeoutPromise = new Promise((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(coded('timeout', `step timed out after ${step.timeoutMs}ms`, { code: 'TIMEOUT' })),
+      Math.max(1, step.deadline - Date.now())
+    );
+  });
+  try {
+    await Promise.race([Promise.resolve(promise), timeoutPromise]);
+  } catch (e) {
+    if (e instanceof StepError) throw e;
+    if (e && /timed out/i.test(String(e.message || '')) && Date.now() >= step.deadline) {
+      throw coded('timeout', `step timed out: ${String(e.message).slice(0, 300)}`, { code: 'TIMEOUT' });
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+
+function loadSession(base, sessionId) {
+  const dir = sessionDir(base, sessionId);
+  const stateFile = path.join(dir, 'host-state.json');
+  const factsFile = path.join(dir, 'host-facts.json');
+  if (!fs.existsSync(stateFile) || !fs.existsSync(factsFile)) {
+    throw new UsageError(`unknown session ${sessionId} (no host state under ${dir}); open it with \`agent-browser-step session open\``);
+  }
+  return { dir, stateFile, factsFile, state: readJson(stateFile), facts: readJson(factsFile) };
+}
+
+function saveSession(sess) {
+  writeJsonAtomic(sess.stateFile, sess.state);
+  writeJsonAtomic(sess.factsFile, finalizeFacts(sess.facts, sess.state));
+}
+
+
+function printHelp() {
+  return [
+    'agent-browser-step — atomic-step browser protocol host',
+    '',
+    'Commands:',
+    '  agent-browser-step session open --session <id> --url <url> [--port N] [--allow-localhost-port N]...',
+    '  agent-browser-step session close --session <id>',
+    '  agent-browser-step step --session <id> --input <step.json> [--allow-eval] [--consent <kind>:<step_id>]...',
+    '',
+    'Global:',
+    '  --state-dir <dir>   session state root (default ~/.local/state/agent-browser, or $AGENT_BROWSER_STATE_DIR)',
+    '',
+    'Exit codes: 0 ok, 1 usage/host error, 2 stale/page-changed, 3 policy-blocked,',
+    '            4 consent-required, 5 script-error, 6 timeout.',
+    'Output is always one JSON envelope on stdout.',
+  ].join('\n');
+}
+
+function parseFlags(args) {
+  const flags = {};
+  const multi = { consent: [], allowLocalhostPort: [] };
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const next = () => {
+      if (i + 1 >= args.length) throw new UsageError(`missing value for ${a}`);
+      return args[++i];
+    };
+    if (a === '--session') flags.session = next();
+    else if (a.startsWith('--session=')) flags.session = a.slice('--session='.length);
+    else if (a === '--url') flags.url = next();
+    else if (a.startsWith('--url=')) flags.url = a.slice('--url='.length);
+    else if (a === '--port') flags.port = next();
+    else if (a.startsWith('--port=')) flags.port = a.slice('--port='.length);
+    else if (a === '--input') flags.input = next();
+    else if (a.startsWith('--input=')) flags.input = a.slice('--input='.length);
+    else if (a === '--state-dir') flags.stateDir = next();
+    else if (a.startsWith('--state-dir=')) flags.stateDir = a.slice('--state-dir='.length);
+    else if (a === '--timeout-ms') flags.timeoutMs = next();
+    else if (a.startsWith('--timeout-ms=')) flags.timeoutMs = a.slice('--timeout-ms='.length);
+    else if (a === '--allow-localhost-port') multi.allowLocalhostPort.push(next());
+    else if (a.startsWith('--allow-localhost-port=')) multi.allowLocalhostPort.push(a.slice('--allow-localhost-port='.length));
+    else if (a === '--consent') multi.consent.push(next());
+    else if (a.startsWith('--consent=')) multi.consent.push(a.slice('--consent='.length));
+    else if (a === '--allow-eval') flags.allowEval = true;
+    else if (a === '--json') flags.json = true;
+    else if (a.startsWith('--')) throw new UsageError(`unknown flag ${a}`);
+    else positional.push(a);
+  }
+  return { flags, multi, positional };
+}
+
+function parseGrants(list) {
+  const grants = new Set();
+  for (const item of list) {
+    const m = String(item).match(/^(download|upload|irreversible):(\d+)$/);
+    if (!m) throw new UsageError(`bad --consent ${JSON.stringify(item)} (want <download|upload|irreversible>:<step_id>)`);
+    grants.add(`${m[1]}:${m[2]}`);
+  }
+  return grants;
+}
+
+async function commandSessionOpen(flags, multi) {
+  const sessionId = checkSessionId(flags.session);
+  if (!flags.url) throw new UsageError('session open requires --url <url>');
+  const port = parseInt(flags.port || DEFAULT_PORT, 10);
+  const base = stateBaseDir(flags.stateDir);
+  const dir = sessionDir(base, sessionId);
+  if (fs.existsSync(path.join(dir, 'host-state.json'))) {
+    throw new UsageError(`session ${sessionId} already exists under ${dir}; close it or pick another id`);
+  }
+  const allowedLocalPorts = multi.allowLocalhostPort.map((p) => parseInt(p, 10)).filter(Number.isFinite);
+  const urlPort = localhostPortOf(flags.url);
+  if (urlPort != null && !allowedLocalPorts.includes(urlPort)) allowedLocalPorts.push(urlPort);
+
+  const verdict = checkUrlPolicy(flags.url, allowedLocalPorts);
+  if (verdict) {
+    const result = {
+      schema: SCHEMA_RESULT,
+      step_id: 0,
+      session_id: sessionId,
+      status: 'policy_blocked',
+      error: { code: verdict.code, message: verdict.message, url: maskUrl(flags.url) },
+      effects: [],
+    };
+    await writeStdout(JSON.stringify(result, null, 2) + '\n');
+    process.exit(EXIT_BY_STATUS.policy_blocked);
+  }
+
+  const { browser, context } = await connectCdp(port);
+  const blocked = [];
+  await installRouteGuard(context, allowedLocalPorts, (b) => blocked.push(b));
+  fs.mkdirSync(path.join(dir, 'steps'), { recursive: true });
+  const facts = blankFacts(sessionId);
+  const state = {
+    schema: 'agent-browser/host-state@1',
+    session_id: sessionId,
+    cdp_port: port,
+    allowed_localhost_ports: allowedLocalPorts,
+    tabs: {
+      'tab-1': {
+        owner: 'agent_owned',
+        created_by_step: 0,
+        page_index: null,
+        last_url: '',
+        marker: `agent-browser://${sessionId}/tab-1`,
+      },
+    },
+    active_tab: 'tab-1',
+    next_tab_seq: 2,
+    last_digest: null,
+    last_step_id: 0,
+    closed: false,
+    created_at: nowIso(),
+  };
+  const page = await context.newPage();
+  const t0 = Date.now();
+  try {
+    await page.goto(flags.url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  } catch (e) {
+    try {
+      await page.close();
+    } catch {}
+    try {
+      await browser.close();
+    } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (blocked.length) {
+      const b = blocked[blocked.length - 1];
+      const result = {
+        schema: SCHEMA_RESULT,
+        step_id: 0,
+        session_id: sessionId,
+        status: 'policy_blocked',
+        error: { code: b.code, message: b.message, url: b.url },
+        effects: [],
+      };
+      await writeStdout(JSON.stringify(result, null, 2) + '\n');
+      process.exit(EXIT_BY_STATUS.policy_blocked);
+    }
+    throw new UsageError(`initial navigation failed: ${String(e.message || e).split('\n')[0]}`);
+  }
+  const finalVerdict = checkUrlPolicy(page.url(), allowedLocalPorts);
+  if (finalVerdict) {
+    try {
+      await page.close();
+    } catch {}
+    try {
+      await browser.close();
+    } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+    const result = {
+      schema: SCHEMA_RESULT,
+      step_id: 0,
+      session_id: sessionId,
+      status: 'policy_blocked',
+      error: { code: finalVerdict.code, message: finalVerdict.message, url: maskUrl(page.url()) },
+      effects: [],
+    };
+    await writeStdout(JSON.stringify(result, null, 2) + '\n');
+    process.exit(EXIT_BY_STATUS.policy_blocked);
+  }
+  refreshTabIndex(state, context, 'tab-1', page);
+  await stampTabMarker(page, state.tabs['tab-1'].marker);
+  const bundle = await captureBundle(page, dir, 0);
+  state.last_digest = bundle.digest;
+  state.tabs['tab-1'].last_digest = bundle.digest;
+  recordOrigin(facts, bundle.url, 0);
+  facts.steps.push({
+    step_id: 0,
+    mode: 'scripted',
+    tab_id: 'tab-1',
+    digest_in: null,
+    digest_out: bundle.digest,
+    screenshot: bundle.screenshot,
+    screenshot_sha256: bundle.screenshot_sha256,
+    status: 'ok',
+    duration_ms: Date.now() - t0,
+    carry_forward: [],
+    effects: [],
+  });
+  const sess = { dir, stateFile: path.join(dir, 'host-state.json'), factsFile: path.join(dir, 'host-facts.json'), state, facts };
+  saveSession(sess);
+  try {
+    await browser.close();
+  } catch {}
+  const result = {
+    schema: SCHEMA_RESULT,
+    step_id: 0,
+    session_id: sessionId,
+    session_dir: dir,
+    tab_id: 'tab-1',
+    status: 'ok',
+    url: bundle.url,
+    title: bundle.title,
+    observation_ref: bundle.digest,
+    screenshot: bundle.screenshot,
+    hud: bundle.hud,
+    viewport: bundle.viewport,
+    console_errors: [],
+    facts: 'host-facts.json',
+    effects: [],
+  };
+  await writeStdout(JSON.stringify(result, null, 2) + '\n');
+  process.exit(0);
+}
+
+async function commandSessionClose(flags) {
+  const sessionId = checkSessionId(flags.session);
+  const base = stateBaseDir(flags.stateDir);
+  const sess = loadSession(base, sessionId);
+  if (sess.state.closed) throw new UsageError(`session ${sessionId} is already closed`);
+  const port = sess.state.cdp_port || DEFAULT_PORT;
+  const closedTabs = [];
+  try {
+    const { browser, context } = await connectCdp(port);
+    for (const tabId of Object.keys(sess.state.tabs)) {
+      try {
+        const page = await resolveTabPage(sess.state, context, tabId);
+        await page.close();
+        closedTabs.push(tabId);
+      } catch {}
+    }
+    try {
+      await browser.close();
+    } catch {}
+  } catch (e) {
+    if (e instanceof UsageError) throw e;
+  }
+  sess.state.closed = true;
+  sess.state.closed_at = nowIso();
+  sess.facts.closed_at = sess.state.closed_at;
+  saveSession(sess);
+  await writeStdout(
+    JSON.stringify({ status: 'closed', session_id: sessionId, session_dir: sess.dir, closed_tabs: closedTabs }, null, 2) + '\n'
+  );
+  process.exit(0);
+}
+
+function validateEnvelope(input, cliSession) {
+  if (!input || typeof input !== 'object') throw new UsageError('step input must be a JSON object');
+  if (input.schema !== SCHEMA_STEP) {
+    throw new UsageError(`step schema must be ${JSON.stringify(SCHEMA_STEP)}, got ${JSON.stringify(input.schema)}`);
+  }
+  if (!Number.isInteger(input.step_id) || input.step_id < 1) {
+    throw new UsageError('step_id must be an integer >= 1');
+  }
+  const sessionId = checkSessionId(input.session_id || cliSession);
+  if (cliSession && input.session_id && input.session_id !== cliSession) {
+    throw new UsageError(`session_id mismatch: input ${input.session_id} vs --session ${cliSession}`);
+  }
+  if (typeof input.intention !== 'string' || !input.intention.trim()) {
+    throw new UsageError('intention is required (one sentence, one effect)');
+  }
+  if (input.script != null && typeof input.script !== 'string') {
+    throw new UsageError('script must be a string or null');
+  }
+  return sessionId;
+}
+
+async function commandStep(flags, multi) {
+  if (!flags.input) throw new UsageError('step requires --input <step.json>');
+  const rawInput = flags.input === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(flags.input, 'utf8');
+  let input;
+  try {
+    input = JSON.parse(rawInput);
+  } catch (e) {
+    throw new UsageError(`step input is not valid JSON: ${e.message}`);
+  }
+  const sessionId = validateEnvelope(input, flags.session ? checkSessionId(flags.session) : null);
+  const grants = parseGrants(multi.consent);
+  const base = stateBaseDir(flags.stateDir);
+  const sess = loadSession(base, sessionId);
+  if (sess.state.closed) throw new UsageError(`session ${sessionId} is closed`);
+  const { state, facts, dir } = sess;
+
+  const lastEntry = facts.steps.length ? facts.steps[facts.steps.length - 1] : null;
+  if (input.step_id < state.last_step_id) {
+    throw new UsageError(`step_id ${input.step_id} goes backwards (last was ${state.last_step_id})`);
+  }
+  if (input.step_id === state.last_step_id && lastEntry && !RETRYABLE.has(lastEntry.status)) {
+    throw new UsageError(
+      `step_id ${input.step_id} was already used with status ${lastEntry.status}; only refused steps ` +
+        `(${[...RETRYABLE].join(', ')}) may be retried under the same id — use a new step_id`
+    );
+  }
+
+  const timeoutMs = clampTimeout(input.timeout_ms != null ? input.timeout_ms : flags.timeoutMs);
+  const mode = flags.allowEval ? 'privileged' : 'scripted';
+  const { browser, context } = await connectCdp(state.cdp_port || DEFAULT_PORT);
+
+  const tabIdIn = input.tab_id || state.active_tab || 'tab-1';
+  if (!state.tabs[tabIdIn]) throw new UsageError(`unknown tab ${tabIdIn} for session ${sessionId}`);
+  let page;
+  try {
+    page = await resolveTabPage(state, context, tabIdIn);
+  } catch (e) {
+    try {
+      await browser.close();
+    } catch {}
+    throw e;
+  }
+
+  const consoleErrors = [];
+  const step = makeStepContext({
+    context,
+    page,
+    tabId: tabIdIn,
+    state,
+    sessionState: state,
+    facts,
+    dir,
+    stepId: input.step_id,
+    mode,
+    grants,
+    timeoutMs,
+    startHud: [],
+    startViewport: [0, 0],
+    consoleErrors,
+  });
+  step.pagesByTab[tabIdIn] = page;
+  attachConsole(step, page);
+  await installRouteGuard(context, state.allowed_localhost_ports, (b) => {
+    step.blocked.push({ url: b.url, code: b.code, message: b.message });
+  });
+
+  const t0 = Date.now();
+  let status = 'ok';
+  let errorOut = null;
+  let bundle = null;
+
+  const finish = async (finalStatus, err) => {
+    status = finalStatus;
+    if (err) {
+      errorOut = {
+        code: err.code || finalStatus.toUpperCase(),
+        message: String(err.message || err).slice(0, 600),
+      };
+      if (err.policyCode) errorOut.policy_code = err.policyCode;
+      if (err.consentKind) errorOut.consent_kind = err.consentKind;
+    }
+    try {
+      bundle = await captureBundle(currentPage(step), dir, input.step_id);
+    } catch (e) {
+      bundle = {
+        url: '',
+        title: '',
+        viewport: [0, 0],
+        hud: [],
+        digest: digestOf('', '', []),
+        screenshot: null,
+        screenshot_sha256: null,
+      };
+      if (!errorOut) errorOut = { code: 'BUNDLE_FAILED', message: String(e.message || e).slice(0, 300) };
+    }
+    // Persist tabs touched this step.
+    for (const [tid, p] of Object.entries(step.pagesByTab)) {
+      if (state.tabs[tid]) refreshTabIndex(state, context, tid, p);
+    }
+    state.active_tab = step.tabId;
+    state.last_digest = bundle.digest;
+    if (state.tabs[step.tabId]) state.tabs[step.tabId].last_digest = bundle.digest;
+    if (input.step_id > state.last_step_id) state.last_step_id = input.step_id;
+    recordOrigin(facts, bundle.url, input.step_id);
+    for (const b of step.blocked) {
+      facts.blocked.push({ step_id: input.step_id, url: b.url, code: b.code, masked: true });
+    }
+    facts.downloads.push(...step.downloads);
+    facts.uploads.push(...step.uploads);
+    facts.consent_events.push(...step.consentEvents);
+    facts.steps.push({
+      step_id: input.step_id,
+      mode,
+      tab_id: step.tabId,
+      digest_in: digestIn,
+      digest_out: bundle.digest,
+      screenshot: bundle.screenshot,
+      screenshot_sha256: bundle.screenshot_sha256,
+      status,
+      duration_ms: Date.now() - t0,
+      carry_forward: Array.isArray(input.carry_forward) ? input.carry_forward.map(String) : [],
+      effects: step.effects.slice(),
+      ...(errorOut ? { error: errorOut.message } : {}),
+    });
+    saveSession(sess);
+    const result = {
+      schema: SCHEMA_RESULT,
+      step_id: input.step_id,
+      session_id: sessionId,
+      session_dir: dir,
+      tab_id: step.tabId,
+      status,
+      url: bundle.url,
+      title: bundle.title,
+      observation_ref: bundle.digest,
+      screenshot: bundle.screenshot,
+      hud: bundle.hud,
+      viewport: bundle.viewport,
+      console_errors: consoleErrors.slice(0, 20),
+      facts: 'host-facts.json',
+      effects: step.effects.slice(),
+    };
+    if (errorOut) result.error = errorOut;
+    try {
+      await browser.close();
+    } catch {}
+    await writeStdout(JSON.stringify(result, null, 2) + '\n');
+    process.exit(EXIT_BY_STATUS[status] ?? 1);
+  };
+
+  // Pre-execution bundle (no screenshot yet: the refused-step bundle reuses
+  // the final capture below, which writes the same step file).
+  const pre = await captureBundle(page, dir, input.step_id, { screenshot: false });
+  step.startHudByUid = new Map(pre.hud.map((h) => [h.uid, h]));
+  step.startViewport = pre.viewport;
+  const digestIn = pre.digest;
+
+  // PAGE_CHANGED gate. Digests are per-tab: the ref must match the target
+  // tab's current page. Null is allowed only for a tab that has not yet
+  // completed a bundle (its opening step).
+  if (input.observation_ref != null && input.observation_ref !== pre.digest) {
+    return finish(
+      'page_changed',
+      coded('page_changed', `observation_ref ${input.observation_ref} does not match the current page digest ${pre.digest}; nothing executed`, {
+        code: 'PAGE_CHANGED',
+      })
+    );
+  }
+  if (input.observation_ref == null && state.tabs[tabIdIn] && state.tabs[tabIdIn].last_digest) {
+    return finish(
+      'page_changed',
+      coded('page_changed', 'observation_ref is required once this tab has a bundle; nothing executed', {
+        code: 'PAGE_CHANGED',
+      })
+    );
+  }
+  // Observation uid gate.
+  if (typeof input.observation === 'string') {
+    const mentioned = input.observation.match(/\be\d+\b/g) || [];
+    const missing = [...new Set(mentioned)].filter((u) => !step.startHudByUid.has(u));
+    if (missing.length) {
+      return finish(
+        'stale_uid',
+        coded('stale_uid', `observation names uid(s) not in the current HUD: ${missing.join(', ')}`, {
+          code: 'STALE_UID',
+        })
+      );
+    }
+  }
+  // Declared-irreversible consent gate.
+  if (input.irreversible === true) {
+    try {
+      requireConsent(step, 'irreversible', 'agent-declared irreversible step');
+    } catch (e) {
+      return finish('consent_required', e);
+    }
+  }
+
+  const script = input.script == null ? '' : String(input.script);
+  if (script.trim()) {
+    if (mode === 'scripted') {
+      const bad = scanScript(script);
+      if (bad) {
+        return finish(
+          'script_error',
+          coded('script_error', `script refused before execution (forbidden in scripted mode: ${bad})`, {
+            code: 'FORBIDDEN',
+          })
+        );
+      }
+    }
+    const helpers = makeHelpers(step);
+    try {
+      await runScriptInVm(step, script, helpers);
+    } catch (e) {
+      if (e instanceof StepError) {
+        return finish(e.status, e);
+      }
+      const msg = String((e && e.message) || e);
+      if (Date.now() >= step.deadline) {
+        return finish('timeout', coded('timeout', msg.slice(0, 600), { code: 'TIMEOUT' }));
+      }
+      return finish('script_error', coded('script_error', msg.slice(0, 600), { code: 'SCRIPT_ERROR' }));
+    }
+  }
+  return finish('ok', null);
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  if (!argv.length || argv[0] === '--help' || argv[0] === '-h' || argv[0] === 'help') {
+    console.log(printHelp());
+    return;
+  }
+  const [cmd, sub, ...rest] = argv;
+  try {
+    if (cmd === 'session' && sub === 'open') {
+      const { flags, multi } = parseFlags(rest);
+      await commandSessionOpen(flags, multi);
+    } else if (cmd === 'session' && sub === 'close') {
+      const { flags } = parseFlags(rest);
+      await commandSessionClose(flags);
+    } else if (cmd === 'step') {
+      const { flags, multi } = parseFlags([sub, ...rest].filter((x) => x !== undefined));
+      await commandStep(flags, multi);
+    } else {
+      throw new UsageError(`unknown command: ${argv.join(' ')}. Run agent-browser-step --help.`);
+    }
+  } catch (e) {
+    if (e instanceof UsageError) {
+      await writeStdout(JSON.stringify({ status: 'error', code: 'USAGE', message: e.message }, null, 2) + '\n');
+      process.exit(1);
+    }
+    await writeStdout(
+      JSON.stringify({ status: 'error', code: 'HOST_ERROR', message: String((e && e.message) || e).slice(0, 600) }, null, 2) + '\n'
+    );
+    process.exit(1);
+  }
+}
+
+main();

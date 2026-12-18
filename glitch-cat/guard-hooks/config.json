@@ -12,7 +12,11 @@
     "id_rsa",
     "id_ed25519",
     "*.pem",
-    "*.key"
+    "*.key",
+    "AGENTS.md",
+    "CONTEXT.md",
+    "ports.json",
+    "ports.py"
   ],
   "forbidden_commands": [
     {
@@ -34,6 +38,30 @@
     {
       "pattern": "\\bchmod\\s+(-R\\s+)?777\\b",
       "reason": "Dangerous global 777 permission escalation"
+    },
+    {
+      "pattern": "\\bkill\\s+(?:-{1,2}\\S+\\s+)*-(?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
+    },
+    {
+      "pattern": "\\bkill\\s+-(?:s|signal)\\s+(?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
+    },
+    {
+      "pattern": "\\bkill\\s+--signal[= ](?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
+    },
+    {
+      "pattern": "\\bpkill\\s+(?:-{1,2}\\S+\\s+)*-(?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
+    },
+    {
+      "pattern": "\\bpkill\\s+-(?:s|signal)\\s+(?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
+    },
+    {
+      "pattern": "\\bpkill\\s+--signal[= ](?:9|SIGKILL)\\b",
+      "reason": "Destructive SIGKILL (root rule: never kill -9; use llama-rig down / SIGTERM)"
     }
   ],
   "path_tiers": [

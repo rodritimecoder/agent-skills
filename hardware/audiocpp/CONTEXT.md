@@ -48,21 +48,29 @@ python3 scripts/audiocpp_cli.py doctor # binary, config, GPU, model files
 `check-docs.py` is the gate that was missing. It fails when a claim in this folder
 disagrees with what is installed, which is exactly how every fault below survived.
 
-## Live state — 2026-11-28
+## Live state — 2026-12-11
 
-- **Version:** `0.9.6`  <!-- check-docs.py: binary, this line and ports.json must agree -->
-- **Install:** `/run/media/rodri/AI/audio-v0.9.6-bin-ubuntu-x64-vulkan` (git `04a37f2e`, built 2026-11-21)
+- **Version:** `0.9.8`  <!-- check-docs.py: binary, this line and ports.json must agree -->
+- **Install:** `/home/rodri/opt/audio-v0.9.8-bin-ubuntu-x64-vulkan-portable`
 - **Symlink:** `/run/media/rodri/AI/audio.cpp` -> the install above
 - **Backends:** `cpu,vulkan` — Vulkan only in practice, `RADV GFX1200`
 - **Skill path:** `/run/media/rodri/AI/skills/audiocpp` -> `~/src/my-agent-skills/hardware/audiocpp`
-- **Model specs:** 152 families; **configured:** 15 in `server.json`
+- **Model specs:** 165 families; **configured:** 7 in `server.json`
 - **New families in 0.9.6:** granite_speech5, m5_tts, voxmel_tts, tiny_voca, soulx_singer, rosvot, voice_isolator, zonos2, zonos3, edda_asr, moss_soundeffect, mulacover — specs ship, weights do not
 - **Server:** `127.0.0.1:8081`, `lazy_load`, `max_loaded_models 3`
-- **Port slot:** `ports.json` id `audio`, service `audio.cpp 0.9.6 (Vulkan)`, owning skill `audiocpp`
+- **Port slot:** `ports.json` id `audio`, service `audio.cpp 0.9.8 (Vulkan)`, owning skill `audiocpp`
 - **Defaults:** tts `kokoro` · asr `nemotron` — both served `mode: streaming`
+- **CPU server:** `:8087` (slot `audio-cpu`) runs the 0.9.8 CPU-portable dist
+  (`/run/media/rodri/AI/audio.cpp-cpu` symlink) with `references/server-cpu.json` as its
+  seed config (cohere-asr streaming ASR + kokoro/kitten-tts2/supertonic/kale TTS, lazy).
+  Cohere live sessions use VAD chunking (`audio_chunk_mode=vad`, 6s windows) passed by the
+  launcher as `--model-id cohere-asr --request-option …`; Silero VAD weights live at
+  `/run/media/rodri/AI/models/audio-cpp/silero_vad/` (`vad_model_path` in the seed).
+  Provisional 0.5s partial snapshots (`streaming_partial_interval_sec`) exist on upstream
+  main only — 0.9.8 has no such option in its spec or binary.
 - **Word timings:** only `crisperwhisper` emits them; `--words-out` with any other model warns and writes nothing
 - **Launcher:** `/run/media/rodri/AI/sh/run-audiocpp.sh` (falls through to the symlink)
-- **Stale config entries:** `omnivoice`, `audio8-tts-bf16`, `index-tts2-f16` — declared, tolerated, each costs one failed request
+- **Stale config entries:** none
 
 Model inventory and voice presets live in `references/server-json.md`; measured
 speed lives in `references/benchmarks.md`. Neither is repeated here.

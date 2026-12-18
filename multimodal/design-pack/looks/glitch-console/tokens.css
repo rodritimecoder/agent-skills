@@ -371,6 +371,22 @@ body.is-ground,
   gap: var(--s-2);
   margin: 0;
 }
+.note-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.note-layer span {
+  position: absolute;
+  pointer-events: none;
+  line-height: 1;
+  white-space: nowrap;
+}
 .bot canvas { display: block; }
 .bot__name {
   color: var(--agent);
@@ -407,7 +423,7 @@ body.is-ground,
   height: calc(var(--sprite-h) * var(--px));
 }
 
-/* inter-agent comm ping (▪ ▪ ▪ ▪ packet stream -> ■ ■ ■ ■ sync burst) */
+/* inter-agent refs ping (dots accumulate in the gap, flash then settle grey) */
 .comm-line {
   align-self: flex-start;
   color: var(--paper);
@@ -426,14 +442,20 @@ body.is-ground,
   display: inline-block;
 }
 .comm-dot--packet {
-  color: var(--ink-500);
+  color: transparent;
   font-size: var(--fs-sm);
 }
 .comm-dot.is-active {
   color: var(--paper);
 }
 .comm-dot--packet.is-active {
+  color: var(--spawn-flash);
+}
+.comm-dot--packet.is-mid {
   color: var(--text);
+}
+.comm-dot--packet.is-settled {
+  color: var(--text-2);
 }
 
 /* ── reduced motion ───────────────────────────────────────────────── */

@@ -335,7 +335,7 @@
             <figure><canvas class="sprite" data-sprite="frontend" data-static data-pose="jump" style="--sprite-scale:4px"></canvas><figcaption>jump</figcaption></figure>
             <figure><canvas class="sprite" data-sprite="copy" data-static data-pose="flash" style="--sprite-scale:4px"></canvas><figcaption>flash</figcaption></figure>
           </div>
-          <p class="spec">Unified 22×18 grid (PAD_X 3): all 4 bots rest at <code>REST_ROW = 6</code> (rows 6–15), conductor platform anchored at <code>PLAT_ROW = 16</code> (rows 16–17). 6-row jump (<code>dy: -6</code>) clears row 0 cleanly. Moods (30 fps): <code>outputting</code> (dual-slot ♪/♫), <code>thinking</code> (1.25px dust band), <code>absorbing</code> (taste blocks + 72% paper flash), <code>aligning</code> (-2.5px star wave), <code>packet</code> (waiting hopper).</p>
+          <p class="spec">Unified 22×18 grid (PAD_X 3): all 4 bots rest at <code>REST_ROW = 6</code> (rows 6–15), conductor platform anchored at <code>PLAT_ROW = 16</code> (rows 16–17). 6-row jump (<code>dy: -6</code>) clears row 0 cleanly. Moods (30 fps): <code>outputting</code> (stepped ♪→♫ morph conveyor), <code>thinking</code> (8 measured dot cascades), <code>absorbing</code> (taste blocks + 72% paper flash), <code>aligning</code> (halo sparkle pair), <code>packet</code> (refs ping in the gap).</p>
         </div>
       </div>
     </div>
@@ -418,7 +418,7 @@
           <div class="stage" id="pack-stage" style="--sprite-scale:6px;gap:var(--s-6)">
             <figure class="bot">
               <canvas class="sprite" data-sprite="conductor" data-mood="outputting" style="--sprite-scale:6px"></canvas>
-              <figcaption><div class="bot__name">♪ conductor</div><div class="bot__note"><span class="star">✳</span> the plan</div></figcaption>
+              <figcaption><div class="bot__name">♪ conductor</div><div class="bot__note"><span class="star">✳</span> conducting</div></figcaption>
             </figure>
             <figure class="bot bot--blue">
               <canvas class="sprite" data-sprite="frontend" data-mood="thinking" data-stagger-spawn style="--sprite-scale:6px"></canvas>
@@ -454,7 +454,7 @@
             </figure>
             <figure class="bot bot--blue">
               <canvas class="sprite" data-sprite="frontend" data-mood="thinking" style="--sprite-scale:5px"></canvas>
-              <figcaption><div class="bot__name">thinking</div><div class="bot__note">1.25px dust</div></figcaption>
+              <figcaption><div class="bot__name">thinking</div><div class="bot__note">measured dots</div></figcaption>
             </figure>
             <figure class="bot bot--pink">
               <canvas class="sprite" data-sprite="copy" data-mood="absorbing" style="--sprite-scale:5px"></canvas>
@@ -462,11 +462,11 @@
             </figure>
             <figure class="bot">
               <canvas class="sprite" data-sprite="conductor" data-mood="aligning" style="--sprite-scale:5px"></canvas>
-              <figcaption><div class="bot__name">aligning</div><div class="bot__note">✶/✴/✻ wave</div></figcaption>
+              <figcaption><div class="bot__name">aligning</div><div class="bot__note">halo sparkles</div></figcaption>
             </figure>
             <figure class="bot bot--mint">
               <canvas class="sprite" data-sprite="tests" data-mood="packet" style="--sprite-scale:5px"></canvas>
-              <figcaption><div class="bot__name">packet</div><div class="bot__note">waiting hopper</div></figcaption>
+              <figcaption><div class="bot__name">packet</div><div class="bot__note">refs ping</div></figcaption>
             </figure>
           </div>
         </div>

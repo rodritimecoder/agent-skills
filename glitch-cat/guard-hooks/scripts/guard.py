@@ -271,7 +271,7 @@ def allow_execution(cmd_tokens: List[str], reason: str, workspace_dir: Optional[
         print(f"[guard-hooks] Execution failed: {e}", file=sys.stderr)
         return 1
 
-def install_git_hook(repo_dir: Optional[str] = None, stamp: bool = False):
+def install_git_hook(repo_dir: Optional[str] = None, stamp: bool = False, comments: bool = False):
     repo = Path(repo_dir) if repo_dir else Path.cwd()
     hooks_dir = repo / ".git" / "hooks"
     if not hooks_dir.is_dir():
@@ -279,20 +279,36 @@ def install_git_hook(repo_dir: Optional[str] = None, stamp: bool = False):
         return 1
 
     pre_commit_file = hooks_dir / "pre-commit"
+    audit_line = "guard-hooks check-comments" if comments else "guard-hooks check-staged"
     hook_script = f"""#!/usr/bin/env bash
 set -eo pipefail
 
 echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
-python3 /run/media/rodri/AI/skills/guard-hooks/guard_hooks.py check-staged
+{audit_line}
 """
+    if pre_commit_file.exists() and pre_commit_file.read_text(encoding="utf-8", errors="replace") != hook_script:
+        print(
+            f"[guard-hooks] Error: refusing to overwrite existing hook {pre_commit_file}: "
+            "its content differs from the hook guard-hooks would install. "
+            "Inspect or remove it manually, then re-run install-git-hook.",
+            file=sys.stderr,
+        )
+        return 1
     pre_commit_file.write_text(hook_script)
     pre_commit_file.chmod(0o755)
     print(f"[guard-hooks] Successfully installed pre-commit hook at {pre_commit_file}")
     if stamp:
         commit_msg_file = hooks_dir / "commit-msg"
-        commit_msg_file.write_text(
-            "#!/usr/bin/env bash\nset -eo pipefail\nguard-hooks check-stamp --file \"$1\"\n"
-        )
+        commit_msg_script = "#!/usr/bin/env bash\nset -eo pipefail\nguard-hooks check-stamp --file \"$1\"\n"
+        if commit_msg_file.exists() and commit_msg_file.read_text(encoding="utf-8", errors="replace") != commit_msg_script:
+            print(
+                f"[guard-hooks] Error: refusing to overwrite existing hook {commit_msg_file}: "
+                "its content differs from the hook guard-hooks would install. "
+                "Inspect or remove it manually, then re-run install-git-hook.",
+                file=sys.stderr,
+            )
+            return 1
+        commit_msg_file.write_text(commit_msg_script)
         commit_msg_file.chmod(0o755)
         print(f"[guard-hooks] Successfully installed commit-msg hook at {commit_msg_file}")
     return 0
@@ -670,7 +686,7 @@ def main():
             emit_json=args.json,
         ))
     elif args.cmd == "install-git-hook":
-        sys.exit(install_git_hook(stamp=args.stamp))
+        sys.exit(install_git_hook(comments=args.comments, stamp=args.stamp))
     else:
         p.print_help()
 

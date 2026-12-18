@@ -12,6 +12,7 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Agent framework or model API treated as special | `these-are-just-software`, `code-decides` | `rules-in-code-not-context`, `start-with-a-workflow` |
 | Choosing tools, models, libraries, or dependencies | `foundations-over-shiny-objects` | `model-the-domain`, `start-low-step-up` |
 | Bug that keeps coming back | `the-poison-sits-upstream`, `gates-can-fail` | `measure-then-claim` |
+| Agent run failed, slow, costly, or opaque | `observability-trace`, `the-poison-sits-upstream` | `measure-then-claim` |
 | Multi-phase build / APIV methodology | `fail-back-to-align`, `define-done-first` | `apiv-loop`, `hold-out-the-tests`; on failure re-align, never patch |
 | Parallel / multi-agent work | `isolate-before-fan-out`, `start-with-a-workflow` | `contain-the-swarm` |
 | Review or judge of someone else's work | `fresh-context-judges` | `hold-out-the-tests`, `check-the-judge` |

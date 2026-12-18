@@ -8,9 +8,15 @@ compatibility: "Requires Node >= 22.19.0 for QuickJS-WASM Code Mode and node:sql
 
 `codemode{code}` runs one JS plan in QuickJS-WASM: the input is the raw body of an async function (not JSON, no fence); only what you `return`/`text()` comes back, so filter and join inside the script. CLI equivalent: `omnicli exec plan.mjs`.
 
+## Step map (D/P/H)
+
+- [P] Discover tools via `searchTools`/`describeTool`
+- [P] Compose one `codemode{}` plan; filter inside JS
+- [D] Execute via CLI — `omnicli.mjs`
+
 ```js
 // @options: {"max_output_tokens": 10000}
-ALL_TOOLS; await api(...); searchTools(q); describeTool(n); describeNamespace(n)
+ALL_TOOLS; await api(...); searchTools(q); describeTool(n); describeNamespace(n); searchSkills(q) -> {name, description, location}
 await tools.guard_hooks_scripts_guard_check({ _: ["hi"] })
 text(v); image(b); return v;  store(k, v); load(k)
 models.classify(m, { state, questions })

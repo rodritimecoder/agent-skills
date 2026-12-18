@@ -10,10 +10,14 @@ argument. A principle survived if it appeared as a rule he states, not as an exa
 passes through. Where the paraphrase and the quote disagree, the quote wins.
 
 **Coverage note:** the principle set is derived from the entries mined through
-**2026-11-17**, plus `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`. Entries mined
-between 2026-11-18 and 2026-11-30 are not yet folded into the principles; the 2026-11-30 pstack reel
-contributed the catalogue mechanism (recorded under "Mechanism provenance") and the principle
-`no-code-comments`.
+**2026-11-17**, plus `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` and
+`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`. Entries mined between 2026-11-18 and 2026-11-30 are not yet
+folded into the principles; the 2026-11-30 pstack reel contributed the catalogue mechanism
+(recorded under "Mechanism provenance") and the principle `no-code-comments`. The 2026-12-09 reel
+added a second verbatim quote to `tag-every-step`; no new principle. `observability-trace` was
+minted 2026-12-13 from recurrence across `DgIQsbqNxdf` (2026-11-24), `DguyuIaA-hN` (2026-12-09)
+and `Dg5J76ytJ6S` (2026-12-13), promoting the vault's `candidate:observability-trace` with
+operator approval.
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).
 A quote is still verbatim, warts included: a transcription fault is resolved in `[brackets]` or in a
@@ -44,7 +48,7 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `define-done-first` | Demystifying Orchestration | `DerYoQDt8nI` | 02:11 | `2026-10-19_demystifying_orchestration_DerYoQDt8nI` |
 | `measure-then-claim` | Self-Calibrating Eval Router | `DdWLJa2tjq6` | 01:40 | `2026-09-16_self_calibrating_eval_router_and_shadow_verifier_DdWLJa2tjq6` |
 | `label-provenance` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:06 | `2026-10-16_claude_projects_beta_architecture_DejvUBotWJD` |
-| `foundations-over-shiny-objects` | Kem's inaugural Instagram post (recording unidentified) | *unidentified* | 04:04 | `2026-10-16_inaugural_post_unidentified` |
+| `foundations-over-shiny-objects` | Memory in AI (Kem's inaugural Instagram post, identified 2026-12-11) | `DaCtZ6FtkjI` | 03:57 | `2026-06-26_video_by_kem_glitch_DaCtZ6FtkjI` |
 | `start-low-step-up` | Which Effort? Which Model? Routing via Tests | `De4PXaltWfP` | 00:39 | `2026-10-24_which_effort_which_model_routing_De4PXaltWfP` |
 | `give-it-hands-and-eyes` | Verification: Hands and Eyes | `DfAIPrAtteM` | 00:49 | `2026-10-27_verification_hands_and_eyes_DfAIPrAtteM` |
 | `cite-what-you-claim` | LLM Wikis vs Plain Claude Code | `DfFSZDvN6oV` | 01:59 | `2026-10-29_karpathy_llm_wikis_DfFSZDvN6oV` |
@@ -69,6 +73,7 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `always-run-the-control` | Demystifying Orchestration | `DerYoQDt8nI` | 02:28 | `2026-10-19_demystifying_orchestration_DerYoQDt8nI` |
 | `code-decides` | Software Factory Reaction | `DeuDOdTNhuu` | 01:09 | `2026-10-20_software_factory_reaction_to_zazencodes_DeuDOdTNhuu` |
 | `no-subagent-for-tiny-jobs` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:25 | `2026-10-16_claude_projects_beta_architecture_DejvUBotWJD` |
+| `observability-trace` | Agent Observability: Traces, Debugging, and Evaluation | `DgIQsbqNxdf` | 00:00 | `2026-11-24_video_by_kem_glitch_DgIQsbqNxdf` |
 
 ### `Dfhog8VtWDx` additional feeds
 
@@ -121,12 +126,20 @@ This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog
 | `define-done-first` | "your job shifts from reading every diff to defining what done looks like and reviewing the evidence." | 02:23 | `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` |
 | `check-the-judge` | "They even test the reviewer by replaying past incidents to see if it would have caught them." | 02:02 | `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` |
 
+### `observability-trace` recurrences — Dec 9 deployment and Dec 13 restatement
+
+| Principle | Quote | Time | Vault entry |
+| :--- | :--- | :---: | :--- |
+| `observability-trace` | "For advanced, run LangFuse, which is free and open source in a docker container on your own machine." | 00:24 | `2026-12-09_video_by_kem_glitch_DguyuIaA-hN` |
+| `observability-trace` | "The traces show you what happened, which is observability, and evaluation tells you whether your fixes are working." | 00:48 | `2026-12-09_video_by_kem_glitch_DguyuIaA-hN` |
+| `observability-trace` | "you trace every run so you can see exactly what it did, and you evaluate it against what good looks like" | 00:39 | `2026-12-13_video_by_kem_glitch_Dg5J76ytJ6S` |
+
 ## Talks mined
 
-Every vault entry that produced at least one principle is listed below (42 rows, including this
+Every vault entry that produced at least one principle is listed below (43 rows, including this
 reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. Apart
-from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`, the entries mined since 2026-11-18 are not
-yet folded into the principle set:
+from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` and
+`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`, the entries mined since 2026-11-18 are not yet folded into the principle set:
 
 | Vault entry | Topic | Feeds |
 | :--- | :--- | :--- |
@@ -137,7 +150,7 @@ yet folded into the principle set:
 | `2026-10-16_fast_frontend_uat_with_jev` | Model-backed UAT, decision models | `fresh-context-judges` |
 | `2026-09-21_jev_decision_engine_DdjOqRYNZZi` | Decision primitives, context cleanup | `fresh-context-judges` |
 | `2026-10-09_jev_review_and_decision_types_ByzBzHZwz1Y` | bool / choice / score primitives | `fresh-context-judges` |
-| `2026-10-16_memory_in_ai_context_and_retrieval_architecture` | Foundations vs tooling, folder structure, grep | `foundations-over-shiny-objects`, `context-is-a-budget` |
+| `2026-06-26_video_by_kem_glitch_DaCtZ6FtkjI` | Memory in AI inaugural post (identified 2026-12-11; formerly the unmatched `2026-10-16_inaugural_post_unidentified` capture): foundations vs tooling, folder structure, grep | `foundations-over-shiny-objects`, `context-is-a-budget`, `model-the-domain` |
 | `2026-09-18_building_a_semantic_cache_DdbQeb5t2u0` | Semantic cache, shadow verification, "never go live unevaluated" | `define-done-first`, `measure-then-claim` |
 | `2026-10-02_claude_code_mods_and_glitch_orchestra_Dd_vZqINEtW` | The conductor pattern | `rules-in-code-not-context` |
 | `2026-10-16_claude_projects_beta_architecture_DejvUBotWJD` | Provenance envelopes, memory file, routing | `label-provenance`, `rules-in-code-not-context` |
@@ -172,6 +185,7 @@ yet folded into the principle set:
 | `2026-08-30_free_cerberus_rag_system_DcqtyTStpsw` | Index the question, one exact quote per entry, 67 MB embedding beats 640 MB (reel `DcqtyTStpsw`) | `foundations-over-shiny-objects`, `cite-what-you-claim` |
 | `2026-10-04_glitch_orchestra_conductor_rotation_DeEyZPEtkyH` | State, board and cache; rotate the conductor instead of compacting (reel `DeEyZPEtkyH`) | `pass-state-not-summary`, `contain-the-swarm` |
 | `2026-10-06_glitch_orchestra_alignment_first_DeKBMCQNRXU` | Alignment phase and references before any worker builds, still experimental (reel `DeKBMCQNRXU`) | `define-done-first` |
+| `2026-12-09_video_by_kem_glitch_DguyuIaA-hN` | Skills as a chain of D/P/H steps; turn deterministic steps into in-skill scripts; Langfuse traces, verification skill, hooks over repeated instructions (reel `DguyuIaA-hN`) | `tag-every-step` |
 
 ## Known gaps
 
@@ -199,7 +213,7 @@ come from one reel: **Poteto's pstack: Prove It Works, Then Steer With Principle
 `kem_glitch/2026-11-29_pstack_verification_and_principle_skills_DgVK_JVtzDU/`. This section records the
 mechanism: it is why `principles/INDEX.md` exists, why
 `scripts/mode_cite.py` requires a named principle and the choice it changed, and why the
-no-comments check fails a diff that adds a code comment. The rule that check enforces is
+`check-comments` gate fails a diff that adds a code comment. The rule that check enforces is
 promoted out of this section to `principles/no-code-comments.md` — a rule you can name is
 steerable, and the gate alone could not be.
 

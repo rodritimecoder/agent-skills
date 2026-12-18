@@ -1,0 +1,70 @@
+{
+  "created_at": "2026-12-12T07:07:29Z",
+  "decisions": [],
+  "facts": {
+    "check_packet": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": {
+        "builder_session": "ses_d971fae09ffeIm7nu964TAz5wN",
+        "sha256": "08f36da9531763bbfb697a8a0eac128f5e8302fb14122b8640e97ed28347ad3a",
+        "spec": "glitch-cat/kem-no-comments/SKILL.md"
+      }
+    },
+    "pass1.candidates": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 0
+    },
+    "pass1.errors": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 0
+    },
+    "pass1.steps": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 3
+    },
+    "pass1.untagged": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 0
+    },
+    "pass2.failing": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 0
+    },
+    "pass3.stale": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": 0
+    },
+    "scripts.unreferenced": {
+      "round": 1,
+      "updated_at": "2026-12-12T07:07:29Z",
+      "value": []
+    }
+  },
+  "failure_log": [],
+  "next_round": 2,
+  "rounds": [
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "97d170e1550e",
+      "round": 1,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-12T07:07:29Z",
+      "untagged": 0,
+      "verify_failing": 0
+    }
+  ],
+  "skill": "glitch-cat/kem-no-comments/SKILL.md",
+  "tasks_completed": [],
+  "tasks_open": [],
+  "updated_at": "2026-12-12T07:07:29Z",
+  "version": "1.0"
+}

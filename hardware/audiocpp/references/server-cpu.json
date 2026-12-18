@@ -1,0 +1,204 @@
+{
+ "host": "127.0.0.1",
+ "port": 8087,
+ "backend": "cpu",
+ "threads": 8,
+ "lazy_load": true,
+ "max_loaded_models": 3,
+ "idle_unload_ms": 600000,
+ "busy_timeout_ms": 300000,
+ "models": [
+  {
+   "id": "cohere-asr",
+   "family": "cohere_asr2",
+   "path": "/run/media/rodri/AI/models/audio-cpp/audio.cpp-gguf/cohere-transcribe-2.0-nano-q8_0.gguf",
+   "task": "asr",
+   "mode": "streaming",
+   "session_options": {
+    "language": "en",
+    "vad_model_path": "/run/media/rodri/AI/models/audio-cpp/silero_vad"
+   }
+  },
+  {
+   "id": "kokoro",
+   "family": "kokoro_tts",
+   "path": "/home/rodri/Avalon-models/audio-cpp/kokoro-82m-multilingual-q8_0.gguf",
+   "task": "tts",
+   "mode": "streaming",
+   "default_voice_preset": "af_heart",
+   "voice_presets": {
+    "af_heart": {
+     "voice_id": "af_heart"
+    },
+    "af_bella": {
+     "voice_id": "af_bella"
+    },
+    "af_nicole": {
+     "voice_id": "af_nicole"
+    },
+    "af_sarah": {
+     "voice_id": "af_sarah"
+    },
+    "am_adam": {
+     "voice_id": "am_adam"
+    },
+    "am_michael": {
+     "voice_id": "am_michael"
+    },
+    "bf_emma": {
+     "voice_id": "bf_emma"
+    },
+    "bm_george": {
+     "voice_id": "bm_george"
+    },
+    "ef_dora": {
+     "voice_id": "ef_dora"
+    },
+    "ff_siwis": {
+     "voice_id": "ff_siwis"
+    },
+    "hf_alpha": {
+     "voice_id": "hf_alpha"
+    },
+    "im_nicola": {
+     "voice_id": "im_nicola"
+    },
+    "jf_alpha": {
+     "voice_id": "jf_alpha"
+    },
+    "zf_xiaobei": {
+     "voice_id": "zf_xiaobei"
+    },
+    "zm_yunjian": {
+     "voice_id": "zm_yunjian"
+    }
+   },
+   "session_options": {
+    "language": "en-us"
+   }
+  },
+  {
+   "id": "kitten-tts2",
+   "family": "kitten_tts2",
+   "path": "/home/rodri/Avalon-models/audio-cpp/KittenTTS2-GGUF/kitten-tts2-20261021-tq2_1.gguf",
+   "task": "tts",
+   "mode": "offline",
+   "default_voice_preset": "Kiki",
+   "voice_presets": {
+    "Kiki": {
+     "voice_id": "Kiki"
+    },
+    "Sable": {
+     "voice_id": "Sable"
+    },
+    "Willow": {
+     "voice_id": "Willow"
+    },
+    "Raven": {
+     "voice_id": "Raven"
+    },
+    "Eleanor": {
+     "voice_id": "Eleanor"
+    },
+    "Bruno": {
+     "voice_id": "Bruno"
+    },
+    "maomao": {
+     "voice_ref": "/run/media/rodri/AI/voice/maomao.wav",
+     "reference_text": "Everyone has a price for their dreams, and I merely facilitate the transaction. If you seek to ascend, you must be prepared to offer something truly precious. Is it your memories or perhaps your future? Whatever you choose, the results will be quite exquisite. Shall we begin?"
+    },
+    "egirl": {
+     "voice_ref": "/run/media/rodri/AI/voice/egirl.wav",
+     "reference_text": "Hey why are you sitting here all alone in the corner come on let me sit next to you what's wrong you're being way too quiet tonight I know you're not usually like this is it because of what happened earlier don't worry about that just relax with me"
+    }
+   }
+  },
+  {
+   "id": "supertonic",
+   "family": "supertonic",
+   "path": "/run/media/rodri/AI/models/audio-cpp/audio.cpp-gguf/supertonic-3-q8_0.gguf",
+   "task": "tts",
+   "mode": "streaming"
+  },
+  {
+   "id": "kale-nano",
+   "family": "kale_tts",
+   "path": "/run/media/rodri/AI/models/audio-cpp/audio.cpp-gguf/kale-tts-1-nano-f32.gguf",
+   "task": "tts",
+   "mode": "offline",
+   "default_voice_preset": "kenzie",
+   "voice_presets": {
+    "kenzie": {
+     "voice_id": "kenzie"
+    },
+    "simone": {
+     "voice_id": "simone"
+    },
+    "amy": {
+     "voice_id": "amy"
+    },
+    "frankie": {
+     "voice_id": "frankie"
+    },
+    "darlene": {
+     "voice_id": "darlene"
+    },
+    "owen": {
+     "voice_id": "owen"
+    },
+    "toby": {
+     "voice_id": "toby"
+    },
+    "jack": {
+     "voice_id": "jack"
+    },
+    "earl": {
+     "voice_id": "earl"
+    },
+    "magnus": {
+     "voice_id": "magnus"
+    }
+   }
+  },
+  {
+   "id": "kale-tiny",
+   "family": "kale_tts",
+   "path": "/run/media/rodri/AI/models/audio-cpp/audio.cpp-gguf/kale-tts-1-tiny-f32.gguf",
+   "task": "tts",
+   "mode": "offline",
+   "default_voice_preset": "kenzie",
+   "voice_presets": {
+    "kenzie": {
+     "voice_id": "kenzie"
+    },
+    "simone": {
+     "voice_id": "simone"
+    },
+    "amy": {
+     "voice_id": "amy"
+    },
+    "frankie": {
+     "voice_id": "frankie"
+    },
+    "darlene": {
+     "voice_id": "darlene"
+    },
+    "owen": {
+     "voice_id": "owen"
+    },
+    "toby": {
+     "voice_id": "toby"
+    },
+    "jack": {
+     "voice_id": "jack"
+    },
+    "earl": {
+     "voice_id": "earl"
+    },
+    "magnus": {
+     "voice_id": "magnus"
+    }
+   }
+  }
+ ]
+}

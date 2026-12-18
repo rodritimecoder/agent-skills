@@ -94,7 +94,7 @@ STAGE_CONTRACTS = {
             "03_structure/CONTEXT.md",
         ],
         "checks": [
-            "OKF v0.2 layout: 01_weeks/, 02_index/, 03_state/, _templates/",
+            "OKF v0.3 layout: 01_weeks/, 02_index/, 03_state/, _templates/",
             "02_index/index.md lists every week directory",
             "one home per fact: links over copies",
             "no write escapes the workspace root",

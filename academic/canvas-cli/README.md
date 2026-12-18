@@ -1,5 +1,7 @@
 # Canvas LMS Skill
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 Full-featured Canvas LMS integration: fetch courses, assignments, submissions,
 grades, enrollments, announcements, modules, discussions, quizzes, pages, files,
 and calendar events from the command line.
@@ -7,14 +9,15 @@ and calendar events from the command line.
 | | |
 |---|---|
 | Script | `scripts/canvas_cli.py` |
-| Requirements | Python 3.9+ (standard library only — no `pip install`) |
+| OCR script | `scripts/pdf_ocr.py` |
+| Requirements | Python 3.9+ (standard library only for `canvas_cli.py` — no `pip install`); `pdf_ocr.py` additionally requires PyMuPDF (`fitz`) |
 | Endpoint reference | `references/api_endpoints.md` |
 | API docs | <https://canvas.instructure.com/doc/api/> |
 
 ## Setup
 
 1. Get an API token: log into Canvas → **Account → Settings → + New Access Token**.
-2. Create a `.env` file next to `scripts/`:
+2. Create a skill-root `.env` file (in this skill's root directory, next to `scripts/`):
 
    ```
    CANVAS_API_KEY=your_canvas_api_token
@@ -72,6 +75,7 @@ courses        enrollments     assignments     submissions
 grades         gradebook       announcements   modules
 discussions    files           quizzes         pages
 calendar       users           outcomes        progress
+todo           upcoming
 ```
 
 Note that `grades`, `users`, and `progress` accept `self` in place of a user ID
@@ -84,7 +88,7 @@ to refer to your own account.
 - **Retries are automatic.** Rate limits (429) and transient server errors are
   retried with exponential backoff, honouring `Retry-After`. Requests time out
   after 30 seconds.
-- **stdout is always JSON.** Errors go to stderr with a non-zero exit code, so
+- **JSON by default; `--table`/`--format table` renders Markdown.** Errors go to stderr with a non-zero exit code, so
   `... | jq` never sees a half-written error message.
 - **Creating content needs an instructor token.** The `--create` flags on
   assignments, announcements, modules, discussions, quizzes, and pages return

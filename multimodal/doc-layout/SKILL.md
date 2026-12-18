@@ -32,6 +32,14 @@ The VLM never controls the layout model. Control flows `CLI -> {layout, VLM}`;
 both are stateless services. This mirrors OpenBMB's `minicpmvocr` SDK, which
 runs PP-DocLayoutV3 first and then posts crops to a separate inference service.
 
+## Step map (D/P/H)
+
+- [D] Doctor-check layout model + VLM — `scripts/doc_layout.py`
+- [D] Detect regions; crop by class/order — `scripts/doc_layout.py`
+- [P] VLM OCRs crops (text/LaTeX/HTML by class)
+- [D] Assemble Markdown + figure assets — `scripts/doc_layout.py`
+- [H] Choose engine/pages; spot-check Markdown before use
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`

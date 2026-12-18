@@ -2,6 +2,8 @@
 
 High-efficiency Zoom recording extractor designed for university lectures and meetings. Downloads transcripts (Markdown/VTT) and presentation slides directly without downloading full video files or requiring Zoom Developer Admin credentials.
 
+Skill contract: see [SKILL.md](./SKILL.md).
+
 ---
 
 ## ⚡ Highlights

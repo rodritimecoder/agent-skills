@@ -15,6 +15,14 @@ description: >-
 
 You already know these tools. This file only lists the fastest command for each target, and the traps.
 
+## Step map (D/P/H)
+
+- [P] Copy to `$TMPDIR/re/<name>`; route by `file -b T`, cheapest inventory first
+- [P] Batch probes in one call; slice with `rg -uu -o … | head`, never `cat` minified
+- [P] Extract/decompile per Router row (asar/native/Go/APK/…)
+- [P] Report seen (file:offset) vs inferred vs unknown
+- [H] Install missing tool only if user allows
+
 ## Rules
 - Work on a copy (`cp -c` on APFS is instant). Put each extraction in a new dir under `$TMPDIR/re/<name>`. Reuse an extraction if one exists.
 - Route by `file -b T` and the magic bytes first. Run the cheapest inventory next. Only then decompile or read code.

@@ -5,13 +5,14 @@ version: 0.1-draft
 description: >
   Use when building or debugging the text-first university notes pipeline end to end: ingest
   Canvas + Zoom (canvas-cli, zoom-recorder, markitdown-cli), sift with parallel classifiers
-  (jev-decision, free-swarm), structure into OKF v0.2 / ICM folders, then render three
+  (subagent-spaces fan-out), structure into OKF v0.3 / ICM folders, then render three
   HTML targets — graph.html constellation, anki.html review hub, cornell.html print-ready sheet —
   with a micro-gate and a step_NN.json ledger at each of the 5 stages. Runner
-  `python3 scripts/run_pipeline.py`; gates in scripts/gates.py. Draft status: v1 academic-icm stays
-  live until one real course clears all five gates. Not for a single-note fix.
+  `python3 scripts/run_pipeline.py`; gates in scripts/gates.py. Draft status: v1 academic-icm
+  retired to archived/ on 2026-12-10; v2 is the only live pipeline (still draft until one real
+  course clears all five gates). Not for a single-note fix.
 compatibility: "Requires canvas-cli, zoom-recorder, markitdown-cli, local inference (:8080, :8083) and embeddings (:8084) for the semantic cache."
-allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) Bash(jev:*) Bash(okf:*) Bash(state-compactor:*) Bash(cgate:*) Bash(openrouter-free:*) Bash(python3:*) Bash(opencode:*) Read Write"
+allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) Bash(okf:*) Bash(state-compactor:*) Bash(cgate:*) Bash(python3:*) Bash(opencode:*) Read Write"
 ---
 
 # Academic Notes Pipeline v2 (`academic-pipeline-v2`)
@@ -24,10 +25,17 @@ allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) 
 > source, not the code.
 >
 > Do not route live work here until one real course passes all five gates and
-> `status` flips to `live`. v1 `academic-icm` stays live until then.
+> `status` flips to `live`.
 >
 > **Text-first university lecture & tutorial pipeline.**  
-> Ingests Canvas + Zoom, sifts early via parallel classifiers, structures into OKF v0.2 / ICM folders, and renders three clean, single-purpose HTML outputs.
+> Ingests Canvas + Zoom, sifts early via parallel classifiers, structures into OKF v0.3 / ICM folders, and renders three clean, single-purpose HTML outputs.
+
+## Step map (D/P/H)
+
+- [D] Run end-to-end 5-stage pipeline — `scripts/run_pipeline.py`
+- [P] Sift: triage admin/dupes, tag topics, judge ambiguity
+- [P] Verify gates 1-5 (judge in stage 5) — `scripts/gates.py`
+- [H] Review low-confidence queue before live use
 
 ---
 
@@ -44,7 +52,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 - `scripts/stage1_canvas.py` — Stage 1 — Canvas ingestion (stdlib only, dependency-injected).
 - `scripts/stage1_zoom.py` — Stage 1 - Zoom ingestion for academic-pipeline-v2.
 - `scripts/stage2_sift.py` — Stage 2 - Sifting.
-- `scripts/stage3_structure.py` — Stage 3: OKF v0.2 structure assembly.
+- `scripts/stage3_structure.py` — Stage 3: OKF v0.3 structure assembly.
 - `scripts/write_context.py` — Write a per-stage CONTEXT.md into each working folder.
 
 ## 🏛️ Core Principles
@@ -78,9 +86,9 @@ actor, step type, proof). Edit the table, never the generated file.
 │   ├── CONTEXT.md
 │   ├── sift_report.json  # Classifier decisions & confidence
 │   └── cleaned/          # Filtered, tagged, deduped notes
-├── 03_structure/         # Stage 3 writes the OKF v0.2 course scaffold
+├── 03_structure/         # Stage 3 writes the OKF v0.3 course scaffold
 │   ├── CONTEXT.md
-│   └── <course>/         # OKF v0.2 course root (layout below)
+│   └── <course>/         # OKF v0.3 course root (layout below)
 │       ├── AGENTS.md     # Small stable routing file
 │       ├── 01_weeks/     # Week_01 to Week_12 (topic.md, tutorial.md, meta.json)
 │       ├── 02_index/     # Generated OKF maps (never hand-edited)
@@ -96,7 +104,7 @@ actor, step type, proof). Edit the table, never the generated file.
     └── step_*.json       # Serialized evidence logs
 ```
 
-The OKF v0.2 course scaffold under `03_structure/<course>/` is the single Stage 3
+The OKF v0.3 course scaffold under `03_structure/<course>/` is the single Stage 3
 layout used by both this file and `references/architecture.md`:
 
 ```
@@ -107,7 +115,7 @@ layout used by both this file and `references/architecture.md`:
       topic.md
       tutorial.md
       meta.json
-  02_index/             generated file maps (OKF v0.2), never hand-edited
+  02_index/             generated file maps (OKF v0.3), never hand-edited
   03_state/             .agent_state.json, STATE.md
   _templates/           copy, don't blank-page
 ```
@@ -128,8 +136,8 @@ layout used by both this file and `references/architecture.md`:
 * **Smart Filter:** Light classifier (`jev-decision` bool) triages Canvas items by title *before download*. Skips orientation, admin fluff, empty announcements, and quiz administration. Zoom downloads transcripts/keyframes only (never full video).
 
 ### Stage 2: Sifting (`02_sift`)
-* **Parallel Classifiers:** Combines local models with `openrouter-free` subagents and `free-swarm` (`orchestration/free-swarm`), cached via the `glitch-cat/semantic-cache` module (imported as a Python library — it has no CLI).
-* **`free-swarm` invocation:** register the nine `free-*` OpenCode subagents with `python3 orchestration/free-swarm/scripts/install.py`, then either launch read-only subagents in-session (`subagent(agent: "free-glm", ...)`, `background: true`) or run `python3 orchestration/free-swarm/scripts/fanout.py --models glm,minimax,flint "<task>"` for disk-backed fan-out.
+* **Parallel Classifiers:** Combines local models with native subagents / `subagent-spaces` containers (the former `free-swarm` and `openrouter-free` routes retired 2026-12-10), cached via the `glitch-cat/semantic-cache` module (imported as a Python library — it has no CLI).
+* **Fan-out invocation:** launch harness-native subagents in-session, or run classifier jobs inside `subagent-spaces` Podman slots for isolation; merge or majority-vote their outputs before sifting.
 * **Triage Tasks:**
   - `is_admin_fluff` — drops non-academic items.
   - `is_duplicate` — signature fingerprint deduplication.
@@ -137,18 +145,18 @@ layout used by both this file and `references/architecture.md`:
   - `quality_score` (0.0–1.0) — low confidence routed to review queue.
 
 ### Stage 3: Structuring (`03_structure`)
-* **Spec:** Adheres to **Open Knowledge Format (OKF v0.2)** via `okf-architect`.
+* **Spec:** Adheres to **Open Knowledge Format (OKF v0.3)** via `okf-architect`.
 * **State Ledger:** Compaction via `state-compactor`; context slicing via `cgate`.
 * **Invariants:** One home per fact (links over copies); filesystem encodes state.
-* **Output:** the `<course>/` OKF v0.2 layout shown above (`01_weeks/`, `02_index/`, `03_state/`, `_templates/`).
+* **Output:** the `<course>/` OKF v0.3 layout shown above (`01_weeks/`, `02_index/`, `03_state/`, `_templates/`).
 
 ### Stage 4: Render (`04_render`)
 * Generates the 3 independent HTML surfaces without cross-page coupling.
 * Standalone files; viewed locally from `04_render/`.
 
 ### Stage 5: Verification Micro-Gates (`05_verify`)
-* **Stage 1 Gate `[D]`:** Asset doctor (MIME types, Zoom passcode presence, scope check weeks 1–12).
-* **Stage 2 Gate `[D]+[P]`:** KaTeX / Markdown balance check, classifier confidence floor.
-* **Stage 3 Gate `[D]`:** OKF v0.2 schema check, one-home-per-fact audit, STALE mtime checks.
-* **Stage 4 Gate `[D]`:** Render smoke (valid DOM, zero console errors, template sanity).
-* **Stage 5 Gate `[P]`:** Fresh-context unbiased judge (`jev-decision`) accepts final sample.
+* **Stage 1 Gate `[D]`:** Every `meta.json` in the workspace validates against `contracts/meta.schema.json` (fails if none found).
+* **Stage 2 Gate `[D]`:** Markdown under `02_sift/` has balanced code fences and `$$` math blocks; any `confidence` values in `sift_report.json` honour the 0.3 floor.
+* **Stage 3 Gate `[D]`:** Each `03_structure/<course>/02_index/index.md` lists every week directory under that course's `01_weeks/`.
+* **Stage 4 Gate `[D]`:** `graph.html`, `anki.html` and `cornell.html` are present, non-empty HTML documents with no external `<script src>`, and `anki.html`/`cornell.html` name every week declared in `01_ingest/meta.json`.
+* **Stage 5 Gate `[P]`:** Fresh-context judge (opencode `judge` agent, `opencode-go/claude-haiku-5-5`, via `gates.py` `cli_judge`) accepts the final sample; skipped when no judge is provided.

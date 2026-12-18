@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mobius — motion-forge sketch</title>
+  <style>
+    :root {
+      --paper: #e4e2e0;
+      --ink: #1b1a1f;
+      --panel: #18181c;
+      --panel-ink: #f0efed;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      --fs-sm: 13px;
+      --fs-md: 15px;
+      --r-sm: 4px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--panel);
+      color: var(--panel-ink);
+      font-family: var(--font-mono);
+      font-size: var(--fs-md);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+    }
+    .stage-frame {
+      border: 1px solid #3c3c44;
+      padding: 3px;
+      background: var(--paper);
+      line-height: 0;
+      max-width: 100%;
+    }
+    #stage {
+      display: block;
+      width: 420px;
+      max-width: 100%;
+      height: auto;
+      aspect-ratio: 420 / 420;
+      background: var(--paper);
+      border: none;
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: var(--fs-sm);
+    }
+    button {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      color: #18181c;
+      background: #e5e3e1;
+      border: 1px solid #8a8884;
+      border-radius: var(--r-sm);
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>mobius</h1>
+    <div class="stage-frame">
+      <canvas id="stage" width="420" height="420" aria-label="mobius motion canvas"></canvas>
+    </div>
+    <div class="hud" role="group" aria-label="playback controls">
+      <button type="button" id="toggle-play">Pause</button>
+      <button type="button" id="step-back">-1f</button>
+      <button type="button" id="step-fwd">+1f</button>
+      <span id="time-readout">t = 0.000s / 12.00s @ 30fps</span>
+    </div>
+  </main>
+  <script src="mobius.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("stage");
+      const readout = document.getElementById("time-readout");
+      const btnPlay = document.getElementById("toggle-play");
+      let ctrl = null;
+      ctrl = window.MotionSketch.mount(canvas, {
+        onFrame(t, isPaused) {
+          readout.textContent = "t = " + t.toFixed(3) + "s / 12.00s @ 30fps";
+          btnPlay.textContent = isPaused ? "Play" : "Pause";
+        }
+      });
+      window.film = {
+        frame(tSec) { ctrl.seek(tSec); },
+        setParams(overrides) { return ctrl.setParams(overrides); },
+        getParams() { return ctrl.getParams(); },
+        duration: 12.0,
+        width: 420,
+        height: 420,
+      };
+      window.seek = (tSec) => window.film.frame(tSec);
+      btnPlay.addEventListener("click", () => ctrl.setPaused(!ctrl.isPaused()));
+      document.getElementById("step-back").addEventListener("click", () => ctrl.seek(ctrl.getTime() - 1 / 30.0));
+      document.getElementById("step-fwd").addEventListener("click", () => ctrl.seek(ctrl.getTime() + 1 / 30.0));
+      window.addEventListener("keydown", (ev) => {
+        if (ev.code === "Space") { ev.preventDefault(); ctrl.setPaused(!ctrl.isPaused()); }
+        else if (ev.key === "ArrowLeft") ctrl.seek(ctrl.getTime() - 1 / 30.0);
+        else if (ev.key === "ArrowRight") ctrl.seek(ctrl.getTime() + 1 / 30.0);
+        else if (ev.key === "r" || ev.key === "R") ctrl.seek(0);
+      });
+    })();
+  </script>
+</body>
+</html>

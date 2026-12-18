@@ -883,6 +883,15 @@ if [ "$repo" = "{skills_repo}" ]; then
     fi
   fi
 fi
+readme_check="$repo/readme-check"
+if [ -f "$readme_check" ] && [ -x "$readme_check" ]; then
+  "$readme_check" || rrc=$?
+  rrc=${{rrc:-0}}
+  [ "$rc" -eq 0 ] && rc=$rrc
+  if [ "$rrc" -ne 0 ]; then
+    echo "❌ readme-check failed: README face drift. Fix before pushing." >&2
+  fi
+fi
 audit="{audit}"
 if [ -f "$audit" ]; then
   python3 "$audit" --repo "$repo" >/dev/null 2>&1 || true

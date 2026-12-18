@@ -1,6 +1,6 @@
 ## Setup
 
-Requires `ED_API_TOKEN` (and optional `ED_BASE_URL`), read from the environment or from a `.env` file in the skill directory (`~/.gemini/config/skills/edstem-cli/.env`):
+Requires `ED_API_TOKEN` (and optional `ED_BASE_URL`), read from the environment or from a skill-root `.env` file (`.env` in this skill's root directory — the primary location, per `scripts/ed_cli.py`); derived copies such as `~/.gemini/config/skills/edstem-cli/.env` are fallback only:
 
 ```bash
 # Get your token at:

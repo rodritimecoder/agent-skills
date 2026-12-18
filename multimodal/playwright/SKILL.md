@@ -15,6 +15,14 @@ allowed-tools: "Bash(playwright-rs:*) Bash(fast-cdp:*) Bash(playwright:*) Bash(p
 
 > Browser control powered by official Microsoft Playwright, with a lightweight CLI for agent use.
 
+## Step map (D/P/H)
+
+- [D] Start daemon; open/goto URL — `bin/playwright-rs`
+- [P] Snapshot page; pick ref/locator to act on
+- [D] Act (click/fill/eval) with expected effect — `bin/playwright-rs`
+- [D] Screenshot / verify assertion (exit 0/1) — `bin/playwright-rs`
+- [H] Headed :9224 if user must see/sign in (login stays theirs)
+
 ---
 
 ## Available scripts
@@ -23,6 +31,7 @@ Bundled CLI scripts, referenced relative to the skill root. Run `<command> --hel
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/desktop_cdp.py` — Headed Chromium with a CDP port, visible on the user's desktop.
+- `bin/playwright-cli.js` — Node implementation behind the `playwright-rs` / `fast-cdp` aliases (official Playwright over CDP).
 
 ## Browser backend
 

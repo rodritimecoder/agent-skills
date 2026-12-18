@@ -1,5 +1,7 @@
 # audiocpp — local audio intelligence
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 Speech-to-text, text-to-speech, forced alignment and voice cloning on the dual
 RX 9060 XT box. One install on ext4, reached through a symlink, driven either by
 the Python wrapper (`scripts/audiocpp_cli.py`) or by plain HTTP on `:8081`.
@@ -11,7 +13,7 @@ catalog (`this file` + `CONTEXT.md`), a shelf of references, and code.
 
 | Path | Job |
 |---|---|
-| `SKILL.md` | harness entry: frontmatter for discovery, the 12 models, quickstart |
+| `SKILL.md` | harness entry: frontmatter for discovery, the 15 models, quickstart |
 | `README.md` | this file: what it is, where to go for a task |
 | `CONTEXT.md` | the contract and the live state: inputs, process, check, invariants, failure modes |
 | `references/server.json` | the install config, seed for a fresh extraction |

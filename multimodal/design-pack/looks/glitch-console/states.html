@@ -24,6 +24,8 @@
     flex-wrap: wrap;
     align-items: flex-start;
     padding-top: var(--s-5);
+    position: relative;
+    overflow: hidden;
   }
   .frames figure { margin: 0; }
   .frames figcaption {
@@ -61,25 +63,29 @@
     </section>
 
     <section class="state-block">
-      <p class="line line--cmd">&gt; outputting · dual-slot conveyor</p>
-      <p class="line line--tree">└ 396 + 330 + 363 + 396 ms · anchored to restRow (never bobs)</p>
+      <p class="line line--cmd">&gt; outputting · stepped ♪/♫ conveyor</p>
+      <p class="line line--tree">└ 363 + 330 + 363 + 330 + 792 ms · burst cycle measured (traces/conductor_tells_boot)</p>
       <div class="frames">
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · ♪ lower · 396 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · ♪+♫ pair · 330 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · ♫ upper · 363 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · hold · 396 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · ♪ lower · 363 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · ♫+♪ pair · 330 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · ♫+♪ top pair · 363 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · ♫ far right · 330 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="outputting" data-step="4" style="--sprite-scale:6px"></canvas><figcaption>step 4 · gap · 792 ms</figcaption></figure>
       </div>
     </section>
 
     <section class="state-block">
-      <p class="line line--cmd">&gt; thinking · stepped pixel-dust cascade</p>
-      <p class="line line--tree">└ 165 × 3 + 198 + 495 ms · settles into 1.25px horizontal band</p>
+      <p class="line line--cmd">&gt; thinking · measured dot cascades</p>
+      <p class="line line--tree">└ 264 + 198 + 264 + 231 × 4 + 198 ms · 8 measured steps (traces/conductor_tells_boot) · white/yellow dots only</p>
       <div class="frames">
-        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · scatter · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · twinkle · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · converge · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · 1.25px band · 198 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="4" style="--sprite-scale:6px"></canvas><figcaption>step 4 · clear · 495 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · 8 dots · 264 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · 6 dots · 198 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · 7 dots · 264 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · 8 dots · 231 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="4" style="--sprite-scale:6px"></canvas><figcaption>step 4 · 5 dots · 231 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="5" style="--sprite-scale:6px"></canvas><figcaption>step 5 · 5 dots · 231 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="6" style="--sprite-scale:6px"></canvas><figcaption>step 6 · 14 dots · 231 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="frontend" data-static data-mood="thinking" data-step="7" style="--sprite-scale:6px"></canvas><figcaption>step 7 · 5 dots · 198 ms</figcaption></figure>
       </div>
     </section>
 
@@ -97,25 +103,39 @@
     </section>
 
     <section class="state-block">
-      <p class="line line--cmd">&gt; aligning · -2.5px sparkle star wave</p>
-      <p class="line line--tree">└ 8 × 132 + 396 ms · wrapped ✶/✴/✻ wave + coral micro specks</p>
+      <p class="line line--cmd">&gt; aligning · halo sparkles over head</p>
+      <p class="line line--tree">└ 44-frame measured cycle · ✶ pair + coral dot</p>
       <div class="frames">
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · corner pair · 132 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · pair+specks · 132 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · center · 132 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="6" style="--sprite-scale:6px"></canvas><figcaption>step 6 · wrap pair · 132 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="8" style="--sprite-scale:6px"></canvas><figcaption>step 8 · clear · 396 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · halo pair · 132 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · star hops left · 99 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="4" style="--sprite-scale:6px"></canvas><figcaption>step 4 · dot becomes star · 231 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="7" style="--sprite-scale:6px"></canvas><figcaption>step 7 · dots at edges · 99 ms</figcaption></figure>
+        <figure><canvas class="sprite" data-sprite="conductor" data-static data-mood="aligning" data-step="10" style="--sprite-scale:6px"></canvas><figcaption>step 10 · pair restored · 132 ms</figcaption></figure>
       </div>
     </section>
 
     <section class="state-block">
-      <p class="line line--cmd">&gt; packet · waiting hopper pixel</p>
-      <p class="line line--tree">└ 3 × 165 + 330 ms · 0.65×px --text dot over upper-left</p>
+      <p class="line line--cmd">&gt; packet · refs ping in the gap (comm-line)</p>
+      <p class="line line--tree">└ dots arrive 500 ms apart · flash → settle · all flash at 4/4</p>
       <div class="frames">
-        <figure><canvas class="sprite" data-sprite="tests" data-static data-mood="packet" data-step="0" style="--sprite-scale:6px"></canvas><figcaption>step 0 · left hop · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="tests" data-static data-mood="packet" data-step="1" style="--sprite-scale:6px"></canvas><figcaption>step 1 · apex hop · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="tests" data-static data-mood="packet" data-step="2" style="--sprite-scale:6px"></canvas><figcaption>step 2 · drop · 165 ms</figcaption></figure>
-        <figure><canvas class="sprite" data-sprite="tests" data-static data-mood="packet" data-step="3" style="--sprite-scale:6px"></canvas><figcaption>step 3 · rest · 330 ms</figcaption></figure>
+        <figure>
+          <div class="comm-line comm-line--packets" style="margin-top:0">
+            <span class="comm-dot comm-dot--packet is-settled">■</span>
+            <span class="comm-dot comm-dot--packet is-settled">■</span>
+            <span class="comm-dot comm-dot--packet is-settled">■</span>
+            <span class="comm-dot comm-dot--packet is-active">■</span>
+          </div>
+          <figcaption>refs 4/4 · newest dot flashing</figcaption>
+        </figure>
+        <figure>
+          <div class="comm-line comm-line--packets" style="margin-top:0">
+            <span class="comm-dot comm-dot--packet is-active">■</span>
+            <span class="comm-dot comm-dot--packet is-active">■</span>
+            <span class="comm-dot comm-dot--packet is-active">■</span>
+            <span class="comm-dot comm-dot--packet is-active">■</span>
+          </div>
+          <figcaption>complete · all flash white</figcaption>
+        </figure>
       </div>
     </section>
   </div>

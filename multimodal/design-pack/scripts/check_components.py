@@ -265,7 +265,7 @@ def run_check(
     if data.get("pass"):
         print(
             f"\n{verdict}{look_note}  {n_targets} target(s) · {vp_count} viewports{theme_note}"
-            " · 0 issues — then it waits for your sign-off."
+            " · 0 issues — human sign-off still required before shipping."
         )
     else:
         print(

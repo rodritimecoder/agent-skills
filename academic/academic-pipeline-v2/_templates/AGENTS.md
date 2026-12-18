@@ -3,13 +3,13 @@
 Workspace routing for the {{COURSE}} academic pipeline run.
 
 ## What this workspace is
-- Text-first ingestion → sift → OKF v0.2 structure → three HTML outputs.
+- Text-first ingestion → sift → OKF v0.3 structure → three HTML outputs.
 - One course per workspace. Course name: {{COURSE}}.
 
 ## Folder map
 - 01_ingest/  raw markdown + transcripts + meta.json
 - 02_sift/    sift_report.json + cleaned notes
-- 03_structure/  OKF v0.2 course scaffold
+- 03_structure/  OKF v0.3 course scaffold
 - 04_render/  graph.html, anki.html, cornell.html
 - 05_verify/  step_NN.json evidence
 

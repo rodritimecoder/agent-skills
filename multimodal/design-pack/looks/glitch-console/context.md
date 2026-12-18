@@ -36,8 +36,8 @@ No raw `<button>`, `<input>`, or `<select>` controls inside terminal windows. In
 - **Outputting (`outputting`)**: Dual-slot `♪` / `♫` conveyor in agent ink (`bold 2.3×px`) anchored relative to `restRow` (notes never bob on jump/bop) across 4 stepped holds (`396 + 330 + 363 + 396 ms`), clamped inside `GRID_COLS = 22` and `y >= 2.1×px`.
 - **Thinking (`thinking`)**: 5-step pixel-dust cascade (`0.65×px` dots in `--paper`, `--yellow`, `--coral`; `165×3 + 198 + 495 ms`) settling into an 11-dot quantized `1.25px` horizontal band (`rowAbove = 1.3` and `2.1`).
 - **Absorbing (`absorbing`)**: `0.95×px` taste blocks (`--yellow`, `--pink`, `--mint`, `--paper`) stepping diagonally up-left from lower-right into torso belly core over `6×66 + 198 ms`, drawn over the torso and triggering a `66 ms` `lerpSrgb(bodyRgb, paperRgb, 0.72)` impact flash on steps `2` and `5`.
-- **Aligning (`aligning`)**: Two wrapped wave cursors stepping `-2.5 px` right-to-left (`8×132 + 396 ms`) with crisp `✶`/`✴`/`✻` glyphs (`bold 2.3×px` in `--paper`/`--text`, `y >= 2.3×px`) flanked by `0.5×px` `--coral` micro specks.
-- **Packet (`packet`) & `Pixels.communicate(stage)`**: `0.65×px` `--text` hopper square over upper-left of waiting bots (`3×165 + 330 ms`), paired with `.comm-line` sequential `▪ ▪ ▪ ▪` packets (`165 ms` steps) transitioning into `■ ■ ■ ■` sync burst + 6-row jumps.
+- **Aligning (`aligning`)**: Halo sparkle pair (`✶`, `--spawn-flash`) plus a traversing coral dot, hovering 3.97 cells over the top on a measured 44-frame cycle (`traces/conductor_tells_later/`).
+- **Packet (`packet`) & `Pixels.communicate(stage)`**: Canvas receiver is idle; `.comm-line` dots accumulate in the gap between bots — one every 500 ms, flash white on arrival, settle grey over ~400 ms, all flash at 4/4 (measured, `traces/conductor_tells_later/`).
 - **Pause & Mood API**: `Pixels.setPaused(bool)`, `Pixels.isPaused()`, `Pixels.setMood(canvas, mood)`, `Pixels.cycleMood(root)`, and `Pixels.pose(canvas, pose, scale, mood, step)`.
 
 ---

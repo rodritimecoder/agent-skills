@@ -295,6 +295,58 @@ def _find_verify_skill_dirs(root: Path) -> list[Path]:
     return found
 
 
+_SIGNOFF_RE = re.compile(r"signed off|sign-off|signed by|approved by", re.IGNORECASE)
+_PLACEHOLDER_RE = re.compile(r"\b(?:todo|tbd|none|n/a)\b", re.IGNORECASE)
+
+
+def _strip_templates_and_placeholders(text: str) -> str:
+    text = re.sub(r"<[^>]*>", " ", text)
+    text = text.replace("...", " ")
+    return _PLACEHOLDER_RE.sub(" ", text)
+
+
+def _restatement_filled(line: str) -> bool:
+    match = re.search(r"restatement", line, re.IGNORECASE)
+    if not match:
+        return False
+    tail = line[match.end():]
+    tail = re.sub(r"^\s*\([^)]*\)", "", tail)
+    if "**" in tail:
+        content = tail.split("**", 1)[1]
+    elif ":" in tail:
+        content = tail.split(":", 1)[1]
+    else:
+        content = tail
+    content = _strip_templates_and_placeholders(content)
+    return bool(re.findall(r"[A-Za-z0-9]+", content))
+
+
+def _apiv_alignment_filled(text: str) -> bool:
+    in_alignment = False
+    for line in text.splitlines():
+        if re.match(r"^##\s", line):
+            in_alignment = bool(re.match(r"^##\s+Alignment\b", line, re.IGNORECASE))
+            continue
+        if in_alignment and re.search(r"restatement", line, re.IGNORECASE) and _restatement_filled(line):
+            return True
+    return False
+
+
+def _apiv_section7_filled(text: str) -> bool:
+    in_section7 = False
+    for line in text.splitlines():
+        if re.match(r"^##\s", line):
+            in_section7 = bool(re.match(r"^##\s+7\.", line))
+            continue
+        if not in_section7 or line.lstrip().startswith(">") or "Findings:" not in line:
+            continue
+        after = line.split("Findings:", 1)[1]
+        after = _strip_templates_and_placeholders(after).strip().lstrip("*").strip()
+        if len(re.sub(r"[^A-Za-z0-9]", "", after)) >= 20:
+            return True
+    return False
+
+
 def audit_stack(repo: Path) -> dict:
     """Audit a repository across Kem's 8 verification lifecycle stages and name the checking gaps."""
     root = repo.resolve()
@@ -434,6 +486,118 @@ def audit_stack(repo: Path) -> dict:
         "fill_with": "replayable past-incident fixtures (`verify-app replay`)" if not learn_ev else "",
     })
 
+    apiv_dir = root / ".apiv"
+    apiv_paths = sorted(apiv_dir.glob("*.md")) if apiv_dir.is_dir() else []
+    apiv_ev = [f".apiv/{p.name}" for p in apiv_paths]
+    apiv_texts = [(p, p.read_text(errors="ignore")) for p in apiv_paths]
+
+    align_filled = False
+    align_signed = False
+    for _path, text in apiv_texts:
+        if _apiv_alignment_filled(text):
+            align_filled = True
+            if _SIGNOFF_RE.search(text):
+                align_signed = True
+    if align_signed:
+        align_entry = {
+            "status": "covered",
+            "checked_by": "human",
+            "evidence": apiv_ev,
+            "fill_with": "",
+        }
+    elif align_filled:
+        align_entry = {
+            "status": "partial",
+            "checked_by": "self_only",
+            "evidence": apiv_ev,
+            "fill_with": "sign-off wording (signed off|sign-off|signed by|approved by) in the .apiv plan",
+        }
+    else:
+        align_entry = {
+            "status": "gap",
+            "checked_by": "nothing",
+            "evidence": apiv_ev,
+            "fill_with": "a .apiv plan with a filled ## Alignment Restatement",
+        }
+
+    plan_only_ev = [name for name in ("PLAN.md", "AGENTS.md") if (root / name).is_file()]
+    if any(_apiv_section7_filled(text) for _path, text in apiv_texts):
+        plan_entry = {
+            "status": "covered",
+            "checked_by": "separate_reviewer",
+            "evidence": apiv_ev,
+            "fill_with": "",
+        }
+    elif apiv_paths or plan_only_ev:
+        plan_entry = {
+            "status": "partial",
+            "checked_by": "self_only",
+            "evidence": apiv_ev + plan_only_ev,
+            "fill_with": "a .apiv plan whose ## 7. section has a filled Findings line from a separate reviewer",
+        }
+    else:
+        plan_entry = {
+            "status": "gap",
+            "checked_by": "nothing",
+            "evidence": [],
+            "fill_with": "a .apiv plan whose ## 7. section has a filled Findings line from a separate reviewer",
+        }
+
+    implement_entry = {
+        "status": "covered" if (has_tests and has_adv) else ("partial" if has_tests else "gap"),
+        "checked_by": "code" if has_tests else "nothing",
+        "evidence": list(build_ev),
+        "fill_with": "a test (plus mutation control or property test)" if not (has_tests and has_adv) else "",
+    }
+
+    has_review = (root / "REVIEW.md").is_file()
+    has_codeowners = (root / ".github" / "CODEOWNERS").is_file()
+    has_pass = pass_file.is_file()
+    verify_ev: list[str] = []
+    if has_review:
+        verify_ev.append("REVIEW.md")
+    if has_codeowners:
+        verify_ev.append(".github/CODEOWNERS")
+    if has_pass:
+        verify_ev.append(".verify/pass.json")
+    verify_fill = "a separate review recorded in REVIEW.md plus `.verify/pass.json`"
+    if has_review and has_pass:
+        verify_entry = {
+            "status": "covered",
+            "checked_by": "separate_reviewer",
+            "evidence": verify_ev,
+            "fill_with": "",
+        }
+    elif has_review or has_codeowners:
+        verify_entry = {
+            "status": "partial",
+            "checked_by": "separate_reviewer",
+            "evidence": verify_ev,
+            "fill_with": verify_fill,
+        }
+    elif has_pass:
+        verify_entry = {
+            "status": "partial",
+            "checked_by": "self_only",
+            "evidence": verify_ev,
+            "fill_with": verify_fill,
+        }
+    else:
+        verify_entry = {
+            "status": "gap",
+            "checked_by": "nothing",
+            "evidence": verify_ev,
+            "fill_with": verify_fill,
+        }
+
+    sdlc = {
+        "align": align_entry,
+        "plan": plan_entry,
+        "implement": implement_entry,
+        "verify": verify_entry,
+    }
+    self_checked = [stage for stage, info in sdlc.items() if info["checked_by"] == "self_only"]
+
     gaps = [s["stage"] for s in stages if s["status"] == "gap"]
     return {
         "repo": str(root),
@@ -441,5 +605,7 @@ def audit_stack(repo: Path) -> dict:
         "partial": sum(1 for s in stages if s["status"] == "partial"),
         "gaps": gaps,
         "stages": stages,
+        "sdlc": sdlc,
+        "self_checked": self_checked,
         "exit": EXIT_PASS if not gaps else EXIT_UNCONFIGURED,
     }

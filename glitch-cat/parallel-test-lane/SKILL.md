@@ -26,6 +26,13 @@ allowed-tools: "Bash(parallel-test-lane:*) Bash(python3:*) Bash(pytest:*) Read W
    [Worker Lane 03..16]   ──► [Parallel...]  ┘
 ```
 
+## Step map (D/P/H)
+
+- [P] Mark serial tests (DB, ports, stateful)
+- [D] Partition/run lanes — `scripts/test_lane.py`
+- [D] Mutate to prove test can fail — `scripts/mutate.py`
+- [P] Read aggregated report; failure/survivor = fail
+
 ---
 
 ## Available scripts

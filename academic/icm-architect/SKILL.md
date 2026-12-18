@@ -10,6 +10,14 @@ Build workspaces where the folder structure does the orchestration. One agent, r
 
 Method: Interpretable Context Methodology (Van Clief & McDermott, arXiv:2603.16021, MIT-licensed). It runs in any agent or model that can read files: nothing in a workspace depends on one vendor's tools.
 
+## Step map (D/P/H)
+
+- [H] Confirm structure/form and any migration move
+- [P] Draft stages, contracts and catalog files
+- [D] Scaffold and validate grammar — `scripts/icm_architect.py`
+- [D] Verify links resolve — `scripts/links.py`
+- [P] Cold walk-test routing, checks, freshness
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
@@ -24,6 +32,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 - `scripts/links.py` — List every relative link and input path that does not resolve. Exit 1 if there are any.
 - `scripts/quotes.py` — Verify quoted lines appear word-for-word in their raw sources.
 - `scripts/viz.py` — Draw one or more graph files written by links.py into one viz.html.
+- `scripts/jake_init.py` / `scripts/jake_audit.py` — Jake-mode delivery-factory tools (gated companion, see [references/jake-mode.md](references/jake-mode.md)): `jake_init.py brand|cohort TARGET` scaffolds the brand-agent and cohort starters; `jake_audit.py` lints contracts for build-the-layer automation with no connector named, checks with no person/taste point, bloated entry files and pointer drift. Warnings are gate questions; exit 1 only on a missing root `AGENTS.md`.
 
 ## The invariants
 
@@ -69,7 +78,7 @@ The forms below are recipes over these. Nest them freely; each level keeps its o
 
 Their pauses become stage boundaries. Their "I always check X before Y" become checks. Their "it always has to sound like / follow Z" becomes factory reference material.
 
-**2. Pick the form.** Read [references/forms.md](references/forms.md) and choose:
+**2. Pick the form.** Jake-mode dissolve question first: can folder + existing sync/connectors deliver the outcome so the framework problem never appears? ([references/jake-mode.md](references/jake-mode.md)). Read [references/forms.md](references/forms.md) and choose:
 
 | Form | Built from | Reach for it when |
 |---|---|---|
@@ -82,7 +91,7 @@ Their pauses become stage boundaries. Their "I always check X before Y" become c
 
 **3. Scaffold the smallest structure that carries the work.** Copy starters from [assets/templates/](assets/templates/) and the scripts you need from [scripts/](scripts/) into `_tools/`. Do not create folders for stages that don't exist yet, empty "misc" buckets, or speculative depth. Three real stages beat seven imagined ones. If the whole job fits in one saved prompt, say so and don't build a workspace at all.
 
-**4. Write the contracts.** Root `AGENTS.md` (identity + routing table, from `assets/templates/entry.md`), plus the one-line pointer for each agent the owner uses that reads another name, always including the one you are running in ([references/core.md](references/core.md), Naming); root `CONTEXT.md` (the pipeline or schema), one `CONTEXT.md` per working folder, `setup/questionnaire.md` if the factory needs configuring per user. Inputs are exact backticked paths, split into working (this run) and reference (every run).
+**4. Write the contracts.** Root `AGENTS.md` (identity + routing table, from `assets/templates/entry.md`), plus the one-line pointer for each agent the owner uses that reads another name, always including the one you are running in ([references/core.md](references/core.md), Naming); root `CONTEXT.md` (the pipeline or schema), one `CONTEXT.md` per working folder, `setup/questionnaire.md` if the factory needs configuring per user. Inputs are exact backticked paths, split into working (this run) and reference (every run). Jake-mode delivery pass, when that reference is in play: run the borrow scan and name a taste-injection point in every sent/published `## Check` (see [references/jake-mode.md](references/jake-mode.md), Delivery factory pass).
 
 **5. Validate with the walk test** (below).
 
@@ -117,7 +126,7 @@ Walk it cold, as an agent with no memory:
 - Is any `check.md` older than the input it checked? A pass recorded before an upstream edit is not a pass: mark that stage `STALE` and re-run it, and every stage after it.
 - Is any routing file carrying content? Move it to a shelf; leave a pointer.
 - Is any fact stored in two places? Pick one home; link from the other.
-- Does `python -I _tools/links.py` pass (or, with no Python, does every link you follow resolve)? After a restructure, it shows every link and contract input inside the tree still resolves; consumers outside it are the owner's list from step 4.
+- Does the link check pass (`python -I links.py` run from the workspace `_tools/` folder — copy the skill's `scripts/links.py` there first), or, with no Python, does every link you follow resolve)? After a restructure, it shows every link and contract input inside the tree still resolves; consumers outside it are the owner's list from step 4.
 - Does `icm-architect validate --grammar` pass? A contract that satisfies every heading but binds no path, numbers no step, names no output file, or checks with a feeling is prose wearing a contract's clothes; the flag is the difference.
 - Does one contract plus its inputs stay under about 8,000 tokens?
 - Is every broken invariant explained where it breaks?
@@ -127,7 +136,7 @@ Then run the form's own checks, in its reference. If a step fails, fix the struc
 ## Guardrails
 
 - **Don't over-structure.** The ladder runs: chat, then a saved prompt or skill, then folders and one agent. Only climb when the rung below is genuinely automated and repeating. A workspace for a thing done twice is scaffolding, not architecture.
-- **Let it harden.** A step that is code names its command, run from the workspace root, e.g. `` 3. Run `python _tools/count_rows.py stages/03_tally/output/rows.csv` ``: the command is the step. A stage may keep `examples/`, one real input and one good output from a run you liked, listed under Inputs. In a working ICM, fold a stage nobody edits, script a check that never fails, and split a contract that keeps growing.
+- **Let it harden.** A step that is code names its command, run from the workspace root, e.g. `` 3. Run `python count_rows.py stages/03_tally/output/rows.csv` ``: the command is the step. A stage may keep `examples/`, one real input and one good output from a run you liked, listed under Inputs. In a working ICM, fold a stage nobody edits, script a check that never fails, and split a contract that keeps growing.
 - **Know where ICM loses.** Real-time multi-agent collaboration, high-concurrency multi-user serving, and automated mid-pipeline branching genuinely need framework code. ICM is for sequential, checked, repeatable work: most knowledge work, but not all of it.
 - **Anti-patterns seen in the wild.** Duplicated entry files that drift (generate one from the other, or make one a pointer); schemas that mandate names the files stopped using (change one, the same day); hand-edits to generated indexes; workshop sessions that produce slides instead of structured data (every session should end in an artifact the structure can hold); patterns declared top-down (one team complaining is a gripe, the same shape three independent times is structure).
 
@@ -137,16 +146,18 @@ Then run the form's own checks, in its reference. If a step fails, fix the struc
 - [references/forms.md](references/forms.md): the five forms in depth: skeletons, moves, failure modes. Read at step 2 of Build or Restructure.
 - [references/system-map.md](references/system-map.md): the audit pipeline for a System map. Read when that form is chosen.
 - [references/bundle-from-sources.md](references/bundle-from-sources.md): building a Knowledge bundle from transcripts, interviews or research, with every quote checked. Read when that variant is chosen.
+- [references/jake-mode.md](references/jake-mode.md): Jake-mode delivery factory — five boundary calls (dissolve, navigate, borrow, sync first, steer taste) plus the gate pass, brand-agent and cohort recipes, and `jake_init.py`/`jake_audit.py`. Read only while already using this skill, at form-pick (dissolve), contract-writing (borrow scan + taste checks) or sharing/delivery.
 - [assets/templates/](assets/templates/): copyable starters. Any form: `entry.md` (copied to the root as `AGENTS.md`), `CONTEXT.md`, `stage-CONTEXT.md`, `questionnaire.md`. Context map: `context-map-node.md`, `context-map-schema.md`. System map: `object.md`, `process.md`. Bundle from sources: `concept.md`, `source.md`, `plan.md`, `claim.md`, `bundle-schema.md`, `keep-out.txt`.
 - [scripts/](scripts/): optional standard-library Python, copied into a workspace's `_tools/`. `links.py` checks that links and input paths resolve (`--graph` also writes the graph); `viz.py` draws one or more graphs as `viz.html`; `index.py` writes `_index.md` from the notes; `quotes.py` checks quotes against their sources and keeps keep-out phrases out.
 
 ## Local extensions
 
-This copy adds four things to the upstream skill. They are optional: a workspace that uses none of them still follows the method.
+This copy adds five things to the upstream skill. They are optional: a workspace that uses none of them still follows the method.
 
 - **Agentic factory**, a sixth form for software changes: [references/agentic-factory.md](references/agentic-factory.md). Scaffold it with `icm-architect init ./app --name "..." --template agentic-factory`. Template: [assets/templates/agentic-factory/](assets/templates/agentic-factory/). The concealed `holdouts/` shelf is the anti-sycophancy mechanism: a builder that can read the acceptance tests builds to pass the tests.
 - **Kem contract**, three extra fields on any stage: `**Actor:**` (code, agent or human), `**Step type:**` (D, P or H) and `**Proof:**`. Defined in [assets/templates/kem-contract.md](assets/templates/kem-contract.md); optional when validating, an error under `icm-architect validate . --kem`.
 - **CLI**, [scripts/icm_architect.py](scripts/icm_architect.py): `init` scaffolds a workspace (`--template pipeline|agentic-factory`, `--with-memory`), `validate` checks contracts and relative links, `doctor` prints a health report, `map` renders the stage flow (`--mermaid` for GitHub). It is separate from the `_tools/` scripts above and is meant to be run from this skill, not copied into a workspace.
+- **Jake-mode delivery factory**, [references/jake-mode.md](references/jake-mode.md) plus `jake_init.py` (brand/cohort starters) and `jake_audit.py` (borrow/taste lint): gated inside this skill — reachable only from the References pointer and the Build gates above, never a front door of its own.
 - **Worked examples**, [references/examples/](references/examples/): five real workspaces (course decks, script-to-animation, voice-driven animation, a workspace-builder pipeline, and a system map of a code project). Read one when the owner's shape is close to it; copy the shape, not the content.
 
 Long-form notes on the paper behind the method: [references/method-paper.md](references/method-paper.md). The move-safety checklist behind Restructure step 4: [references/reference-integrity.md](references/reference-integrity.md).

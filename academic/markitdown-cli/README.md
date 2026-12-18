@@ -1,5 +1,7 @@
 # markitdown-cli
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 A pi skill that wraps Microsoft's [MarkItDown](https://github.com/microsoft/markitdown)
 to turn documents into Markdown, with optional OCR running on a local vision model.
 
@@ -54,13 +56,14 @@ python3 $CLI scan.png --ocr
 `--doctor --ocr` confirms the endpoint is up and lists the models it serves
 before you commit to a large batch.
 
-Details and model recommendations are in `SKILL.md`.
+Details and model recommendations are in `references/ocr.md`.
 
 ## Gotcha worth knowing
 
-Legacy binary Office files (`.doc`, `.ppt`, old `.xls`) are **not** converted.
+Legacy binary Office files (`.doc`, `.ppt`) are **not** converted.
 In a batch run they're skipped; in a single-file run they can produce raw
-binary-looking text. Convert to `.docx`/`.pptx` first.
+binary-looking text. Convert `.doc` to `.docx` and `.ppt` to `.pptx` first.
+(`.xls`/`xlsx` are URL-based/sniffed by content per `--list-formats`.)
 
 ## Tests
 
@@ -68,6 +71,6 @@ binary-looking text. Convert to `.docx`/`.pptx` first.
 python3 tests/test_markitdown_cli.py
 ```
 
-27 tests, fully offline. The OCR tests stand up a stub OpenAI-compatible server
+34 tests, fully offline. The OCR tests stand up a stub OpenAI-compatible server
 and assert that a real PNG is base64-encoded into the request and the returned
 transcription lands in the output.

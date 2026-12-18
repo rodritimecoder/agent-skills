@@ -10,7 +10,7 @@ description: >
   question is about the Canvas setup itself — where the API key or token goes, which config
   file holds it, or why a call is unauthenticated.
 
-compatibility: "Requires network access to a Canvas LMS instance and a Canvas API token (CANVAS_API_KEY)."
+compatibility: "Requires network access to a Canvas LMS instance and a Canvas API token (CANVAS_API_KEY). OCR with scripts/pdf_ocr.py additionally requires PyMuPDF (fitz)."
 allowed-tools: "Bash(canvas-cli:*) Bash(python3:*) Read"
 ---
 
@@ -20,6 +20,14 @@ A thin, deterministic client for the Canvas LMS API. Every command takes the
 same context flags — `--table`, `--project`, `--out`, `--limit` — so you can
 ask a narrow question and get a small answer instead of a course's worth of
 JSON.
+
+## Step map (D/P/H)
+
+- [H] Confirm course/scope and token setup if unauthenticated
+- [P] Choose narrow command, fields and date window
+- [D] Query Canvas with token shielding — `scripts/canvas_cli.py`
+- [D] OCR scanned PDFs — `scripts/pdf_ocr.py`
+- [P] Summarize due items/grades from results
 
 ---
 
@@ -42,7 +50,7 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 | **Content** — `modules`, `files`, `pages`, `quizzes`, `discussions` | *"Get the files for course 12345"* |
 | **Announcements** — `announcements` | *"Any new announcements?"* |
 | **Calendar** — `calendar` | *"What's on the calendar this month?"* |
-| **Users** — `users`, `progress` | *"Which courses am I enrolled in?"* |
+| **Users & enrollments** — `users`, `progress`, `enrollments` | *"Which courses am I enrolled in?"* |
 | **OCR** — `pdf_ocr.py` | *"Transcribe these scanned tutorial solutions"* |
 
 ---

@@ -1,0 +1,17 @@
+{
+  "repo_id": "lightonai/GTE-ModernColBERT-v1",
+  "base_url": "https://huggingface.co/lightonai/GTE-ModernColBERT-v1/resolve/main/",
+  "cache_dir": "/home/rodri/.cache/colbert-router",
+  "venv": "/home/rodri/.venvs/colbert-router",
+  "files": {
+    "model_int8.onnx": 150008169,
+    "tokenizer.json": 3583846,
+    "tokenizer_config.json": 21371,
+    "special_tokens_map.json": 581,
+    "config.json": 1374,
+    "onnx_config.json": 796,
+    "modules.json": 216,
+    "1_Dense/config.json": 115,
+    "1_Dense/model.safetensors": 393304
+  }
+}

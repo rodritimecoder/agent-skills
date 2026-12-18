@@ -1,0 +1,113 @@
+{
+  "created_at": "2026-12-13T12:15:50Z",
+  "decisions": [],
+  "facts": {
+    "check_packet": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": {
+        "builder_session": "ses_d953a10e4ffeGR9IRbmcH01Tgh",
+        "sha256": "1bb92daa1c3973a8f85c936681be4acbb5ee11ac862ebef6b9a52f2b17b78ca0",
+        "spec": "/home/rodri/src/my-agent-skills/multimodal/design-pack/SKILL.md"
+      }
+    },
+    "pass1.candidates": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 0
+    },
+    "pass1.errors": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 0
+    },
+    "pass1.steps": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 8
+    },
+    "pass1.untagged": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 0
+    },
+    "pass2.failing": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 0
+    },
+    "pass3.stale": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": 0
+    },
+    "scripts.unreferenced": {
+      "round": 3,
+      "updated_at": "2026-12-13T12:24:03Z",
+      "value": []
+    }
+  },
+  "failure_log": [],
+  "next_round": 4,
+  "rounds": [
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "f3117d4ce08e",
+      "round": 1,
+      "stale": 1,
+      "trigger": "audit",
+      "ts": "2026-12-13T12:15:50Z",
+      "untagged": 0,
+      "verify_failing": 0
+    },
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "97d170e1550e",
+      "round": 2,
+      "stale": 0,
+      "trace": {
+        "durationMs": 94918,
+        "sessionId": "ses_d953a10e4ffeGR9IRbmcH01Tgh",
+        "tokens": 21614,
+        "traceId": "663c7ce03bf7ae3b6535da3d1611a349",
+        "uiUrl": "http://127.0.0.1:3000/project/local/traces/663c7ce03bf7ae3b6535da3d1611a349?view=timeline"
+      },
+      "trigger": "audit",
+      "ts": "2026-12-13T12:16:56Z",
+      "untagged": 0,
+      "verify_failing": 0
+    },
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "97d170e1550e",
+      "round": 3,
+      "stale": 0,
+      "trace": {
+        "durationMs": 94918,
+        "sessionId": "ses_d953a10e4ffeGR9IRbmcH01Tgh",
+        "tokens": 21614,
+        "traceId": "663c7ce03bf7ae3b6535da3d1611a349",
+        "uiUrl": "http://127.0.0.1:3000/project/local/traces/663c7ce03bf7ae3b6535da3d1611a349?view=timeline"
+      },
+      "trigger": "audit",
+      "ts": "2026-12-13T12:24:03Z",
+      "untagged": 0,
+      "verify_failing": 0
+    }
+  ],
+  "skill": "multimodal/design-pack/SKILL.md",
+  "tasks_completed": [
+    {
+      "completed_at": "2026-12-13T12:16:56Z",
+      "completed_round": 2,
+      "key": "stale:94:scripts/design_pack.py`",
+      "text": "line 94: [script-token] scripts/design_pack.py`"
+    }
+  ],
+  "tasks_open": [],
+  "updated_at": "2026-12-13T12:24:03Z",
+  "version": "1.0"
+}

@@ -1,5 +1,7 @@
 # Cornell Notes Formatting Skill
 
+Skill contract: [SKILL.md](./SKILL.md).
+
 A reusable agent skill that converts existing Markdown (`.md`) study, technical, and lecture notes into clean, print-ready Cornell Notes HTML documents.
 
 ---

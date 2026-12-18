@@ -40,11 +40,11 @@ All 4 bots share the `16×10` body inside a unified `22×18` art-cell grid (`PAD
 - **Body-level horizontal alignment:** ALL bots (`conductor`, `frontend`, `copy`, `tests`) rest at `REST_ROW = 6` (body rows `6..15`), so heads, eyes, arms, torsos, and leg bottoms sit on the exact same horizontal rows.
 - **Conductor platform:** `PLAT_ROW = 16`, `PLAT_ROWS = 2` (rows `16..17`) sits directly underneath `conductor`'s feet and remains anchored when `conductor` squats (`dy: +2`) or jumps (`dy: -6`, `topRow = 0`, 6-row air gap).
 - **Stage & 5 stepped particle systems (30 fps):** `.stage { align-items: flex-start; }` locks equal-height (`18 * px`) canvases at the same top `y` regardless of caption wraps.
-  - `outputting`: dual-slot `♪`/`♫` conveyor anchored to `restRow` (`396 + 330 + 363 + 396 ms`).
-  - `thinking`: 5-step pixel-dust cascade (`0.65×px` dots in `--paper`/`--yellow`/`--coral`) coalescing into a quantized `1.25px` horizontal band (`165×3 + 198 + 495 ms`).
+  - `outputting`: stepped `♪`→`♫` conveyor — up, then right, then burst gap (`363 + 330 + 363 + 330 + 792 ms`); notes render as a DOM overlay at the measured slots, including past the canvas edge.
+  - `thinking`: 8 measured dot cascades (`0.6×px` dots in `--spawn-flash`/`--yellow` only) (`264 + 198 + 264 + 231×4 + 198 ms`).
   - `absorbing`: `0.95×px` taste blocks (`--yellow`/`--pink`/`--mint`/`--paper`) streaking diagonally up-left over the torso with a `66 ms` `lerpSrgb(bodyRgb, paperRgb, 0.72)` impact flash on steps `2` and `5` (`6×66 + 198 ms`).
-  - `aligning`: two wrapped wave cursors stepping `-2.5 px` right-to-left (`✶`/`✴`/`✻` + `0.5×px` `--coral` dust specks, `8×132 + 396 ms`).
-  - `packet` + `Pixels.communicate(stage)`: `0.65×px` `--text` waiting hopper (`3×165 + 330 ms`) paired with two-phase `.comm-line` sequential `▪ ▪ ▪ ▪` packets (`165 ms` steps) → `■ ■ ■ ■` sync ping + 6-row jumps.
+  - `aligning`: halo `✶` pair + coral dot traversing over the head (measured 44-frame cycle, `traces/conductor_tells_later/`).
+  - `packet` + `Pixels.communicate(stage)`: canvas-idle receiver; `.comm-line` refs dots accumulate in the gap (500 ms cadence, flash white → settle grey, all-flash at 4/4).
 - Default 4-bot left-to-right stage order: `conductor` → `frontend` → `copy` → `tests`.
 
 ## Files
@@ -59,3 +59,9 @@ All 4 bots share the `16×10` body inside a unified `22×18` art-cell grid (`PAD
 | `examples/board.html` | 1-to-1 `Board · 3 of 3 done` with `✓ passed` workers, `outputting` conductor, and 10-cell meter |
 | `examples/alignment.html` | 1-to-1 `Alignment first.` prompt with `aligning`/`packet` moods and two-phase `▪ ▪ ▪ ▪` → `■ ■ ■ ■` comm-ping |
 | `examples/timing.html` | live diagrams rendered from `Pixels.programs` and `Pixels.moods` |
+
+## Gate evidence
+
+- `design-pack verify looks/glitch-console` — PASS (2026-12-12): 8 files, 0 fail / 0 warn.
+- `design-pack check looks/glitch-console` — PASS (2026-12-12): 7 HTML targets × 7 viewports = 49 viewport checks, 0 issues (headless Chromium; ≤100 ms press budget, 10 px type floor, 3.0:1 contrast floor).
+- Negative controls stay in `tests/fail_control*.html`; the unit suite (22 tests) was green on the same date. Human sign-off is not part of the gate — a PASS is machine conformance and behaviour only.

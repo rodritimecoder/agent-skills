@@ -103,8 +103,9 @@ If any of these fail, the backend is not done. Nothing else is the task.
   stored there is copied into the repo and can delete launchers on the next run.
 - Launchers are edited in `AI/sh/`, then propagated; edits made only in
   `launchers/` are overwritten.
-- `ports.py check` has a pre-existing `llama-router.sh :8080` violation. It is
-  not yours. Use `SKIP_PORTS_CHECK=1` and say so; do not repair the router.
+- `ports.py check` exits 0 clean (2026-12-10; missing candidate weights are
+  warnings only). The earlier `llama-router.sh :8080` / `SKIP_PORTS_CHECK=1`
+  trap is stale — do not suppress the check.
 
 ## Outputs
 

@@ -1433,7 +1433,28 @@ echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
         audit_line
     );
 
-    if let Err(e) = fs::write(&pre_commit_file, hook_script) {
+    if pre_commit_file.exists() {
+        match fs::read_to_string(&pre_commit_file) {
+            Ok(existing) if existing != hook_script => {
+                eprintln!(
+                    "[guard-hooks] Error: refusing to overwrite existing hook {}: its content differs from the hook guard-hooks would install. Inspect or remove it manually, then re-run install-git-hook.",
+                    pre_commit_file.display()
+                );
+                return 1;
+            }
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!(
+                    "[guard-hooks] Error: refusing to overwrite existing hook {}: could not read it ({}). Inspect or remove it manually, then re-run install-git-hook.",
+                    pre_commit_file.display(),
+                    e
+                );
+                return 1;
+            }
+        }
+    }
+
+    if let Err(e) = fs::write(&pre_commit_file, &hook_script) {
         eprintln!("[guard-hooks] Failed to write hook: {}", e);
         return 1;
     }
@@ -1452,6 +1473,26 @@ echo "🔒 [guard-hooks] Running pre-commit deterministic audit..."
     if stamp {
         let commit_msg_file = hooks_dir.join("commit-msg");
         let msg_script = "#!/usr/bin/env bash\nset -eo pipefail\nguard-hooks check-stamp --file \"$1\"\n";
+        if commit_msg_file.exists() {
+            match fs::read_to_string(&commit_msg_file) {
+                Ok(existing) if existing != msg_script => {
+                    eprintln!(
+                        "[guard-hooks] Error: refusing to overwrite existing hook {}: its content differs from the hook guard-hooks would install. Inspect or remove it manually, then re-run install-git-hook.",
+                        commit_msg_file.display()
+                    );
+                    return 1;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!(
+                        "[guard-hooks] Error: refusing to overwrite existing hook {}: could not read it ({}). Inspect or remove it manually, then re-run install-git-hook.",
+                        commit_msg_file.display(),
+                        e
+                    );
+                    return 1;
+                }
+            }
+        }
         if let Err(e) = fs::write(&commit_msg_file, msg_script) {
             eprintln!("[guard-hooks] Failed to write commit-msg hook: {}", e);
             return 1;

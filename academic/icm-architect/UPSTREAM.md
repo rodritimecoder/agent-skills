@@ -13,10 +13,15 @@ Upstream files are copied verbatim. Everything below is local and must be re-app
 | `references/examples/` | Five worked workspaces (course decks, script-to-animation, voice-driven animation, workspace-builder, system-map of a code project). Never in upstream. |
 | `references/method-paper.md` | Long-form notes on arXiv:2603.16021. |
 | `references/reference-integrity.md` | Move-safety checklist. Upstream folded the short version into Restructure mode; the examples still link this file. |
+| `references/jake-mode.md` | Boundary notes from Jake Van Clief (KLRIjQHptxo): dissolve, navigate, borrow, sync-first, steer taste. Companion only, reachable solely from `SKILL.md` References; no standalone trigger. |
 | `assets/templates/agentic-factory/` | Whole workspace starter for the Agentic factory. `entry.md` is copied to `AGENTS.md` by the CLI. |
+| `assets/templates/jake-brand/`, `assets/templates/jake-cohort/` | Jake-mode starter trees copied by `scripts/jake_init.py`. |
 | `assets/templates/kem-contract.md` | `Actor` / `Step type` / `Proof`, plus the Kem rules around gates. |
 | `scripts/icm_architect.py` | `init` / `validate` / `doctor` / `map`, plus optional graph memory. |
+| `scripts/jake_init.py` | Jake-mode `brand` / `cohort` starter scaffolder (copies `assets/templates/jake-*/`). Companion only; run from this skill. |
+| `scripts/jake_audit.py` | Jake-mode delivery-factory lint (entry size/pointers, borrow-layer, taste gates, sync info). |
 | `tests/test_icm_architect.py` | CLI tests. |
+| `tests/test_jake_mode.py` | Jake-mode scaffold/audit tests. |
 
 ## Edits inside upstream files
 
@@ -25,7 +30,10 @@ Upstream files are copied verbatim. Everything below is local and must be re-app
   - Restructure step 4: pointer to `references/reference-integrity.md`.
   - Walk test: one extra check — a `check.md` older than its input marks the stage `STALE`.
   - Guardrails: one extra bullet, anti-patterns seen in the wild.
-  - `## Local extensions` section at the end.
+  - Available scripts: one extra bullet for `scripts/jake_init.py` / `scripts/jake_audit.py`.
+  - Build steps 2 and 4: Jake-mode gate hooks (dissolve question; borrow scan + taste points).
+  - References: one bullet for `references/jake-mode.md` (gated companion).
+  - `## Local extensions` section at the end, including the Jake-mode delivery factory.
 - `README.md`: rewritten; upstream install table kept, local extensions documented.
 - `scripts/icm_architect.py`: accepts both `## Check` and the older `## Human check`; scaffolds `## Check`; copies the factory's `entry.md` to `AGENTS.md`.
 

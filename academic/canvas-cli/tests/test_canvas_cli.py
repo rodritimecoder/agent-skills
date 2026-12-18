@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 # Resolve the CLI relative to this file so the skill can be moved anywhere.
-CLI_PATH = Path(__file__).resolve().parent / "canvas_cli.py"
+CLI_PATH = Path(__file__).resolve().parent.parent / "scripts" / "canvas_cli.py"
 
 os.environ["CANVAS_API_KEY"] = "test-key"
 os.environ["CANVAS_URL"] = "https://example.instructure.com"

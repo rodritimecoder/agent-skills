@@ -23,6 +23,13 @@ allowed-tools: "Bash(memory:*) Bash(python3:*) Read Write"
 Adapted from Anthropic, *The components of agent memory* (Nov 6 2026): memory is
 a hierarchy, and *dreaming* — offline consolidation — is what corrects it.
 
+## Step map (D/P/H)
+
+- [D] Search/context/save — `_tools/mem.py`
+- [D] Observe→dream→promote — `_tools/dreamer.py`
+- [D] Links/header-budget gate — `_tools/links.py`
+- [P] Judge salience/trust; main agent read-only otherwise
+
 ```
        ┌──────────────────────────────────────────────┐
        │ 04_context/MEMORY.md   injected every session│  ≤200 lines / 25 KB
@@ -83,7 +90,7 @@ python3 _tools/links.py                 # the gate: exit 1 on any finding
 | `02_notes/` | `observer.py` | batch of 10 events, or `Stop` |
 | `03_wiki/` | `dreamer.py` | nightly / `dream` |
 | `04_context/` | `dreamer.py` | same run |
-| anything | main agent | `mem save` only, `source: manual` |
+| anything | main agent | `memory save` only, `source: manual` |
 
 The main agent is **read-only** by design. A coder that can write the wiki
 pollutes memory with its own guesses; the second agent is the only consolidator.
@@ -103,13 +110,15 @@ approval queue:
 ## Install
 
 ```bash
-# 1. runtime root
-mem init                                    # ~/.memory or $MEMORY_ROOT
+# 1. runtime root (the `memory` CLI is installed from cli-manifest.json)
+memory init                                 # ~/.memory or $MEMORY_ROOT
 
 # 2. transcript hook (one symlink, so the repo stays the source of truth)
 ln -sfn "$PWD/_tools/memory-capture.js" ~/.config/opencode/plugins/memory-capture.js
 
-# 3. nightly cycle: observe -> dream -> gate
+# 3. nightly cycle: observe -> dream -> gate (units ship in systemd/)
+ln -sfn "$PWD/systemd/memory-dream.service" "$PWD/systemd/memory-dream.timer" ~/.config/systemd/user/
+systemctl --user daemon-reload
 systemctl --user enable --now memory-dream.timer
 ```
 

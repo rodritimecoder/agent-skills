@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """search-read-lane — reference implementation of the lane protocol.
 
-Three arms over the same fixture:
+Four arms over the same fixture:
   baseline  — rank files, read the top 5 in full, inject everything
   budget    — rank files, inject the top 3 facts by lexical score (no gate)
+  gate      — gate (status/source/validity) + money applicability + budget 3, no entity chain
   lane      — gate (status/source/validity) + money applicability + entity chain + budget 3
 
 Scoring is evidence-level, not answer-level: an arm passes a question when the

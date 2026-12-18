@@ -1,8 +1,8 @@
 ---
 name: design-pack
-description: "Turn a look into a reusable pack an agent can read before it designs anything: references, a style sheet split into idea/look/feel, components drawn in every state, blocks, and one page with the code. Ships two isolated looks configured via look.json: `glitch-console` (dark terminal, 16x10 pixel sprites, Fantasque Mono, 30 fps stepped motion) and `material3-expressive` (Baseline Violet #6750a4, Light + Dark tonal surface elevation, 15-step type scale, 6 spring curves, zero-dependency `motion.js` engine for shape-morphing loaders, wavy progress, and pointer ripples). Use when a project needs an enforceable design system rather than a prompt, or when generated pages keep drifting off-style. Not a prompt library: it is tokens plus per-look policy plus gates that fail on drift."
+description: "Turn a look into a reusable pack an agent can read before it designs anything: references, a style sheet split into idea/look/feel, components drawn in every state, blocks, and one page with the code. Ships three isolated looks configured via look.json: `glitch-console` (dark terminal, 16x10 pixel sprites, Fantasque Mono, 30 fps stepped motion), `material3-expressive` (Baseline Violet #6750a4, Light + Dark tonal surface elevation, 15-step type scale, 6 spring curves, zero-dependency `motion.js` engine for shape-morphing loaders, wavy progress, and pointer ripples), and `pi-console` (dark, mono, TUI-first Pi console: 86% ink, exact character grid, functional ANSI colour, stepped motion). Use when a project needs an enforceable design system rather than a prompt, or when generated pages keep drifting off-style. Not a prompt library: it is tokens plus per-look policy plus gates that fail on drift."
 compatibility: "Python 3.8+ for the verifier (stdlib only). Chromium/Playwright only if you want runtime checks or screenshot proofs. No server, no network."
-allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
+allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---
 
 # design-pack
@@ -20,6 +20,17 @@ interactive part errors or responds slowly (`> 100 ms`), or on layout overlap,
 clipping, sub-floor text, or low contrast across the look's configured viewports
 and theme variants.
 
+## Step map (D/P/H)
+
+- [P] Collect one-style references; annotate what you like
+- [H] Choose full-fidelity candidate; tag rejects AVOID + reason
+- [P] Fill 8-section sheet, tokens, components in every state
+- [D] Verify token/motion drift — `scripts/design_pack.py`
+- [D] Check behaviour/layout/contrast — `scripts/check_components.py`
+- [D] Extract native 30 fps reference frames, audio onsets, and velocity profile — `scripts/motion_forge.py`
+- [P] Write deterministic `frame(t)` or scroll Canvas 2D/WebGL2 JS from `trace.json`, `sheet.jpg`, and `heroes/`
+- [D] Gate geometry, velocity pacing, audio sync, loop seam, determinism, and private holdouts — `scripts/motion_forge.py` + `scripts/motion_loop.py`
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
@@ -28,6 +39,10 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 - `scripts/check_components.py` — check_components — the look-driven behavioural & structural gate for design-pack.
 - `scripts/check_runner.mjs` — Behavioural check runner driving rendered components and Light/Dark themes in headless Chromium.
 - `scripts/design_pack.py` — design-pack — the static token/motion gate and look policy loader (`look.json`).
+- `scripts/motion_capture.mjs` — Playwright frame capture runner driving `window.film.frame(t)`, `window.seek(t)`, or `--scroll`.
+- `scripts/motion_forge.py` — motion-forge — extract 30 fps reference video/audio tracks to Canvas 2D/WebGL2 JS and run `verify` or `loop`.
+- `scripts/motion_loop.py` — library module imported by `motion_forge.py` for deadline-bounded model-agnostic visual refinement (`loop`).
+- `scripts/fit3d.py` — fit3d — fast-port pose fitting (`pose`) and mask-registration/bob measurement (`shifts`) for motion-forge stages; Chromium `verify` remains the gate.
 - `scripts/sprite_forge.py` — sprite-forge — trace a pixel-art sprite out of video, in code (`glitch-console` pipeline).
 
 ## Layout
@@ -43,6 +58,7 @@ looks/glitch-console/     shipped look 1 — dark terminal, pixel sprites, stepp
   examples/               terminal.html · board.html · alignment.html · timing.html
   profiles/               substrate profiles (vst3.md + vst3-controls.html)
   traces/conductor_t4/    a measured pose: crop.json + grid.json + frame.png
+  traces/conductor_tells_boot/  particles trace: notes conveyor, thinking dots, caption status, star spinner
   traces/conductor_jump_t543/   the jump: 6 rows, 300 ms, platform pinned
   traces/spawn_t18/       the spawn: 5 x 2-row steps + a 23-frame colour ramp
 looks/material3-expressive/   shipped look 2 — Baseline Violet (#6750a4), Light + Dark, spring curves
@@ -53,10 +69,23 @@ looks/material3-expressive/   shipped look 2 — Baseline Violet (#6750a4), Ligh
   pack.html               the retrieval target: proportions, Light/Dark contrast, state matrix, do/don't, blocks
   references/             5 live Material 3 Expressive captures (ref_01 .. ref_05)
   examples/               workspace.html · settings.html · motion.html
+looks/pi-console/         shipped look 3 — dark mono TUI for Pi, 80/100/120-column grid
+  look.json               per-look policy: stepped motion, 12 px floor, >= 4.5:1 contrast, .pc-win/.pc-key checks
+  README.md               sampled palette + measured contrast, proportion budget, provenance
+  tokens.css              the contract: 10 sampled ANSI colours, 6-step type ladder, char-grid metrics
+  pack.html               the retrieval target: proportions, contrast, state matrix, do/don't, blocks
+  references/             evidence.json + Ghostty substrate profile
+  examples/               config.html · guard.html · session.html
+  states.html             state matrix for design review
 scripts/design_pack.py    look · tokens · sprite · verify · check
 scripts/check_components.py  Playwright behaviour & layout gate (per-look viewports, themes, <=100ms, contrast)
+scripts/motion_capture.mjs   deterministic Playwright frame capture over window.film.frame(t), window.seek(t), or --scroll
+scripts/motion_forge.py   extract · scaffold · capture · verify · loop (30 fps Video/Audio/Scroll -> JS)
+scripts/motion_loop.py    library helper module for persistent keep/revert visual refinement loops
 scripts/sprite_forge.py   crop · grid · map · verify · motion · motion-verify (`glitch-console`)
+examples/mobius_dg2k/     worked 30 fps Mobius example from Dg2kHl_Ntic (trace + sheet + Canvas 2D JS)
 references/method.md      the five zones + 8-section template, with provenance
+references/video-to-js.md Reference Video -> JS workflow, OpenFilm compatibility, and motion-forge guide
 tests/                    fail_control.html · fail_control_m3.html · test_gates.py
 ```
 
@@ -65,18 +94,18 @@ tests/                    fail_control.html · fail_control_m3.html · test_gate
 Each directory under `looks/<name>/` is isolated by `look.json`, deep-merged over
 `NEUTRAL_LOOK_CONFIG` in `scripts/design_pack.py`. Cross-look rules never overlap:
 
-| Policy axis | `glitch-console` | `material3-expressive` |
-| :--- | :--- | :--- |
-| `motion.mode` | `stepped` (`steps(...)`, `linear`, `--snap`/`--hold-`/`--step-`/`--spawn-`/`--scroll`) | `declared-curves` (`--ease-*` curves + `--dur-*` durations + `linear`; `allow_steps: false`) |
-| `tokens.allow_color_mix_with_vars` | `false` (any `color-mix()` fails) | `true` (only `var(--...)`, `transparent`, `currentcolor`) |
-| `tokens` prefixes | `--font-`, `--fs-`, `--r-` | `--font-`, `--fs-`, `--r-` |
-| `sprites.enabled` | `true` (`sprites.js`) | `false` (`design-pack sprite` exits `2`) |
-| `check.theme_variants` | `[]` (single dark theme, 7 viewports) | `["light", "dark"]` via `data-theme` (`7 x 2 = 14` viewport checks/page) |
-| `check.viewports` | `375x812, 480x320, 640x400, 768x1024, 800x600, 1280x800, 1440x900` | `375x812, 412x915, 600x960, 840x1024, 1024x768, 1280x800, 1440x900` |
-| `check.min_type_px` / `min_contrast` | `10.0 px` / `3.0:1` (`fallback_bg: [14, 17, 24]`) | `11.0 px` / `4.5:1` (`fallback_bg: null`, Light `#ffffff` default) |
-| `check.forbidden_selectors` | `.win button`, `.win input`, `.win select`, `.win textarea` | `[]` (native controls allowed) |
-| `check.clip_selectors` / `group_selectors` | `.win`, `.line`, `.chip`, `.ctl`, `.dial`, `.board`, `.stage`, `.keybar`, ... | `.m3-card`, `.m3-btn`, `.m3-fab`, `.m3-chip`, `.m3-field`, `.m3-toolbar`, `.m3-row`, ... |
-| `check.shortcut_selector` | `.keybar .keybar__k` | `null` |
+| Policy axis | `glitch-console` | `material3-expressive` | `pi-console` |
+| :--- | :--- | :--- | :--- |
+| `motion.mode` | `stepped` (`steps(...)`, `linear`, `--snap`/`--hold-`/`--step-`/`--spawn-`/`--scroll`) | `declared-curves` (`--ease-*` curves + `--dur-*` durations + `linear`; `allow_steps: false`) | `stepped` (`steps(...)`, `linear`, `--step-`/`--blink-`/`--spin-`/`--caret-`; no curve tokens) |
+| `tokens.allow_color_mix_with_vars` | `false` (any `color-mix()` fails) | `true` (only `var(--...)`, `transparent`, `currentcolor`) | `false` (any `color-mix()` fails) |
+| `tokens` prefixes | `--font-`, `--fs-`, `--r-` | `--font-`, `--fs-`, `--r-` | `--font-`, `--fs-`, `--r-` |
+| `sprites.enabled` | `true` (`sprites.js`) | `false` (`design-pack sprite` exits `2`) | `false` (`design-pack sprite` exits `2`) |
+| `check.theme_variants` | `[]` (single dark theme, 7 viewports) | `["light", "dark"]` via `data-theme` (`7 x 2 = 14` viewport checks/page) | `[]` (single dark theme, 7 viewports) |
+| `check.viewports` | `375x812, 480x320, 640x400, 768x1024, 800x600, 1280x800, 1440x900` | `375x812, 412x915, 600x960, 840x1024, 1024x768, 1280x800, 1440x900` | `375x812, 480x320, 640x400, 768x1024, 800x600, 1280x800, 1440x900` |
+| `check.min_type_px` / `min_contrast` | `10.0 px` / `3.0:1` (`fallback_bg: [14, 17, 24]`) | `11.0 px` / `4.5:1` (`fallback_bg: null`, Light `#ffffff` default) | `12.0 px` / `4.5:1` (`fallback_bg: [11, 13, 16]`) |
+| `check.forbidden_selectors` | `.win button`, `.win input`, `.win select`, `.win textarea` | `[]` (native controls allowed) | `.pc-win button`, `.pc-win input`, `.pc-win select`, `.pc-win textarea` |
+| `check.clip_selectors` / `group_selectors` | `.win`, `.line`, `.chip`, `.ctl`, `.dial`, `.board`, `.stage`, `.keybar`, ... | `.m3-card`, `.m3-btn`, `.m3-fab`, `.m3-chip`, `.m3-field`, `.m3-toolbar`, `.m3-row`, ... | `.pc-win`, `.pc-line`, `.pc-band`, `.pc-key`, `.pc-meter`, `.pc-config`, `.pc-diff`, `.pc-tool` / `.pc-col`, `.pc-panes`, `.pc-row`, `.pc-stack` |
+| `check.shortcut_selector` | `.keybar .keybar__k` | `null` | `.pc-key` |
 
 ## Quick use & `--look` auto-detection
 
@@ -213,6 +242,31 @@ to the closed interactive inventory automatically. `data-dont` opts a subtree ou
 its CSS fallback, and `prefers-reduced-motion: reduce` disables
 every animation while leaving state changes instant.
 
+### `pi-console`: a character grid, not a web page
+
+`pi-console` describes Pi itself — a dense, dark, mono instrument surface whose state
+(model, context %, guard) is always on the status line. Ghostty is the reference
+renderer; the HTML pages mirror the same tokens. No sprites, no illustration, no light
+theme, and no web controls inside `.pc-win` — actions are keyboard triggers (`.pc-key`).
+
+| Primitive | Class | Role |
+| :--- | :--- | :--- |
+| window | `.pc-win` | terminal window (the only shadow in the look) |
+| line | `.pc-line` | one transcript line: command / output / event / dim |
+| band | `.pc-band` | inset band grouping lines |
+| key | `.pc-key` | one keyboard trigger / keybar cell |
+| meter | `.pc-meter` | context / progress segments |
+| status | `.pc-status` | state dot + label on the status line |
+
+Blocks (`.pc-dialog`, `.pc-diff`, `.pc-config`, `.pc-tool`) compose from those six. The
+palette is ten colours sampled from Pi's `system` theme (`references/evidence.json`
+records pixel coordinates); `--dim` is the one lifted value, because the captured
+`#666666` fails Pi's own 4.5:1 rule. Layout is an exact 80/100/120-column character
+grid (`1ch` cells), status colour is a signal never decoration, and motion is stepped
+only (`--step-`/`--blink-`/`--spin-`/`--caret-`, frozen under `prefers-reduced-motion`).
+The substrate contract — grid, ANSI-16, glyphs, truncation, focus, keybar, status row —
+lives in `looks/pi-console/profiles/ghostty.md`.
+
 ## Build a new look
 
 1. **Collect references.** One style only. Public domain, or your own work (or live
@@ -221,7 +275,8 @@ every animation while leaving state changes instant.
 2. **Compare candidates at full fidelity.** Render at least two candidate directions
    on the same subject to the same level of finish (a sketch is not comparable). Put
    them side by side, choose by looking, and tag each rejected sheet `AVOID` with
-   one concrete reason.
+   one concrete reason. (Not the `AVOID · <pair>` contrast badges in `pack.html` —
+   banned colour pairs, a different artefact; see `references/method.md`.)
 3. **Copy the closest look.** `cp -r looks/<closest> looks/<name>` and inspect its
    `look.json`.
 4. **Sample the references, do not guess.** Pull real hexes out of the frames:
@@ -258,21 +313,24 @@ every animation while leaving state changes instant.
   Keep the look's colour proportion (`glitch-console`: `~78%` dark ink ground/body,
   `~12%` type/rules, `~5%` paper chrome, `~5%` semantic accents; `material3-expressive`:
   `~72%` tonal surfaces, `~14%` ink & hairline outlines, `~8%` tonal containers,
-  `~6%` primary/tertiary/error accents).
+  `~6%` primary/tertiary/error accents; `pi-console`: `86%` ink ground/window,
+  `8%` dim secondary text/rules, `4%` functional accent, `2%` status colour only).
 - Take components from zone 3 rather than inventing ad-hoc controls (six primitives
-  in `glitch-console`, eight `.m3-*` primitives in `material3-expressive`).
+  in `glitch-console`, eight `.m3-*` primitives in `material3-expressive`, six `.pc-*`
+  primitives in `pi-console`).
 - Follow the look's motion contract:
   - In `glitch-console`, motion is stepped (`floor(t / (1000/fps))` / `steps(...)`), never eased.
   - In `material3-expressive`, motion uses the 6 declared `--ease-*` + `--dur-*` tokens (overshoot on spatial geometry, critically damped on effects), never `steps(...)` or bare `ease*`.
+  - In `pi-console`, motion is stepped only (`steps(...)` / `linear` with `--step-`/`--blink-`/`--spin-`/`--caret-` durations), never eased or sprung; the contract freezes under `prefers-reduced-motion`.
 - Run **both** gates with the target look on what you produced:
   - `design-pack verify --look <look> <file>` (static conformance: undeclared colour, `color-mix()` policy, off-ladder font/size/radius, disallowed motion).
-  - `design-pack check --look <look> <file>` (runtime behaviour across the look's configured viewports and `theme_variants`: verifies controls/shortcuts respond within `<= 100 ms` with zero console/page errors, plus overlap, clipping, type floor, and contrast, then waits for human sign-off).
+  - `design-pack check --look <look> <file>` (runtime behaviour across the look's configured viewports and `theme_variants`: verifies controls/shortcuts respond within `<= 100 ms` with zero console/page errors, plus overlap, clipping, type floor, and contrast). A PASS signs nothing off: human sign-off for taste remains an operator step after the gate exits — `check` does not prompt or block on it.
   Treat FAIL as a build error, not a suggestion.
 
 ## Sprite pipeline (`glitch-console`)
 
 > Specific to `glitch-console` (`sprites.enabled: true` in `looks/glitch-console/look.json`).
-> Looks with `sprites.enabled: false` (such as `material3-expressive`) reject `design-pack sprite` with exit `2`.
+> Looks with `sprites.enabled: false` (`material3-expressive` and `pi-console`) reject `design-pack sprite` with exit `2`.
 
 Sprites are ASCII maps on a 16×10 body inside a 22×18 grid (`PAD_X = 3`), drawn to
 `<canvas>` at an integer scale with `imageSmoothingEnabled = false`. All four bots
@@ -304,11 +362,12 @@ Do not soften it back into a tween.
   363, 396, 495, 660 ms. `PROGRAMS.idle` picks from it with a seeded hash, so a
   roster drifts apart instead of pulsing in unison.
 - **Particles are 30 fps stepped tells, not eased emitters.** Measured `Pixels.moods`:
-  `outputting` (dual-slot `♪`/`♫` conveyor anchored to `restRow`, `396+330+363+396 ms`),
-  `thinking` (5-step `0.65×px` pixel-dust cascade into a 1.25px horizontal band),
+  `outputting` (stepped `♪`→`♫` conveyor: up, then right, then burst gap — DOM overlay notes at the measured slots, `363+330+363+330+792 ms`),
+  `thinking` (8 measured dot cascades, `0.6×px` white/yellow dots only, `264+198+264+231×4+198 ms`),
+  plus the caption star spinner (`✳·✚✱✶✻`, 43-frame cycle on every `.star` span),
   `absorbing` (diagonal taste blocks + `66 ms` 72% paper torso flash),
-  `aligning` (`-2.5 px` right-to-left `✶`/`✴`/`✻` sparkle wave + coral micro specks),
-  and `packet` (`0.65×px` waiting hopper + 2-phase packet→ping stream).
+  `aligning` (halo `✶` pair + coral dot recursing over the head, measured 44-frame cycle in `traces/conductor_tells_later/`),
+  and `packet` (canvas-idle; the refs ping accumulates in the `.comm-line` gap dots, 500 ms cadence).
 - **The stage is one window.** Every bot stands on the same floor inside a single
   `win--paper` terminal. Never a card per bot.
 
@@ -378,6 +437,27 @@ different sprites and reports a colour ramp that runs white → blue → pink.
 the quantisation lost something. It is a gate on the model, not on the reel:
 `PASS` means integer rows and run-lengths reproduce every frame; `FAIL` means the
 tracks are a lossy summary and should not be trusted.
+
+## Reference video -> JS (motion-forge)
+
+For continuous 30 fps motion references (3D objects, audio-synced shaders, creative code, scroll choreography) where SVG coordinate tracing fails, extract native source frames + audio beats (`--audio`) + the inspection triad (`sheet.jpg` overview, `heroes/` full-res, `zooms/` bbox-crop enlargements + `zoom_sheet.jpg`, `bbox_sheet.jpg` drawn `red=bbox`/`cyan=hole_bbox`/`yellow=centre`), scaffold Canvas 2D or 3D perspective WebGL2 JS (`--renderer webgl`, `--mode scroll`), gate with velocity pacing (`velocity_mae`), optional audio-onset sync (`--check-audio-sync`), out-of-order determinism, and red/cyan silhouette diffs, or iterate with `loop` on any model CLI (`window.film.frame(t)` compatible; see [`references/video-to-js.md`](references/video-to-js.md) and [`examples/mobius_dg2k/`](examples/mobius_dg2k/README.md)):
+
+```bash
+motion-forge extract  reel.mp4 --from 111.97 --to 114.97 --rect 144,278,840,840 -o stage/
+motion-forge scaffold stage/ --name mobius --mode parametric --renderer webgl --period-sec 12.0 -o out/
+motion-forge inspect  out/mobius.html --views front,right,top,iso --mode shaded,normals,wire --max-triangles 2000 -o insp/
+motion-forge verify   stage/ --html out/mobius.html --check-loop --period-sec 12.0 --check-audio-sync --sheet diff.jpg
+motion-forge verify   stage/ --html out/mobius.html --scroll --sheet diff_scroll.jpg
+motion-forge feedback out/mobius.html --add "tighten twist bevel"
+motion-forge loop     stage/ --html out/mobius.html --worker "agent --brief {brief}" --step-up-worker "frontier --brief {brief}" --inspect-3d --deadline 30m --check-loop
+motion-forge loop     stage/ --html out/mobius.html --worker "agent --brief {brief}" -o run/ --resume --max-iters 12
+motion-forge verify   stage/ --html out/mobius.html --check-loop --mutate velocity
+motion-forge verify   stage/ --html out/mobius.html --require-pixels   # FAILs loud when stage/ has no raw frames/ (pixel_mae would be null)
+```
+
+`motion-forge loop` enforces a baseline wobble test (`--wobble-runs`), private held-out frames (`--holdout-stride`, invisible in `worker_stage/` and `brief.md`), copy-isolated staging, Pareto non-regression (`--allow-tradeoffs` opts out), dead-end logging (`forbidden`), `--step-up-worker`, `--inspect-3d` multi-view/NaN/budget checks, read-only `<stem>.params.json` + `<stem>.feedback.md` steering sidecars, and `--resume`. For full git worktrees, `--wait-cmd` rest/wake, and clean-room `--salvage-patch`, compose `apiv-engine persist --verify "motion-forge verify ... --json"`.
+
+**Route multi-slice 3D fitting jobs through APIV; don't sweep serially.** A single-slice tweak stays APIV Lite in-session; a job decomposing into ≥2 substantial parallel slices (pose/geometry fit ∥ renderer features ∥ shading/light fit) or expecting >~50 search evaluations routes to **Standard APIV** (see [`glitch-cat/apiv-loop`](../../glitch-cat/apiv-loop/SKILL.md)): `.apiv/<slug>.md` plan, Clear, fresh no-code lead, DAG ready-queue over file-disjoint slices pinned on shared interfaces (read-only `stage/` frames+trace, `setParams` JSON schema, per-slice `BAR`), ordered merge train gated on `verify --require-pixels --check-loop` with held-out frames excluded from fitting objectives. On any route: fit in a fast local port first (`scripts/fit3d.py pose`) and keep Chromium `verify` as the gate (measured ~50× per-eval cost difference on the Mobius build); register mask misregistration before sweeping (`scripts/fit3d.py shifts`); quantize fitted rates to loop harmonics; depth-test lines on self-overlapping forms. Discipline, slice template, proof commands, evidence: [`references/video-to-js.md`](references/video-to-js.md).
 
 ## What this skill does not do
 

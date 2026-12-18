@@ -20,6 +20,13 @@ The protocol is model-free. Every step is deterministic; a decision model is an 
 replacement for two of the steps (see *Decision-model swap*), adopted only if it beats the
 rule it replaces on this fixture.
 
+## Step map (D/P/H)
+
+- [P] SEARCH wide; GATE draft/superseded/expired/no-source
+- [P] READ applicable facts; WALK entities, ≤3 hops
+- [D] Fixture scoreboard run — `lane.py`
+- [P] INJECT ≤3 facts, each with `path:line`
+
 ---
 
 ## When to use
@@ -88,8 +95,10 @@ Log these on every run, per question. They are the ledger that justifies the lan
 ## Decision-model swap
 
 Three steps are rule-based today and are the only candidates for a model. `lg-decision-4B`
-(typed `choice` / `noul` / `score`, served at `/v1/systemone`) can replace them **one at a
-time**, each behind the same interface, each adopted only if it wins on this fixture:
+(typed `choice` / `noul` / `score`, served at `/v1/systemone`) is a **historical candidate**
+only — the current `:8083` default is `h2o-lightning-4b` (see Decision record below). It can
+replace them **one at a time**, each behind the same interface, each adopted only if it wins
+on this fixture:
 
 | Step | Rule today | Typed question | Adopt if |
 | --- | --- | --- | --- |

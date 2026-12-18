@@ -8,6 +8,8 @@ Loaded by your agent harness from the skill surface. The agent contract is [`SKI
 
 Entry points:
 - `scripts/mutate.py`
+- `scripts/test_lane.py`
+- `parallel_test_lane.py`
 
 ## Layout
 

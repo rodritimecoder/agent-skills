@@ -4,7 +4,7 @@
 # Scope: chat-completions-shaped models only — a router fits a uniform contract
 # with many candidates, not a "type". :8081 (/v1/audio/*), :8082 (OCR
 # /v1/chat/completions), :8084 (/v1/embeddings), :8089 (/v1/systemone) and :8091
-# stay direct slots. `llm` (:8080, 15 candidates, one API) is the only slot that
+# stay direct slots. `llm` (:8080, 20 candidates, one API) is the only slot that
 # satisfies both halves today, so it is the only one fronted here.
 # `llama-swap -validate` is a syntax gate; `ports.py check` is the truth gate.
 
@@ -20,9 +20,8 @@ macros:
   qwen_template: "/run/media/rodri/AI/models/froggeric/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 
 models:
-  # ============================================================
-  # 1. Pinned Resident King: Qwen3.6-35B-A3B Uncensored Genesis (~22 GB)
-  # ============================================================
+  # BEGIN GENERATED :8080 llm models (ports.json via scripts/render_local_models.py)
+  # Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-MTP — MXFP4 experts (FFN 1-38) + Q8_0, MTP draft [ctx=131072]
   "qwen3.6-35b":
     aliases:
       - "agent-coder"
@@ -31,34 +30,144 @@ models:
       - "qwen-35b"
       - "luffy"
     cmd: >
-      ${server_upstream_vulkan}
-      -m /run/media/rodri/AI/models/LuffyTheFox/Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-MTP-GGUF/Hermes3.6-35B-A3B-Uncensored-Genesis-MTP-MXFP4.gguf
-      --jinja
-      --chat-template-file ${qwen_template}
-      --reasoning on
-      --load-mode none
-      -np 1
-      --host 127.0.0.1
-      --port ${PORT}
-      -ngl 99
-      -sm layer
-      -ts 45/55
-      -c 65536
-      -b 2048
-      -ub 512
-      -ctk q4_0
-      -ctv q4_0
-      -fa on
-      -t 4
-      -tb 4
-      --temp 0.8
-      --top-p 0.95
-      --top-k 40
-      --min-p 0.0
-      --presence-penalty 0.0
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/luffy-hermes-mtp-vulkan.sh
     proxy: "http://127.0.0.1:${PORT}"
     ttl: 0
 
+  # Clover-35B-A3B-Preview — Q4_K_M [ctx=8192]
+  "clover-35b-a3b-preview":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/clover-35b-a3b-vulkan.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # SenseNova-Loop-9B-abliterated — Q4_K_M + DFlash drafter-2 Q4_K_M [ctx=24576]
+  "sensenova-loop-9b-abliterated":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/sensenova-loop-9b-rocm.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen3.8-27B-GSQ-RCO + DFlash2 draft — IQ3_XXS target, Q4_K_M draft [ctx=131072]
+  "qwen3-8-27b-gsq-rco-dflash2-draft":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen38-27b-dflash2-q4-262k-dual-gpu-server.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Swift-1.5-Qwen3.8-27B-heretic — IQ3_XXS + MTP draft [ctx=131072]
+  "swift-1-5-qwen3-8-27b-heretic":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/swift15-qwen38-27b-heretic-iq3xxs-mtp.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen3.8-27B-Uncensored-HauhauCS-Aggressive — Q4_K_P [ctx=131072]
+  "qwen3-8-27b-uncensored-hauhaucs-aggressive":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen38-27b-aggressive-q4kp-mtp-dual-gpu-server.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen3.8-27B-Aggressive + Pi LoRA — Q4_K_P + F16 adapter (alpha 64) [ctx=65536]
+  "qwen3-8-27b-aggressive-pi-lora":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen38-27b-pi-lora.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Vesper-26B-A4B-Nocturne — i1-Q4_K_M_hb16 [ctx=65536]
+  "vesper-26b-a4b-nocturne":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/vesper-26b-a4b-nocturne-vulkan.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen3.6-35B-A3B-MTP — UD-Q3_K_M [ctx=131072]
+  "qwen3-6-35b-a3b-mtp":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen36-35bmoe-ud-q3km-mtp.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # ThinkingCap-Qwen3.6-27B — Q4_K_M + f16 mmproj [ctx=131072]
+  "thinkingcap-qwen3-6-27b":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/thinkingcap-27b-heretic-q4km-vision-dual-gpu-server.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Inkling-2-Mini — UD-Q3_K_XL (no draft, no mmproj) [ctx=65536]
+  "inkling-2-mini":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/inkling-2-mini.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Inkling-2-Mini-Unbound-v2 — UD-Q4_K_XL (NVFP4 experts, Unbound v2 finetune) [ctx=65536]
+  "inkling-2-mini-unbound-v2":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/inkling-2-mini-unbound.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored) — IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate) [ctx=131072]
+  "inkling-2-mini-gsq-rco-iq3-s-uncensored":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/inkling-2-mini-gsq-iq3s.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Inkling-2-Mini-GSQ-RCO-IQ3_S 262K (two-GPU split) — IQ3_S, experts on GPU 1, dense + FP8 KV on GPU 0 [ctx=262144]
+  "inkling-2-mini-gsq-rco-iq3-s-262k-two-gpu-split":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/inkling-2-mini-gsq-iq3s-262k.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Inkling-2-Mini IQ3_S + Pi adapter — GSQ-RCO IQ3_S (3.50 bpw, 11.43 GB) + harness-hub pi-adapted LoRA (rank 32, 26.8 MB) [ctx=131072]
+  "inkling-2-mini-iq3-s-pi-adapter":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/inkling-pi-iq3s-vulkan.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen4-35B-A3B-UD-Q4_K_XL — UD-Q4_K_XL, split 1/2 weights 24.7 GB + engram 11.5 GB [ctx=131072]
+  "qwen4-35b-a3b-ud-q4-k-xl":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen4-35b-a3b-ud-q4kxl-vulkan.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Qwen4-35B-A3B + Pi-Agent LoRA — GSQ-RCO IQ3_XXS (3.25 bpw, 15.54 GB) + F16 GGUF adapter (r=32, alpha=64, 108 MB) [ctx=131072]
+  "qwen4-35b-a3b-pi-agent-lora":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/qwen4-pi.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # clairic-flash — Q4_K_M + BF16 mmproj [ctx=32768]
+  "clairic-flash":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/clairic-flash.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # qwen4-35b-a3b-gsq-rco-iq3_xxs (Strata) — IQ3_XXS + MTP draft (Strata HIP engine)
+  "qwen4-35b-a3b-gsq-rco-iq3-xxs-strata":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/strata-qwen4-gsq.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # Strata Compact Qwen4-35B-A3B (packaged Strata, pi local-rp-big) — Strata packaged engine + MTP spec, 131k ctx [ctx=131072]
+  "strata-compact-qwen4-35b-a3b":
+    cmd: >
+      PORT=${PORT} bash $HOME/src/my-agent-skills/launchers/strata-compact.sh
+    proxy: "http://127.0.0.1:${PORT}"
+    ttl: 0
+
+  # END GENERATED :8080 llm models
   # ============================================================
   # 2. Premier Decision: h2o-lightning-4b — JEV DECISION MODEL
   #    Native /v1/systemone text and image decisions, calibrated server-side.

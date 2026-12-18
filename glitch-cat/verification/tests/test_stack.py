@@ -330,6 +330,118 @@ class TestStackOperations(unittest.TestCase):
         self.assertEqual(rep_full["gaps"], [])
         self.assertEqual(rep_full["covered"], 8)
 
+    def test_s16_audit_sdlc_empty_repo_all_nothing(self):
+        empty = self.tmp / "sdlc-empty"
+        empty.mkdir()
+        rep = verify.audit_stack(empty)
+        self.assertEqual(list(rep["sdlc"]), ["align", "plan", "implement", "verify"])
+        for stage in ("align", "plan", "implement", "verify"):
+            self.assertEqual(rep["sdlc"][stage]["status"], "gap", rep["sdlc"])
+            self.assertEqual(rep["sdlc"][stage]["checked_by"], "nothing", rep["sdlc"])
+        self.assertEqual(rep["self_checked"], [])
+        self.assertEqual(rep["exit"], verify.EXIT_UNCONFIGURED)
+        self.assertEqual(len(rep["gaps"]), 8)
+
+    def test_s17_audit_sdlc_self_only_plan_is_self_checked(self):
+        repo = self.tmp / "sdlc-self-only"
+        (repo / ".apiv").mkdir(parents=True)
+        (repo / ".apiv" / "plan.md").write_text(
+            "# Plan\n\n"
+            "## Alignment\n\n"
+            "- **Restatement:** Build the audit sdlc view for verification.\n\n"
+            "## 1. Goal\n\n"
+            "Do it.\n"
+        )
+        rep = verify.audit_stack(repo)
+        self.assertEqual(rep["sdlc"]["align"]["status"], "partial")
+        self.assertEqual(rep["sdlc"]["align"]["checked_by"], "self_only")
+        self.assertIn(".apiv/plan.md", rep["sdlc"]["align"]["evidence"])
+        self.assertEqual(rep["sdlc"]["plan"]["status"], "partial")
+        self.assertEqual(rep["sdlc"]["plan"]["checked_by"], "self_only")
+        self.assertEqual(rep["self_checked"], ["align", "plan"])
+
+    def test_s18_audit_sdlc_signed_part7_plan_is_human_and_separate(self):
+        repo = self.tmp / "sdlc-signed"
+        (repo / ".apiv").mkdir(parents=True)
+        (repo / ".apiv" / "plan.md").write_text(
+            "# Plan\n\n"
+            "## Alignment\n\n"
+            "- **Restatement:** Build the audit sdlc view for verification.\n"
+            "- Signed off by the operator.\n\n"
+            "## 7. Plan review findings\n\n"
+            "- **Findings:** A fresh-context reviewer checked the plan and found no blockers.\n"
+        )
+        rep = verify.audit_stack(repo)
+        self.assertEqual(rep["sdlc"]["align"]["status"], "covered")
+        self.assertEqual(rep["sdlc"]["align"]["checked_by"], "human")
+        self.assertEqual(rep["sdlc"]["plan"]["status"], "covered")
+        self.assertEqual(rep["sdlc"]["plan"]["checked_by"], "separate_reviewer")
+        self.assertEqual(rep["self_checked"], [])
+
+    def test_s19_audit_sdlc_pass_only_verify_is_self_only(self):
+        repo = self.tmp / "sdlc-pass-only"
+        (repo / ".verify").mkdir(parents=True)
+        (repo / ".verify" / "pass.json").write_text("{}")
+        rep = verify.audit_stack(repo)
+        self.assertEqual(rep["sdlc"]["verify"]["status"], "partial")
+        self.assertEqual(rep["sdlc"]["verify"]["checked_by"], "self_only")
+        self.assertIn("verify", rep["self_checked"])
+
+    def test_s20_audit_sdlc_review_and_codeowners_only_verify_are_separate_partial(self):
+        repo = self.tmp / "sdlc-review-only"
+        repo.mkdir()
+        (repo / "REVIEW.md").write_text("# Review\n")
+        rep = verify.audit_stack(repo)
+        self.assertEqual(rep["sdlc"]["verify"]["status"], "partial")
+        self.assertEqual(rep["sdlc"]["verify"]["checked_by"], "separate_reviewer")
+        self.assertNotIn("verify", rep["self_checked"])
+
+        owners = self.tmp / "sdlc-codeowners-only"
+        (owners / ".github").mkdir(parents=True)
+        (owners / ".github" / "CODEOWNERS").write_text("* @owner\n")
+        rep_owners = verify.audit_stack(owners)
+        self.assertEqual(rep_owners["sdlc"]["verify"]["status"], "partial")
+        self.assertEqual(rep_owners["sdlc"]["verify"]["checked_by"], "separate_reviewer")
+        self.assertNotIn("verify", rep_owners["self_checked"])
+
+    def test_s21_audit_sdlc_tests_without_adv_is_partial_code(self):
+        repo = self.tmp / "sdlc-tests-no-adv"
+        (repo / "tests").mkdir(parents=True)
+        (repo / "tests" / "test_app.py").write_text("def test_ok(): pass\n")
+        rep = verify.audit_stack(repo)
+        self.assertEqual(rep["sdlc"]["implement"]["status"], "partial")
+        self.assertEqual(rep["sdlc"]["implement"]["checked_by"], "code")
+        self.assertIn("test suite", rep["sdlc"]["implement"]["evidence"])
+        self.assertNotIn("property/mutation check", rep["sdlc"]["implement"]["evidence"])
+
+    def test_s22_audit_sdlc_full_fixture_preserves_top_level_semantics(self):
+        full = self.tmp / "sdlc-full"
+        (full / ".apiv").mkdir(parents=True)
+        (full / ".apiv" / "plan.md").write_text("# Plan\n")
+        (full / "tests").mkdir()
+        (full / "tests" / "test_app.py").write_text("def test_ok(): pass\n")
+        (full / ".verify" / "artifacts").mkdir(parents=True)
+        (full / ".verify" / "pass.json").write_text(json.dumps({"errors": {"sentry": {"org": "o", "project": "p"}}}))
+        (full / ".verify" / "control.json").write_text("{}")
+        (full / ".verify" / "incidents.json").write_text("[]")
+        (full / ".agents" / "skills" / "verify-app" / "features").mkdir(parents=True)
+        (full / "tsconfig.json").write_text("{}")
+        (full / ".git" / "hooks").mkdir(parents=True)
+        (full / ".git" / "hooks" / "pre-commit").write_text("#!/bin/sh\n")
+        (full / ".git" / "hooks" / "commit-msg").write_text("#!/bin/sh\nguard-hooks check-stamp --file \"$1\"\n")
+        (full / "REVIEW.md").write_text("# Rules\n")
+        (full / ".sentryclirc").write_text("[defaults]\n")
+        rep = verify.audit_stack(full)
+        self.assertEqual(rep["exit"], verify.EXIT_PASS, rep)
+        self.assertEqual(rep["gaps"], [])
+        self.assertEqual(rep["covered"], 8)
+        self.assertEqual(
+            [s["stage"] for s in rep["stages"]],
+            ["plan", "build", "run", "before_review", "commit", "review", "live", "learn"],
+        )
+        self.assertEqual(set(rep["sdlc"]), {"align", "plan", "implement", "verify"})
+        self.assertIn("self_checked", rep)
+
 
 class TestForgeAndControlUpgrades(unittest.TestCase):
     def setUp(self):

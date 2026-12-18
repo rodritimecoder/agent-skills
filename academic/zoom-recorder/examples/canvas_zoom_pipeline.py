@@ -13,10 +13,12 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import List, Dict, Any, Optional
 
-CANVAS_CLI_PATH = os.path.expanduser("~/.gemini/config/skills/canvas-cli/scripts/canvas_cli.py")
-ZOOM_DOWNLOAD_SCRIPT = os.path.expanduser("~/.gemini/config/skills/zoom-recorder/scripts/zoom_download.py")
+ACADEMIC_DIR = Path(__file__).resolve().parents[2]
+CANVAS_CLI_PATH = str(ACADEMIC_DIR / "canvas-cli" / "scripts" / "canvas_cli.py")
+ZOOM_DOWNLOAD_SCRIPT = str(ACADEMIC_DIR / "zoom-recorder" / "scripts" / "zoom_download.py")
 
 
 def run_canvas_cmd(args: List[str]) -> Any:

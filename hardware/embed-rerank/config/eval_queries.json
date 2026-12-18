@@ -1,0 +1,28 @@
+{
+  "source": "Smoke eval for the ColBERT MaxSim skill router. Every named query is phrased from a real SKILL.md description in this repo and its `expected` value is that skill's `name`; the abstain controls are deliberately unrelated to any skill. This is a routing sanity check, NOT a claim of superiority over the retired BM25/RRF numbers.",
+  "endpoint": "http://127.0.0.1:8791/maxsim",
+  "queries": [
+    {"query": "transcribe this meeting audio to text", "expected": "audiocpp"},
+    {"query": "start, stop or swap a local model server", "expected": "model-layer"},
+    {"query": "drive a headless browser and capture a screenshot", "expected": "playwright"},
+    {"query": "review a git diff for quality problems", "expected": "review-hub"},
+    {"query": "check whether a remote tailnet node is online", "expected": "tailscale-ops"},
+    {"query": "pull my Canvas course assignments and grades", "expected": "canvas-cli"},
+    {"query": "convert a PDF document into Markdown", "expected": "markitdown-cli"},
+    {"query": "give a calibrated yes/no or choice decision", "expected": "decision-model"},
+    {"query": "build persistent memory with a knowledge graph", "expected": "graph-memory"},
+    {"query": "reverse engineer an Electron app with local CLI tools", "expected": "leanrea"},
+    {"query": "run an untrusted JS snippet in a capability-gated isolate", "expected": "isolate-run"},
+    {"query": "commit and push work using the git-sync protocol", "expected": "github-architect"},
+    {"query": "turn Markdown notes into Cornell notes with a self-quiz", "expected": "cornell-notes"},
+    {"query": "research a topic online and find sources", "expected": "agent-reach"},
+    {"query": "verify the UI by opening the app like a real user", "expected": "verification"},
+    {"query": "deploy a workload on the Cloudflare free tier", "expected": "cf-architect"}
+  ],
+  "abstain": [
+    "recipe for banana bread",
+    "what is the weather in Paris right now",
+    "best way to train for a marathon",
+    "how do I grow tomatoes in a small garden"
+  ]
+}

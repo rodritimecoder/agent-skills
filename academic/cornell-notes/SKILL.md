@@ -21,6 +21,13 @@ intermediate JSON, and a deterministic local script renders the HTML.
 
 **Never overwrite the original Markdown file.**
 
+## Step map (D/P/H)
+
+- [P] Read source; reorganise into cue-note pairs + summaries
+- [D] Render JSON to HTML/Anki — `scripts/format_notes.py`
+- [D] SRS status/review scheduling — `scripts/srs_review.py`
+- [H] Check cues cover source faithfully; check print fit
+
 ---
 
 ## Available scripts

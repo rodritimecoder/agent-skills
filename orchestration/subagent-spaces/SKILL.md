@@ -19,6 +19,13 @@ Isolated, CPU-pinned containerized sandbox environments for autonomous subagents
 
 Instead of running builds, tests, or untrusted code directly on the host or incurring cloud VM latency, `subagent-spaces` partitions your CPU threads into dedicated worker spaces with strict memory quotas, disposable workspace mounts, and zero blast-radius.
 
+## Step map (D/P/H)
+
+- [D] Check slots/doctor — `scripts/subagent_spaces.py`
+- [P] Choose cores/slot, memory, workspace, ro/rw mount
+- [D] Run pinned job; inspect `ps` — `scripts/subagent_spaces.py`
+- [D] Stop/prune finished spaces — `scripts/subagent_spaces.py`
+
 ---
 
 ## Available scripts
@@ -90,7 +97,7 @@ subagent-spaces stop 4
 subagent-spaces prune
 ```
 
-### 7. Diagnostics & Diagnostics
+### 7. Diagnostics
 ```bash
 subagent-spaces doctor
 ```
@@ -99,7 +106,7 @@ subagent-spaces doctor
 
 ## 🌐 Local Inference Connectivity
 By default, spaces use `--network host`, enabling sandboxed subagents to seamlessly query your workstation's local LLM and speech servers:
-* `http://127.0.0.1:8080` — Primary LLM (Qwen 35B)
+* `http://127.0.0.1:8080` — primary generative LLM slot (:8080; default per CONTEXT.md/ports.json)
 * `http://127.0.0.1:8081` — Nemotron 3.5 ASR (`audiocpp-asr`)
 * `http://127.0.0.1:8083` — h2o-lightning-4b Decision (`jev`), vision via `mmproj`
 * `http://127.0.0.1:8082` — LightOnOCR-3-0.8B (`ocr-cli`)

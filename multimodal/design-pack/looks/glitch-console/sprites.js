@@ -174,17 +174,21 @@
 
   const MOODS = {
     outputting: [
-      { step: 0, ms: 396 },
+      { step: 0, ms: 363 },
       { step: 1, ms: 330 },
       { step: 2, ms: 363 },
-      { step: 3, ms: 396 },
+      { step: 3, ms: 330 },
+      { step: 4, ms: 792 },
     ],
     thinking: [
-      { step: 0, ms: 165 },
-      { step: 1, ms: 165 },
-      { step: 2, ms: 165 },
-      { step: 3, ms: 198 },
-      { step: 4, ms: 495 },
+      { step: 0, ms: 264 },
+      { step: 1, ms: 198 },
+      { step: 2, ms: 264 },
+      { step: 3, ms: 231 },
+      { step: 4, ms: 231 },
+      { step: 5, ms: 231 },
+      { step: 6, ms: 231 },
+      { step: 7, ms: 198 },
     ],
     absorbing: [
       { step: 0, ms: 66 },
@@ -197,20 +201,23 @@
     ],
     aligning: [
       { step: 0, ms: 132 },
-      { step: 1, ms: 132 },
-      { step: 2, ms: 132 },
-      { step: 3, ms: 132 },
-      { step: 4, ms: 132 },
+      { step: 1, ms: 99 },
+      { step: 2, ms: 99 },
+      { step: 3, ms: 165 },
+      { step: 4, ms: 231 },
       { step: 5, ms: 132 },
-      { step: 6, ms: 132 },
-      { step: 7, ms: 132 },
-      { step: 8, ms: 396 },
+      { step: 6, ms: 99 },
+      { step: 7, ms: 99 },
+      { step: 8, ms: 165 },
+      { step: 9, ms: 99 },
+      { step: 10, ms: 132 },
     ],
     packet: [
-      { step: 0, ms: 165 },
-      { step: 1, ms: 165 },
-      { step: 2, ms: 165 },
-      { step: 3, ms: 330 },
+      { step: 0, ms: 500 },
+      { step: 1, ms: 500 },
+      { step: 2, ms: 500 },
+      { step: 3, ms: 500 },
+      { step: 4, ms: 1000 },
     ],
     attention: [
       { step: 0, ms: 250 },
@@ -218,46 +225,27 @@
     ],
   };
 
-  /* Measured 5-step dust cascade settling into a quantized 1.25px horizontal band */
   const THINKING_STEPS = [
-    [
-      { dx: 3.0,  rowAbove: 3.8, c: 0 },
-      { dx: 5.5,  rowAbove: 2.8, c: 1 },
-      { dx: 8.2,  rowAbove: 4.1, c: 0 },
-      { dx: 10.6, rowAbove: 2.6, c: 1 },
-      { dx: 12.8, rowAbove: 3.5, c: 0 },
-    ],
-    [
-      { dx: 2.5,  rowAbove: 3.1, c: 1 },
-      { dx: 4.8,  rowAbove: 2.1, c: 0 },
-      { dx: 7.2,  rowAbove: 3.5, c: 2 },
-      { dx: 9.4,  rowAbove: 2.3, c: 1 },
-      { dx: 11.5, rowAbove: 3.4, c: 0 },
-      { dx: 13.3, rowAbove: 2.0, c: 2 },
-    ],
-    [
-      { dx: 2.2,  rowAbove: 2.4, c: 0 },
-      { dx: 4.1,  rowAbove: 1.7, c: 1 },
-      { dx: 6.0,  rowAbove: 2.9, c: 2 },
-      { dx: 7.8,  rowAbove: 1.6, c: 0 },
-      { dx: 9.6,  rowAbove: 2.7, c: 1 },
-      { dx: 11.4, rowAbove: 1.8, c: 2 },
-      { dx: 13.2, rowAbove: 2.5, c: 1 },
-    ],
-    [
-      { dx: 1.25,  rowAbove: 1.3, c: 1 },
-      { dx: 2.50,  rowAbove: 2.1, c: 0 },
-      { dx: 3.75,  rowAbove: 1.3, c: 2 },
-      { dx: 5.00,  rowAbove: 2.1, c: 1 },
-      { dx: 6.25,  rowAbove: 1.3, c: 0 },
-      { dx: 7.50,  rowAbove: 2.1, c: 1 },
-      { dx: 8.75,  rowAbove: 1.3, c: 2 },
-      { dx: 10.00, rowAbove: 2.1, c: 0 },
-      { dx: 11.25, rowAbove: 1.3, c: 1 },
-      { dx: 12.50, rowAbove: 2.1, c: 2 },
-      { dx: 13.75, rowAbove: 1.3, c: 0 },
-    ],
+    [{ dx: 5.78, rowAbove: 5.48, c: 0 }, { dx: 7.64, rowAbove: 4.55, c: 1 }, { dx: 8.64, rowAbove: 5.49, c: 1 }, { dx: 9.5, rowAbove: 5.5, c: 1 }, { dx: 9.5, rowAbove: 3.6, c: 1 }, { dx: 11.38, rowAbove: 5.5, c: 1 }, { dx: 12.39, rowAbove: 4.55, c: 1 }, { dx: 14.25, rowAbove: 4.56, c: 1 }],
+    [{ dx: 3.92, rowAbove: 4.54, c: 0 }, { dx: 6.78, rowAbove: 5.49, c: 1 }, { dx: 7.64, rowAbove: 3.61, c: 1 }, { dx: 9.5, rowAbove: 5.5, c: 1 }, { dx: 11.38, rowAbove: 5.5, c: 1 }, { dx: 14.25, rowAbove: 3.6, c: 1 }],
+    [{ dx: 6.78, rowAbove: 4.56, c: 1 }, { dx: 7.64, rowAbove: 5.48, c: 1 }, { dx: 7.64, rowAbove: 3.61, c: 1 }, { dx: 8.64, rowAbove: 5.49, c: 1 }, { dx: 8.65, rowAbove: 4.56, c: 1 }, { dx: 11.38, rowAbove: 3.61, c: 0 }, { dx: 12.39, rowAbove: 5.49, c: 1 }],
+    [{ dx: 5.77, rowAbove: 4.54, c: 0 }, { dx: 7.65, rowAbove: 4.54, c: 0 }, { dx: 8.64, rowAbove: 5.49, c: 1 }, { dx: 9.5, rowAbove: 3.61, c: 1 }, { dx: 11.37, rowAbove: 5.49, c: 1 }, { dx: 11.37, rowAbove: 4.56, c: 1 }, { dx: 12.39, rowAbove: 5.5, c: 1 }, { dx: 13.25, rowAbove: 4.55, c: 1 }],
+    [{ dx: 2.04, rowAbove: 3.6, c: 0 }, { dx: 4.92, rowAbove: 5.48, c: 0 }, { dx: 9.52, rowAbove: 3.6, c: 0 }, { dx: 10.51, rowAbove: 5.5, c: 1 }, { dx: 11.38, rowAbove: 5.49, c: 1 }],
+    [{ dx: 6.78, rowAbove: 4.54, c: 0 }, { dx: 9.5, rowAbove: 4.55, c: 1 }, { dx: 9.51, rowAbove: 5.5, c: 1 }, { dx: 12.39, rowAbove: 5.48, c: 0 }, { dx: 13.27, rowAbove: 5.48, c: 0 }],
+    [{ dx: 3.9, rowAbove: 5.48, c: 0 }, { dx: 4.92, rowAbove: 5.49, c: 1 }, { dx: 5.79, rowAbove: 4.55, c: 1 }, { dx: 6.78, rowAbove: 4.55, c: 1 }, { dx: 6.78, rowAbove: 5.5, c: 1 }, { dx: 7.64, rowAbove: 5.49, c: 1 }, { dx: 7.65, rowAbove: 3.61, c: 1 }, { dx: 8.64, rowAbove: 5.49, c: 1 }, { dx: 8.64, rowAbove: 3.6, c: 1 }, { dx: 9.51, rowAbove: 5.5, c: 1 }, { dx: 10.52, rowAbove: 4.55, c: 1 }, { dx: 11.38, rowAbove: 4.55, c: 1 }, { dx: 12.38, rowAbove: 4.55, c: 1 }, { dx: 13.24, rowAbove: 4.55, c: 1 }],
+    [{ dx: 3.91, rowAbove: 4.54, c: 0 }, { dx: 7.65, rowAbove: 3.61, c: 1 }, { dx: 9.51, rowAbove: 5.5, c: 1 }, { dx: 11.38, rowAbove: 5.49, c: 1 }, { dx: 14.25, rowAbove: 3.61, c: 1 }],
   ];
+
+  const SPINNER = [
+    { glyph: "✳", frames: 7 },
+    { glyph: "·", frames: 8 },
+    { glyph: "✚", frames: 7 },
+    { glyph: "✱", frames: 7 },
+    { glyph: "✶", frames: 7 },
+    { glyph: "✻", frames: 7 },
+  ];
+  const SPINNER_CYCLE = SPINNER.reduce((s, x) => s + x.frames, 0);
+  let spinnerGlyph = "";
 
   const DUST_SHIFT = { conductor: 0, frontend: 0, copy: 0.35, tests: -0.35 };
 
@@ -289,50 +277,93 @@
     [{ f: 4, c: 1 }, { f: 3, c: 2 }, { f: 2, c: 3 }],
   ];
 
-  const ALIGN_COLS = [18.5, 16.0, 13.5, 11.0, 8.5, 6.0, 3.5, 1.5];
-
-  const PACKET_HOPS = [
-    { col: PAD_X - 0.5, drow: 1.5 },
-    { col: PAD_X + 0.5, drow: 2.6 },
-    { col: PAD_X + 1.5, drow: 1.8 },
+  const ALIGNING_STEPS = [
+    { stars: [0, 7], dots: [2] },
+    { stars: [0, 7], dots: [3] },
+    { stars: [6], dots: [3] },
+    { stars: [6], dots: [4] },
+    { stars: [5], dots: [] },
+    { stars: [4], dots: [6] },
+    { stars: [3], dots: [6] },
+    { stars: [3], dots: [0, 7] },
+    { stars: [2], dots: [0, 7] },
+    { stars: [1], dots: [7] },
+    { stars: [1, 7], dots: [] },
   ];
+
+  const OUTPUTTING_NOTES = [
+    [{ glyph: "♪", x: 16.9, y: 0.1 }],
+    [{ glyph: "♫", x: 16.87, y: 0.24 }, { glyph: "♪", x: 18.75, y: -3.75 }],
+    [{ glyph: "♫", x: 18.7, y: -3.59 }, { glyph: "♪", x: 20.6, y: -3.75 }],
+    [{ glyph: "♫", x: 22.4, y: -3.59 }],
+    [],
+  ];
+
+  function noteLayer(canvas) {
+    const host = canvas.closest(".stage, .frames") || canvas.parentElement;
+    if (!host) return null;
+    if (!("noteIdx" in canvas.dataset)) {
+      host.dataset.noteCount = String((parseInt(host.dataset.noteCount || "0", 10) || 0) + 1);
+      canvas.dataset.noteIdx = host.dataset.noteCount;
+    }
+    let layer = host.querySelector(`:scope > .note-layer[data-canvas="${canvas.dataset.noteIdx}"]`);
+    if (!layer) {
+      layer = document.createElement("span");
+      layer.className = "note-layer";
+      layer.dataset.canvas = canvas.dataset.noteIdx;
+      host.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function clearNotes(canvas) {
+    const host = canvas.closest(".stage, .frames") || canvas.parentElement;
+    if (!host || !canvas.dataset.noteIdx) return;
+    const layer = host.querySelector(`:scope > .note-layer[data-canvas="${canvas.dataset.noteIdx}"]`);
+    if (layer) layer.textContent = "";
+  }
 
   /* Crisp overhead & torso mood particle systems anchored at 30 fps */
   function drawMood(ctx, canvas, px, cols, mood, step, ink, topRow, restRow) {
-    if (!mood || step < 0) return;
-
-    if (mood === "outputting") {
-      if (step > 2) return;
-      const family = css("--font-mono", canvas) || "Fantasque Sans Mono, monospace";
-      ctx.font = `bold ${Math.round(px * 2.3)}px ${family}`;
-      ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = ink;
-      const rightPad = Math.max(2, Math.round(px * 0.25));
-      const drawNote = (glyph, rawX, rawY) => {
-        const glyphW = ctx.measureText(glyph).width;
-        const x = Math.round(Math.min(rawX, canvas.width - glyphW - rightPad));
-        const y = Math.round(Math.max(2.1 * px, rawY));
-        ctx.fillText(glyph, x, y);
-      };
-      const baseRow = restRow ?? topRow;
-      if (step === 0) {
-        drawNote("♪", (PAD_X + cols - 1.4) * px, (baseRow - 0.5) * px);
-      } else if (step === 1) {
-        drawNote("♪", (PAD_X + cols + 0.1) * px, (baseRow - 3.5) * px);
-        drawNote("♫", (PAD_X + cols - 1.6) * px, (baseRow - 0.4) * px);
-      } else if (step === 2) {
-        drawNote("♫", (PAD_X + cols - 0.3) * px, (baseRow - 3.5) * px);
-      }
+    if (!mood || step < 0) {
+      clearNotes(canvas);
       return;
     }
 
+    if (mood === "outputting") {
+      const layer = noteLayer(canvas);
+      if (!layer) return;
+      layer.textContent = "";
+      const notes = OUTPUTTING_NOTES[step];
+      if (!notes || !notes.length) return;
+      const cr = canvas.getBoundingClientRect();
+      const lr = layer.parentElement.getBoundingClientRect();
+      const cellW = cr.width / 22;
+      const cellH = cr.height / 18;
+      const baseRow = restRow ?? REST_ROW;
+      const family = css("--font-mono", canvas) || "Fantasque Sans Mono, monospace";
+      for (const n of notes) {
+        const el = document.createElement("span");
+        el.textContent = n.glyph;
+        el.style.left = `${cr.x - lr.x + (PAD_X + n.x) * cellW}px`;
+        el.style.top = `${cr.y - lr.y + (baseRow + n.y) * cellH}px`;
+        el.style.transform = "translate(-50%, -50%)";
+        el.style.fontFamily = family;
+        el.style.fontWeight = "700";
+        el.style.fontSize = `${Math.round(cellW * 3.3)}px`;
+        el.style.color = ink;
+        layer.appendChild(el);
+      }
+      return;
+    }
+    clearNotes(canvas);
+
     if (mood === "thinking") {
-      if (step > 3) return;
-      const dotSize = Math.max(2, Math.round(px * 0.65));
-      const paper = css("--paper", canvas) || "#fef2da";
+      if (step > 7) return;
+      const dotSize = Math.max(2, Math.round(px * 0.6));
+      const flash = css("--spawn-flash", canvas) || "#f2f3f8";
       const yellow = css("--yellow", canvas) || "#f2c94c";
-      const coral = css("--coral", canvas) || "#e17c51";
-      const palette = [paper, yellow, coral];
+      const palette = [flash, yellow];
       const dots = THINKING_STEPS[step];
       const shift = step < 3 ? dustShiftFor(canvas.dataset.sprite) : 0;
 
@@ -367,57 +398,32 @@
     }
 
     if (mood === "aligning") {
-      if (step > 7) return;
+      const data = ALIGNING_STEPS[step];
+      if (!data) return;
       const family = css("--font-mono", canvas) || "Fantasque Sans Mono, monospace";
-      const paper = css("--paper", canvas) || "#fef2da";
-      const textCol = css("--text", canvas) || "#e5e4eb";
-      const coral = css("--coral", canvas) || "#e17c51";
-      const glyphs = ["✶", "✴", "✻"];
-      const cursors = [step];
-      if (step <= 1) cursors.push(step + 6);
-      else if (step >= 6) cursors.push(step - 6);
+      const flash = css("--spawn-flash", canvas) || "#f2f3f8";
+      const dim = css("--dim", canvas) || "#8c8c98";
+      const centreX = (slot) => Math.round(Math.max(1.2 * px, Math.min(canvas.width - 1.2 * px, (PAD_X + 1.95 + slot * 1.87) * px)));
+      const centreY = ((restRow ?? topRow) - 3.97) * px;
 
       ctx.save();
-      ctx.font = `bold ${Math.round(px * 2.3)}px ${family}`;
+      ctx.font = `bold ${Math.round(px * 3.3)}px ${family}`;
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "center";
+      ctx.fillStyle = flash;
+      const starY = Math.round(Math.max(2.3 * px, centreY + 1.19 * px));
+      for (const slot of data.stars) ctx.fillText("✶", centreX(slot), starY);
 
-      const starY = Math.round(Math.max(2.3 * px, (topRow - 0.9) * px));
-      const speckSize = Math.max(2, Math.round(px * 0.5));
-      const speckY = Math.round(Math.max(1, (topRow - 1.4) * px));
-
-      cursors.forEach((idx, cIdx) => {
-        const col = ALIGN_COLS[idx];
-        const starX = Math.round(Math.max(1.2 * px, Math.min(canvas.width - 1.2 * px, col * px)));
-        ctx.fillStyle = ((step + cIdx) % 2 === 0) ? paper : textCol;
-        ctx.fillText(glyphs[(step + cIdx) % 3], starX, starY);
-
-        if (step % 2 === 1) {
-          ctx.fillStyle = coral;
-          const sx1 = Math.round(Math.max(1, (col - 1.6) * px));
-          ctx.fillRect(sx1, speckY, speckSize, speckSize);
-          if (cursors.length === 1) {
-            const sx2 = Math.round(Math.min(canvas.width - speckSize - 1, (col + 1.6) * px));
-            ctx.fillRect(sx2, speckY, speckSize, speckSize);
-          }
-        }
-      });
-
+      const dotSize = Math.max(2, Math.round(px * 0.5));
+      ctx.fillStyle = dim;
+      for (const slot of data.dots) {
+        ctx.fillRect(Math.round(centreX(slot) - dotSize / 2), Math.round(centreY - dotSize / 2), dotSize, dotSize);
+      }
       ctx.restore();
       return;
     }
 
     if (mood === "packet") {
-      if (step > 2) return;
-      const hopSize = Math.max(2, Math.round(px * 0.65));
-      const h = PACKET_HOPS[step];
-      ctx.fillStyle = css("--text", canvas) || "#e5e4eb";
-      ctx.fillRect(
-        Math.round(Math.max(1, h.col * px)),
-        Math.round(Math.max(1, (topRow - h.drow) * px)),
-        hopSize,
-        hopSize
-      );
       return;
     }
 
@@ -686,6 +692,18 @@
     }
     lastFrame = frame;
 
+    const sc = frame % SPINNER_CYCLE;
+    let acc = 0;
+    let glyph = SPINNER[0].glyph;
+    for (const s of SPINNER) {
+      if (sc < acc + s.frames) { glyph = s.glyph; break; }
+      acc += s.frames;
+    }
+    if (glyph !== spinnerGlyph) {
+      spinnerGlyph = glyph;
+      for (const el of document.querySelectorAll(".star")) el.textContent = glyph;
+    }
+
     for (const item of live) {
       if ("waitSpawn" in item.canvas.dataset) continue;
       if (item.canvas.dataset.spawning === "1" || item.canvas.dataset.jumping === "1") continue;
@@ -857,44 +875,42 @@
       lines.forEach((line) => line.classList.toggle("comm-line--packets", asPacket));
       dots.forEach((d) => {
         if (!d.dataset.glyph) d.dataset.glyph = d.textContent.trim() || "■";
-        d.classList.remove("is-active");
+        d.classList.remove("is-active", "is-mid", "is-settled");
         d.classList.toggle("comm-dot--packet", asPacket);
-        d.textContent = asPacket ? "▪" : d.dataset.glyph;
+        d.textContent = d.dataset.glyph;
       });
     };
 
     if (reducedMotion) {
-      resetDots(false);
+      resetDots(true);
+      dots.forEach((d) => d.classList.add("is-settled"));
       return;
     }
 
     if (dots.length) {
       resetDots(true);
       dots.forEach((d, idx) => {
+        const at = idx * 500;
         stage._commTimers.push(setTimeout(() => {
           d.classList.add("is-active");
-        }, idx * 165));
-      });
-
-      const syncStart = dots.length * 165;
-      stage._commTimers.push(setTimeout(() => {
-        resetDots(false);
-        if (conductor) jump(conductor);
-      }, syncStart));
-
-      stage._commTimers.push(setTimeout(() => {
-        if (frontend) jump(frontend);
-      }, syncStart + 462));
-
-      dots.forEach((d, idx) => {
+        }, at));
         stage._commTimers.push(setTimeout(() => {
-          d.classList.add("is-active");
-        }, syncStart + 660 + idx * 132));
+          d.classList.remove("is-active");
+          d.classList.add("is-mid");
+        }, at + 200));
+        stage._commTimers.push(setTimeout(() => {
+          d.classList.remove("is-mid");
+          d.classList.add("is-settled");
+        }, at + 400));
       });
 
+      const doneAt = dots.length * 500;
       stage._commTimers.push(setTimeout(() => {
-        dots.forEach((d) => d.classList.remove("is-active"));
-      }, syncStart + 660 + dots.length * 132 + 495));
+        dots.forEach((d) => {
+          d.classList.remove("is-mid", "is-settled");
+          d.classList.add("is-active");
+        });
+      }, doneAt));
     } else {
       if (conductor) jump(conductor);
       stage._commTimers.push(setTimeout(() => {

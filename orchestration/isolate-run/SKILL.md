@@ -19,6 +19,12 @@ A cheap inner sandbox for JavaScript. The outer boundary for untrusted work that
 needs a container is `subagent-spaces` (local Podman) — this skill covers
 the case where the untrusted thing is *JS itself* and a container is overkill.
 
+## Step map (D/P/H)
+
+- [P] Confirm pure JS fits; pick profile/allow-list, `--mem`/`--timeout`
+- [D] Run gated isolate — `scripts/isolate_run.py`
+- [D] Prove gate with tests/negative controls — `tests/test_isolate_run.py`
+
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`

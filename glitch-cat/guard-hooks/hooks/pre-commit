@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# guard-hooks · no-comments gate, scoped to code files.
+# guard-hooks · kem-no-comments gate, scoped to code files.
 #
 # Source of truth: glitch-cat/guard-hooks/hooks/pre-commit
 # Install (keeps any existing pre-push in .git/hooks):

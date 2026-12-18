@@ -163,3 +163,9 @@ Wire it with one tag before your own script (`<script src="motion.js"></script>`
 | `examples/workspace.html` | Expressive desktop/mobile workspace with navigation rail, tonal cards, floating toolbar, and tertiary FAB |
 | `examples/settings.html` | Light/Dark themeable settings sheet built from tonal surface tiers, switches, chips, and 5-variant buttons |
 | `examples/motion.html` | Interactive showcase of all 6 M3E spring tokens (spatial overshoot vs effects damping), pill morph, and polygon loader |
+
+## Gate evidence
+
+- `design-pack verify looks/material3-expressive` — PASS (2026-12-12): 5 files, 0 fail / 0 warn.
+- `design-pack check looks/material3-expressive` — PASS (2026-12-12): 4 HTML targets × 7 viewports × Light+Dark = 56 viewport checks, 0 issues (headless Chromium; ≤100 ms press budget, 11 px type floor, 4.5:1 contrast floor).
+- Negative controls stay in `tests/fail_control*.html`; the unit suite (22 tests) was green on the same date. Human sign-off is not part of the gate — a PASS is machine conformance and behaviour only.

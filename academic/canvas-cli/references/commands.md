@@ -4,7 +4,7 @@ Everything the quickstart does not show. The same context flags apply
 throughout — `--table`, `--project`, `--out`, `--limit`, `--format`.
 
 ```bash
-CLI=/run/media/rodri/AI/skills/canvas-cli/scripts/canvas_cli.py
+CLI=scripts/canvas_cli.py
 ```
 
 ## Urgent action items and deadlines
@@ -83,7 +83,7 @@ python3 $CLI progress 999
 ## OCR and document conversion
 
 ```bash
-OCR_CLI=/run/media/rodri/AI/skills/canvas-cli/scripts/pdf_ocr.py
+OCR_CLI=scripts/pdf_ocr.py
 
 # Transcribe specific pages
 python3 $OCR_CLI "path/to/Tutorial Solutions.pdf" --pages 1 2 3 -o "markdown/Tutorial_P1-3.md"

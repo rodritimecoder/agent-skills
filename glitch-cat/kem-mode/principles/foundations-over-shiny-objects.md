@@ -14,7 +14,7 @@
 - Watch out for the ones that arrive with three thousand stars and no numbers.
 - Rank by what moves the trust ladder, not by novelty: the S-tier is the development workflow itself — align first, deterministic delivery, user-level verification, mutation-testing its own tests. Graphs, swarms and model-of-the-week are C-tier. Buy the loop before you buy the tooling.
 
-**Kem:** *"teaching these foundations because models change things improve and the shiny objects will never stop but fundamentally"* … *"understanding how it really works under the hood is what gives you the hugest value up front"* — Memory In AI Context [04:04]–[04:14] *(record: `2026-10-16_inaugural_post_unidentified`, not the path `SOURCES.md` names)*
+**Kem:** *"teaching these foundations because models change, things improve and the shiny objects will never stop"* … *"understanding how it really works under the hood is what gives you the hugest value upfront"* — Memory in AI (Kem's inaugural Instagram post) [03:57] *(record: `2026-06-26_video_by_kem_glitch_DaCtZ6FtkjI`, reel `DaCtZ6FtkjI`; formerly captured unidentified as `2026-10-16_inaugural_post_unidentified` and cited at [04:04] under that segmentation — same 285 s recording, identified 2026-12-11)*
 
 *"They've all come to the same conclusion, guys. Simple folders and rip-grep."* — Do You Need a Graph? [01:05]
 

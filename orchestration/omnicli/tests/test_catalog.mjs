@@ -229,6 +229,60 @@ test("loadCatalog applies explicit policy.json overrides without rebuilding the 
   }
 });
 
+test("script edits stale the catalog, deleted scripts do not resurrect, subcommands of live parents are retained, VACUUM reclaims pages", async () => {
+  const dir = temp();
+  try {
+    const root = path.join(dir, "skills");
+    const skillDir = makeSkill(root, "alpha", "alpha");
+    const script = exec(write(path.join(skillDir, "scripts", "run.sh"), "#!/bin/sh\necho one\n"));
+    const db = path.join(dir, "catalog.db");
+    const insertSub = () => {
+      const con = new DatabaseSync(db);
+      con.prepare("INSERT OR REPLACE INTO tools(id, skill, kind, summary, path, argv, contract, parent, enabled, indexed_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
+        .run("alpha/scripts/run:go", "alpha", "subcommand", "go", script, JSON.stringify([script, "go"]), "{}", "alpha/scripts/run", 1, 0);
+      con.close();
+    };
+    await catalog.ensureBuilt({ dbFile: db, roots: [root], withContracts: false, decide: () => true });
+    assert.equal(catalog.checkFreshness({ dbFile: db, roots: [root] }).fresh, true);
+    insertSub();
+    let ids = catalog.loadCatalog({ dbFile: db, roots: [root] }).tools.map((tool) => tool.id);
+    assert.ok(ids.includes("alpha/scripts/run:go"), ids.join(","));
+
+    fs.appendFileSync(script, "# changed\n");
+    assert.equal(catalog.checkFreshness({ dbFile: db, roots: [root] }).stale, true);
+    await catalog.ensureBuilt({ dbFile: db, roots: [root], withContracts: false, rebuild: true });
+    assert.equal(catalog.checkFreshness({ dbFile: db, roots: [root] }).fresh, true);
+    const con = new DatabaseSync(db, { readOnly: true });
+    const freelist = Number(con.prepare("PRAGMA freelist_count").get().freelist_count);
+    const pages = Number(con.prepare("PRAGMA page_count").get().page_count);
+    con.close();
+    assert.ok(pages > 0);
+    assert.equal(freelist, 0);
+
+    insertSub();
+    fs.rmSync(script);
+    assert.equal(catalog.checkFreshness({ dbFile: db, roots: [root] }).stale, true);
+    ids = catalog.loadCatalog({ dbFile: db, roots: [root] }).tools.map((tool) => tool.id);
+    assert.ok(!ids.includes("alpha/scripts/run"), ids.join(","));
+    assert.ok(!ids.includes("alpha/scripts/run:go"), ids.join(","));
+  } finally { rm(dir); }
+});
+
+test("searchSkillDocs finds skills by SKILL.md body via the docs FTS5 table", async () => {
+  const dir = temp();
+  try {
+    const root = path.join(dir, "skills");
+    makeSkill(root, "leanrea", "leanrea", "\nReverse engineer an Electron app.asar bundle.\n");
+    const db = path.join(dir, "catalog.db");
+    await catalog.ensureBuilt({ dbFile: db, roots: [root], withContracts: false, decide: () => true });
+    const hits = catalog.searchSkillDocs("electron asar", { dbFile: db, limit: 3 });
+    assert.equal(hits[0].skill, "leanrea");
+    assert.match(hits[0].path, /leanrea[\\/]SKILL\.md$/);
+    assert.equal(catalog.searchSkillDocs("electron", { dbFile: path.join(dir, "missing.db") }), null);
+    assert.equal(catalog.searchSkillDocs("!!!", { dbFile: db }), null);
+  } finally { rm(dir); }
+});
+
 test("loadCatalog works offline and enriches from a built DB", async () => {
   const dir = temp();
   try {

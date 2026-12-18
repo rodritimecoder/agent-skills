@@ -423,7 +423,7 @@ def main():
     # 1. asr / transcribe
     p_asr = sub.add_parser("asr", aliases=["transcribe", "stt"], parents=[parent_parser], help="Speech-to-Text: audio in -> text or JSON out")
     p_asr.add_argument("audio", help="Path to input audio file (.wav/.mp3)")
-    p_asr.add_argument("--model", "-m", choices=["crisperwhisper", "nemotron", "nemotron-f16"], default=DEFAULT_ASR, help=f"ASR model slug (default: {DEFAULT_ASR})")
+    p_asr.add_argument("--model", "-m", choices=["crisperwhisper", "nemotron", "nemotron-f16", "cohere"], default=DEFAULT_ASR, help=f"ASR model slug (default: {DEFAULT_ASR})")
     p_asr.add_argument("--language", "-l", default="en", help="Language code (default: en)")
     p_asr.add_argument("--mode", choices=["verbatim", "intended"], default="verbatim", help="Transcription mode (verbatim [default] or intended)")
     p_asr.add_argument("--words-out", help="Save word timestamps to JSON file")

@@ -20,12 +20,10 @@ import subprocess
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
-# `query` asks for prose, which the h2o-lightning-4b decision model cannot emit --
-# it returns calibrated probabilities, not text. Generative projection therefore
-# belongs to the local-llm skill on :8080 (Qwen3.6-35B Genesis).
 GENERATIVE_URL = "http://127.0.0.1:8080/v1/chat/completions"
 
 def query_local_llm(prompt: str, system_prompt: str = "You are a concise code analyst. Answer directly with minimal tokens and quote only the exact 2-5 relevant lines.", max_tokens: int = 250) -> str:
+    """Generative projection via local-llm on :8080 (default model per CONTEXT.md/ports.json); the decision model emits calibrated probabilities, not prose."""
     payload = {
         "messages": [
             {"role": "system", "content": system_prompt},

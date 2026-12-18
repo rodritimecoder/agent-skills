@@ -17,7 +17,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `earn-the-rule` | Adding or retiring a reviewer or lint rule after a miss — require a repeated diff-identifiable failure, three adversarial checks, human approval, and routine pruning. | `DgXrTEBAGWv` |
 | `fail-back-to-align` | Verification finds something off — reopen the intent and align again; never patch the output in place. | `Dfhog8VtWDx` |
 | `fix-the-measuring-not-the-results` | Your eye catches a flaw the automated score missed — fix the measuring harness, not the single result. | `DfUt_qCNo9c` |
-| `foundations-over-shiny-objects` | Adopting a new tool or framework — reverse-engineer the mechanism beneath it and climb from the cheapest rung that works. | `*unidentified*` |
+| `foundations-over-shiny-objects` | Adopting a new tool or framework — reverse-engineer the mechanism beneath it and climb from the cheapest rung that works. | `DaCtZ6FtkjI` |
 | `fresh-context-judges` | Judging work code cannot check — hand it to a second agent in a fresh context, never the author. | `DehIT3lNgHC` |
 | `gates-can-fail` | Building a gate, check, or review step — make it code with a pass condition and a loop-back edge, not a rubric. | `DeZUVT1t5vQ` |
 | `give-it-hands-and-eyes` | Verifying an artifact — give the agent a way to drive it and observe the run, then freeze the check into a command. | `DfAIPrAtteM` |
@@ -29,6 +29,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `mutate-the-test` | Calling code or a test done — break the code on purpose and watch the test go red. | `DfSJyHpNyBe` |
 | `no-code-comments` | Writing or reviewing code — before adding a comment, or when the `check-comments` gate names one. | `DgVK_JVtzDU` |
 | `no-subagent-for-tiny-jobs` | Reaching for a subagent, where a script or local model handles the job when it is small and deterministic. | `DejvUBotWJD` |
+| `observability-trace` | Debugging or trusting an agent run — open the failed run's trace before reprompting, and judge reliability across runs, not one trace. | `DgIQsbqNxdf` |
 | `one-lens-per-agent` | Standing up more than one agent, where each gets a narrow lens. | `DctOcUANi1k` |
 | `pass-state-not-summary` | Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary. | `DdyqnietB8C` |
 | `prototype-the-decision` | Unsure which way to go on reversible work — build a throwaway spike to prove the choice instead of asking. | `DgXrTEBAGWv` |

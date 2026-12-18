@@ -4,8 +4,9 @@ Reads ../corpus-before by default, plus any distilled entries in distilled/.
 Subfolders are included, so the digest's daily/ folder is indexed like any note.
 Writes rag.db next to this script. Run again any time; the index is disposable.
 
-The embedding slot (:8084) hosts exactly two candidate models -- bge-small
-(384d) and EmbeddingGemma-2 (768d) -- and their vectors are not comparable.
+The embedding slot (:8084) hosts five candidate models per ports.json --
+e.g. bge-small (384d) and EmbeddingGemma-2 (768d) -- and their vectors are
+not comparable across candidates.
 So the index records which model and dimension built it, in the `meta` table,
 and search.py refuses to compare a query vector of the wrong width. Probe the
 endpoint rather than assuming: the model name is whatever the server reports.

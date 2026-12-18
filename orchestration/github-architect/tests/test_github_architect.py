@@ -249,6 +249,25 @@ class TestInstallHook(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
 
+    def test_generated_hook_runs_repo_readme_check_when_present(self):
+        hook = self._build_hook(verify_rc=0)
+        wrapper = self.repo / "readme-check"
+        wrapper.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+        wrapper.chmod(0o755)
+        proc = subprocess.run(["bash", str(hook)], cwd=str(self.repo),
+                              capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("readme-check failed", proc.stderr)
+
+    def test_generated_hook_skips_readme_check_directory_symlink(self):
+        hook = self._build_hook(verify_rc=0)
+        target = self.repo / "readme-check-target"
+        target.mkdir()
+        (self.repo / "readme-check").symlink_to(target, target_is_directory=True)
+        proc = subprocess.run(["bash", str(hook)], cwd=str(self.repo),
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+
     def test_other_repo_skips_sync_skills_verify(self):
         other = self.tmp / "other"
         other.mkdir()

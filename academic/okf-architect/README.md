@@ -1,32 +1,39 @@
-# okf-architect — creating, validating or repairing an Open Knowledge Format (OKF v0.2) bundle with the okf / okf-architect CLI
+# okf-architect — OKF v0.3 mirror: create, validate, repair and answer from bundles
 
-Creating, validating or repairing an Open Knowledge Format (OKF v0.2) bundle with the okf / okf-architect CLI: design the concept tree, scaffold a spec-compliant bundle, validate existing ones, refresh progressive-disclosure index.md and log.md, and carry provenance, trust tiers (unverified, machine-confirmed, human-reviewed), lifecycle status, stale_after and attested computations in YAML frontmatter. Commands: validate, scaffold, index, viz (static knowledge graph viz.html), compile-tree (CURRICULUM_TREE.md to study portal).
+Open Knowledge Format (OKF v0.3) bundle tooling as a pure upstream mirror: verbatim upstream
+validator and scanner, the v0.3 specification, and one folded skill covering both writing bundles
+and answering from them.
 
 ## Use
 
-Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here.
+Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here. Provenance and the local-files table are in [`UPSTREAM.md`](./UPSTREAM.md).
 
 Entry points:
-- `scripts/okf_architect.py`
+
+- `scripts/okf_architect.py` — local shim dispatching `validate` / `scan` (installed as `okf` and `okf-architect`)
+- `scripts/validate.py`, `scripts/scan.py` — upstream verbatim
 
 ## Layout
 
 ```
 okf-architect/
 ├── README.md
+├── SKILL.md
+├── UPSTREAM.md
 ├── references/
-│   ├── RFC_CORNELL_VIEWER.md
-│   └── SPEC.md
+│   ├── SPEC.md
+│   ├── attested-computations.md
+│   ├── frontmatter.md
+│   ├── migration.md
+│   ├── templates.md
+│   └── trust.md
 ├── scripts/
-│   └── okf_architect.py
-├── templates/
-│   ├── viz/
-│   ├── attested_computation_template.md
-│   ├── concept_template.md
-│   ├── cornell_portal_template.html
-│   ├── d3.min.js
-│   └── study_workspace_template.html
-└── SKILL.md
+│   ├── okf_architect.py
+│   ├── scan.py
+│   └── validate.py
+└── tests/
+    ├── fixtures/acme_retail/
+    └── test_okf_v03.py
 ```
 
 ## Related

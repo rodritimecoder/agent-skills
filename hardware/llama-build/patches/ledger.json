@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "patches": [
+    {
+      "model": "nemotron-3.5-rerank-8b",
+      "symptom": "Nemotron-3.5-Rerank GGUF (mistral3, pretokenizer nemotron-3.5-embed) fails to load on stock llama.cpp: unknown pre-tokenizer type 'nemotron-3.5-embed'; native /v1/rerank needs Mistral3ForSequenceClassification registered. Patch from HF netprojects/Nemotron-3.5-Rerank-8B-GGUF (base llama.cpp 0ec4027).",
+      "patch_file": "nemotron-3.5-rerank-8b-8f06d408.patch",
+      "base_commit": "7a4117eef",
+      "date": "2026-11-20T06:26:09.818438+00:00",
+      "status": "applied"
+    },
+    {
+      "model": "navidc-ocr",
+      "symptom": "Qwen2-VL loader in llama.cpp cannot load NaviDC-OCR: head_dim != n_embd/n_head so Q width must be n_head*head_dim, and the model needs optional per-head QK-norm before RoPE (Qwen3 pattern). Uncommitted working-tree diff rescued from ~/build/llama.cpp-src (b11382) before that tree was deleted.",
+      "patch_file": "navidc-ocr-11ee4f54.patch",
+      "base_commit": "212c547fe",
+      "date": "2026-11-28T06:55:47.544918+00:00",
+      "status": "applied"
+    }
+  ]
+}

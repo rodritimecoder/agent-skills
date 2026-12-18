@@ -9,7 +9,7 @@ description: >
   or VTT out of one, or extract the slides from a class recording. This is the skill
   for a Zoom *link*; files already on disk are mined by the vault's `vault_mine.py`.
 
-compatibility: "Requires network access to Zoom cloud recordings, and ffmpeg for keyframe extraction."
+compatibility: "Requires Python 3.9+, the requests package (pip install requests), network access to Zoom cloud recordings, and ffmpeg for keyframe extraction."
 allowed-tools: "Bash(zoom-recorder:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---
 
@@ -19,6 +19,14 @@ Downloads Zoom cloud recordings (`/rec/play/…` and `/rec/share/…`) focused
 on **transcripts and presentation keyframes**, never the hour-long video
 file. Transcripts come back as Markdown with timestamps and speaker tags;
 slides come back as keyframe images, ready for the `ocr-cli` skill to read.
+
+## Step map (D/P/H)
+
+- [H] Supply recording URL/passcode; confirm course scope
+- [P] Inspect metadata/outline; choose transcript/keyframes
+- [D] Download transcript/keyframes — `scripts/zoom_download.py`
+- [P] OCR slides and judge alignment quality
+- [D] Align PDF markdown to transcript — `scripts/align_pdf_transcript.py`
 
 ---
 
@@ -55,13 +63,13 @@ python3 $ZR/zoom_download.py --url "<recording-url>" --passcode "<pwd>" --out-di
 python3 $ZR/zoom_download.py --url "<recording-url>" --passcode "<pwd>" --keyframes -o ./slides
 for f in ./slides/*_slides/*.png; do ocr "$f" -o "${f%.png}.md"; done
 
-# 4. Inspect recording metadata without downloading anything
+# 3. Inspect recording metadata without downloading anything
 python3 $ZR/zoom_download.py --url "<recording-url>" --passcode "<pwd>" --info-only --table
 
-# 5. Extract a 20-line lecture outline (~200 tokens, not a 50k-token transcript)
+# 4. Extract a 20-line lecture outline (~200 tokens, not a 50k-token transcript)
 python3 $ZR/zoom_download.py --url "<recording-url>" --passcode "<pwd>" --outline --table --limit 15
 
-# 6. Pull every recording out of a Canvas course, with passcodes
+# 5. Pull every recording out of a Canvas course, with passcodes
 python3 examples/canvas_zoom_pipeline.py --course-id <id> --out-dir <dir> --format md
 ```
 

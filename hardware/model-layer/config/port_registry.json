@@ -26,9 +26,9 @@
       "alias": "local-audio-kitten2",
       "vram_mb": 0,
       "pinned": false,
-      "name": "Kitten-TTS-2-TQ2_1",
+      "name": "cohere-asr",
       "cmd": "bash $HOME/src/my-agent-skills/launchers/run-audiocpp-kitten2-cpu.sh",
-      "role": "CPU-only ternary TTS (Kitten TTS 2: expressions + zero-shot voice cloning, 0 VRAM)"
+      "role": "CPU audio server: Cohere Transcribe 2 Nano streaming ASR + Kokoro/Supertonic/Kitten TTS (0 VRAM)"
     },
     "8083": {
       "alias": "local-decide",
@@ -85,6 +85,14 @@
       "name": "Raon-1 nano (official)",
       "cmd": "bash $HOME/src/my-agent-skills/launchers/raon-nano-official-mtp.sh",
       "role": "Korean/English thinking chatbot \u2014 Raon-1 nano (official Q8_0_MTP)"
+    },
+    "8090": {
+      "alias": "avalon",
+      "vram_mb": 29500,
+      "pinned": false,
+      "name": "Qwen4-35B-A3B-Avalon",
+      "cmd": "bash $HOME/src/my-agent-skills/launchers/sh/avalon-server.sh",
+      "role": "Avalon fork MoE experiments - Qwen4-35B-A3B-Avalon on dual RX 9060 XT (gfx1200); manual launcher, bench-proven configs only"
     }
   }
 }

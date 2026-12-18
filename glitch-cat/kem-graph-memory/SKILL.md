@@ -8,7 +8,7 @@ description: >
   graph traversal (<2ms), entity deduplication via UUID5 & aliases, and hybrid BM25 + bge-small-en-v1.5
   (384d) RRF search with exact-quote distillation.
 
-compatibility: "Requires the local embedding endpoint on :8084 for the hybrid BM25 and vector leg. The slot also hosts EmbeddingGemma-2 (768d); an index built with one is not comparable with the other, so rag.db records which model built it."
+compatibility: "Requires the local embedding endpoint on :8084 for the hybrid BM25 and vector leg. The slot also hosts other :8084 candidates per ports.json; an index built with one is not comparable with another, so rag.db records which model built it."
 allowed-tools: "Bash(graph-memory:*) Bash(python3:*) Read Write"
 ---
 
@@ -17,6 +17,13 @@ allowed-tools: "Bash(graph-memory:*) Bash(python3:*) Read Write"
 # `kem-graph-memory` — Unified Knowledge Graph & Hybrid RAG (Glitch Cat Club Architecture)
 
 A dual-legged local memory system derived directly from **Kem Glitch (Glitch Cat Club)**'s `graph-memory-starter`. Solves the fundamental flaw of autonomous agent memory: **eliminates upstream ontological drift and duplicate entity pollution while delivering sub-2ms deterministic graph traversals**.
+
+## Step map (D/P/H)
+
+- [H] Pick ontology/schema before extraction
+- [P] Extract entities/predicates (closed vocabulary)
+- [D] Build graph/index — `graph_memory.py`
+- [D] Recall/search facts — `graph_memory.py`
 
 ---
 
