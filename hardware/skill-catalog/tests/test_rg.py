@@ -40,6 +40,8 @@ class RgRetrieveTest(unittest.TestCase):
         self.catalog.write_text("\n".join(lines) + "\n")
 
     def _search(self, terms, top_k=5):
+        if not Path(rg_retrieve.RG_BIN).is_file():
+            self.skipTest(f"rg binary missing: {rg_retrieve.RG_BIN}")
         return rg_retrieve.search(terms, self.catalog, top_k=top_k)
 
     def test_exact_flag_matching(self):

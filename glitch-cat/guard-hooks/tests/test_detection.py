@@ -17,6 +17,7 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parent.parent / "bin" / "guard-hooks"
 PY_GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard.py"
 GUARD_DIR = Path(__file__).resolve().parent.parent
+HOME = str(Path.home())
 
 # Every probe subprocess inherits a scratch audit ledger: no test run may
 # ever append to the machine ledger at ~/.local/state/guard-hooks/.
@@ -103,7 +104,7 @@ def allow_py(ledger: Path, tokens: list, reason: str = None) -> subprocess.Compl
 BLOCKED = [
     # original pattern
     "rm -rf /",
-    "rm -rf /home/rodri",
+    f"rm -rf {HOME}",
     # flag permutations found in the re-review
     "rm -r -f /",
     "rm --force --recursive /tmp",
@@ -162,14 +163,14 @@ TIER_CASES = [
     ("rm -r ~/.t3/worktrees/orchid-pi/t3-xyz", 0, "allow-audit", "scratch"),
     # home escalations
     ("rm -r ~/.local/state/state-compactor/sessions/ses_probe", 1, "escalate", "home"),
-    ("rm -r /home/rodri/anything", 1, "escalate", "home"),
+    (f"rm -r {HOME}/anything", 1, "escalate", "home"),
     ("rm -rf $HOME/notes", 1, "escalate", "home"),
     # home ROOT stays unclassified
-    ("rm -rf /home/rodri", 1, "escalate", "unclassified"),
+    (f"rm -rf {HOME}", 1, "escalate", "unclassified"),
     ("rm -fr ~", 1, "escalate", "unclassified"),
     # protected denies (matched by basename of the full path)
     ("rm -rf ~/src/my-agent-skills/AGENTS.md", 1, "deny", "protected"),
-    ("rm -rf /home/rodri/x/AGENTS.md", 1, "deny", "protected"),
+    (f"rm -rf {HOME}/x/AGENTS.md", 1, "deny", "protected"),
     # unclassified escalations (default-deny)
     ("rm -r /var/lib/x", 1, "escalate", "unclassified"),
     ("rm -rf /tmp", 1, "escalate", "unclassified"),
@@ -177,12 +178,12 @@ TIER_CASES = [
     ("rm -f -r /tmp", 1, "escalate", "unclassified"),
     # worst target wins across mixed severities
     ("rm -rf /tmp/a ~/src/my-agent-skills/AGENTS.md", 1, "deny", "protected"),
-    ("rm -rf /var/lib/y /home/rodri/z", 1, "escalate", "home"),
-    ("rm -rf /home/rodri/z /var/lib/y", 1, "escalate", "home"),
+    (f"rm -rf /var/lib/y {HOME}/z", 1, "escalate", "home"),
+    (f"rm -rf {HOME}/z /var/lib/y", 1, "escalate", "home"),
     # closed blind spot: flags after the target still trigger tier evaluation
-    ("rm /home/rodri -rf", 1, "escalate", "unclassified"),
+    (f"rm {HOME} -rf", 1, "escalate", "unclassified"),
     # force-only: no r flag means no tier evaluation at all
-    ("rm -f /home/rodri/single", 0, None, None),
+    (f"rm -f {HOME}/single", 0, None, None),
     # classic gate stays hard through a scratch tier target
     ("rm -rf /tmp/x; git push --force origin main", 1, None, None),
 ]
@@ -241,7 +242,7 @@ class AuditLedgerControl(unittest.TestCase):
     SHAPE_CASES = [
         (0, "allow-audit", "scratch", "rm -r /tmp/opencode/kem-mut1"),
         (1, "escalate", "home", "rm -rf $HOME/notes"),
-        (1, "deny", "protected", "rm -rf /home/rodri/x/AGENTS.md"),
+        (1, "deny", "protected", f"rm -rf {HOME}/x/AGENTS.md"),
     ]
 
     def test_ledger_entry_shape(self):
@@ -287,7 +288,7 @@ class BypassControl(unittest.TestCase):
 
             with self.subTest(gate=gate, case="home tier holds"):
                 ledger = fresh_ledger(self, "bypass")
-                nope = f"/home/rodri/gh-b4-nope-{uuid.uuid4().hex[:6]}"
+                nope = f"{HOME}/gh-b4-nope-{uuid.uuid4().hex[:6]}"
                 proc = allow(ledger, ["rm", "-r", nope], reason="probe")
                 self.assertEqual(proc.returncode, 1, f"{gate}: allow must not override home")
                 entries = read_entries(ledger)
@@ -306,7 +307,7 @@ class BypassControl(unittest.TestCase):
 
             with self.subTest(gate=gate, case="mixed severity not smuggled"):
                 ledger = fresh_ledger(self, "bypass")
-                proc = allow(ledger, ["rm", "-rf", "/var/lib/y", "/home/rodri/z"], reason="probe")
+                proc = allow(ledger, ["rm", "-rf", "/var/lib/y", f"{HOME}/z"], reason="probe")
                 self.assertEqual(proc.returncode, 1, f"{gate}: worst target must win over allow")
 
             with self.subTest(gate=gate, case="no tier context bypass"):

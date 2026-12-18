@@ -46,7 +46,10 @@ except ModuleNotFoundError:
 CLI = [sys.executable, str(SKILL_DIR / "scripts" / "markitdown_cli.py")]
 
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
-import markitdown_cli as m  # noqa: E402
+if HAS_MARKITDOWN:
+    import markitdown_cli as m
+else:
+    m = None
 
 
 def run(*args, stdin=None):

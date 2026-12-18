@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fixture tests for check_readmes.py — every mutation runs in a tmp tree."""
 
+import getpass
 import subprocess
 import sys
 import tempfile
@@ -79,9 +80,10 @@ class TestCheckReadmes(unittest.TestCase):
         self.assertIn("FAIL broken-relative-link", proc.stdout)
 
     def test_absolute_local_paths_fail(self):
+        user = getpass.getuser()
         bad_lines = [
-            "Run it from /home/rodri/src/my-agent-skills/academic/canvas-cli.",
-            "Notes live in /run/media/rodri/AI/creator-vault now.",
+            f"Run it from /home/{user}/src/my-agent-skills/academic/canvas-cli.",
+            f"Notes live in /run/media/{user}/AI/creator-vault now.",
             "CLI=~/.gemini/config/skills/canvas-cli/scripts/canvas_cli.py",
             "Skills are copied to ~/.pi/agent/skills.",
         ]
@@ -112,9 +114,10 @@ class TestCheckReadmes(unittest.TestCase):
         self.assertIn("missing-skill-readme glitch-cat/kem-pi/skills/guard-hooks-pi", proc.stdout)
 
     def test_nested_archived_readme_exempt(self):
+        user = getpass.getuser()
         write(
             self.root / "launchers" / "archived" / "jpt-4b" / "README.md",
-            "# jpt-4b — archived\n\nOld path /home/rodri/somewhere.\n",
+            f"# jpt-4b — archived\n\nOld path /home/{user}/somewhere.\n",
         )
         proc = self.run_checker()
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

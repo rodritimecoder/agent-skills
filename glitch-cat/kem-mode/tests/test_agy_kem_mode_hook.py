@@ -570,6 +570,7 @@ class AgyKemModeHookTest(unittest.TestCase):
 
     # --- 10. End-to-end execution via ~/.gemini/config/hooks.json ----------
 
+    @unittest.skipUnless(HOOKS_JSON.is_file(), f"live hooks config absent: {HOOKS_JSON}")
     def test_hooks_json_commands_e2e_subprocess(self) -> None:
         self.assertTrue(HOOKS_JSON.is_file(), f"missing {HOOKS_JSON}")
         config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))

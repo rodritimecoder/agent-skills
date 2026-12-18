@@ -16,12 +16,24 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
-RG_BIN = "/home/rodri/.pi/agent/bin/rg"
+
+def _find_rg() -> str:
+    pi_rg = Path.home() / ".pi" / "agent" / "bin" / "rg"
+    if pi_rg.is_file():
+        return str(pi_rg)
+    found = shutil.which("rg")
+    if found:
+        return str(Path(found).resolve())
+    return "/usr/bin/rg"
+
+
+RG_BIN = _find_rg()
 
 # Filler and stopwords that carry no retrieval signal. Content words and
 # punctuation-bearing tokens (--vulkan, FTS5, SKILL.md, rm -rf) are kept.

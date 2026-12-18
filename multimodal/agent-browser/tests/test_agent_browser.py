@@ -85,6 +85,26 @@ class TestAgentBrowser(unittest.TestCase):
     def setUpClass(cls):
         if not AGENT_BIN.is_file() or not DRIVER_BIN.is_file():
             raise unittest.SkipTest("agent-browser or playwright driver binary missing")
+        try:
+            pw_probe = subprocess.run(
+                [
+                    "node",
+                    "-e",
+                    (
+                        "const{execSync}=require('child_process'),path=require('path');"
+                        "for(const p of['playwright','playwright-core']){try{require.resolve(p);process.exit(0)}catch{}}"
+                        "try{require.resolve(path.join(execSync('npm root -g',{encoding:'utf8'}).trim(),'playwright'));process.exit(0)}catch{process.exit(1)}"
+                    ),
+                ],
+                cwd=str(AGENT_BIN.parent),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        except OSError as exc:
+            raise unittest.SkipTest(f"node unavailable: {exc}")
+        if pw_probe.returncode != 0:
+            raise unittest.SkipTest("node playwright package unavailable")
         start = subprocess.run([str(DRIVER_BIN), "daemon", "start"], capture_output=True, text=True, timeout=60)
         status = subprocess.run([str(DRIVER_BIN), "daemon", "status"], capture_output=True, text=True, timeout=30)
         if start.returncode != 0 or "running" not in status.stdout:
