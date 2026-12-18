@@ -2,117 +2,104 @@
 
 [![Spec](https://img.shields.io/badge/spec-agentskills.io-blue.svg)](https://agentskills.io/specification)
 [![Code Mode](https://img.shields.io/badge/runtime-Code--Mode%20%7C%20Omnicli-orange.svg)](orchestration/omnicli/SKILL.md)
-[![Verification](https://img.shields.io/badge/verification-Kem%20Gates%20%28Rule%207%29-green.svg)](glitch-cat/kem-mode/SKILL.md)
+[![Verification](https://img.shields.io/badge/verification-Kem%20Gates%20-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of **55+ autonomous AI agent skills** unified into a single open architecture.
+A production-engineered collection of **48 autonomous AI agent skills** grouped by domain and unified by a single discovery and verification architecture.
 
-Built on the open [agentskills.io](https://agentskills.io) specification, powered by Cloudflare's **Code Mode** pattern via `omnicli`, and governed by **Kem Glitch's Grounded Verification** principles to eliminate LLM prompt context bloat.
+Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates.
 
----
+## Architecture
 
-## 🏛️ Foundational Architecture
+1. **Agent Skills Open Specification** — every skill declares YAML frontmatter (`name`, `description`), progressive disclosure through `SKILL.md` under 500 lines, and relative references to its scripts and assets.
+2. **Code Mode via `omnicli`** — agents run multi-step plans in a sandbox and return concise synthesized results instead of dumping tool output into context.
+3. **Grounded Verification** — a gate that cannot fail is not a gate. Checks are run against both a clean input and mutated negative controls, with `--json` output for machine-readable gates.
+4. **Typed CLI contracts** — semantic `metavar` placeholders and typed parser contracts expose structured parameters instead of untyped strings.
 
-This collection unifies four core production engineering disciplines:
+## Skills by Domain
 
-1. **[Agent Skills Open Specification](https://agentskills.io/specification)**:
-   Every skill declares standard YAML frontmatter (`name`, `description`), progressive disclosure (`SKILL.md` under 500 lines, detailed logic in `scripts/` and `references/`), and relative asset resolution. Drop-in compatible with Claude Code, Cursor, Gemini CLI, Pi Agent, Boxxy Claw, OpenCode, and GitHub Copilot.
+### `academic/` (9)
 
-2. **Cloudflare Code Mode + Uber MCP Gateway (`omnicli`)**:
-   Instead of multi-turn chat loops dumping raw terminal output into prompt history, tools generate a typed Python SDK (`omnicli_tools.py`). Agents execute Python scripts (`omnicli exec`) in local sandboxes, filtering megabytes of data in memory and emitting only concise, synthesized answers to the prompt.
+- [`academic-pipeline-v2`](academic/academic-pipeline-v2/SKILL.md) — text-first university notes pipeline from ingest through review
+- [`agent-reach`](academic/agent-reach/SKILL.md) — internet and social-media research router
+- [`canvas-cli`](academic/canvas-cli/SKILL.md) — Canvas LMS courses, assignments, grades, files and calendar
+- [`cornell-notes`](academic/cornell-notes/SKILL.md) — Markdown notes to print-ready Cornell Notes HTML with self-quiz
+- [`edstem-cli`](academic/edstem-cli/SKILL.md) — Ed Discussion and Ed Courses threads, search and posting
+- [`icm-architect`](academic/icm-architect/SKILL.md) — design processes and knowledge bases as ICM workspaces
+- [`markitdown-cli`](academic/markitdown-cli/SKILL.md) — convert PDF, Office and other documents to Markdown
+- [`okf-architect`](academic/okf-architect/SKILL.md) — Open Knowledge Format v0.3 bundles: author, migrate, validate
+- [`zoom-recorder`](academic/zoom-recorder/SKILL.md) — Zoom cloud recording transcripts, slides and metadata
 
-3. **Kem Glitch Grounded Verification (Rule 7: Zero Context Bloat)**:
-   A gate that cannot fail is not a gate. Every CLI tool accepts `--json` for machine-parseable stdout, routes progress logs to `stderr`, and enforces negative control probes (`test $? -ne 0` on mutated inputs).
+### `engineering/` (2)
 
-4. **Argparse Metavar Typing**:
-   CLI arguments specify semantic placeholders (`metavar="N"`, `metavar="TIMEOUT"`, `metavar="SCORE"`, `choices=[...]`), allowing the AST and contract parsers to expose strictly typed Python parameters (`int`, `float`, `Literal[...]`) instead of untyped strings.
+- [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace CLI authentication and operations
+- [`leanrea`](engineering/leanrea/SKILL.md) — reverse-engineer shipped software with local CLI tools
 
----
+### `glitch-cat/` (16)
 
-## 📂 Domain Breakdown
+- [`apiv-loop`](glitch-cat/apiv-loop/SKILL.md) — Align → Plan → Implement → Verify loop for multi-slice work
+- [`design-tokens`](glitch-cat/design-tokens/SKILL.md) — design-token layer and stdlib-only page renderer
+- [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — deterministic pre-execution guardrails and protected-file locks
+- [`kem-graph-memory`](glitch-cat/kem-graph-memory/SKILL.md) — SQLite knowledge graph with k-hop traversal and deduplication
+- [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — operating front door, steering principles and trigger table
+- [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — strip and categorize code comments with a fresh reviewer
+- [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — local Langfuse observability for agent turns
+- [`kem-pi`](glitch-cat/kem-pi/skills/guard-hooks-pi/SKILL.md) — Kem guard rails packaged as a Pi extension and skill
+- [`kem-skill-fix`](glitch-cat/kem-skill-fix/SKILL.md) — six-tier SKILL.md audit and repair pipeline
+- [`memory`](glitch-cat/memory/SKILL.md) — four-layer markdown agent memory: transcripts, notes, wiki, header
+- [`output-meter`](glitch-cat/output-meter/SKILL.md) — advisory reply-quality scoring with named filler invariants
+- [`parallel-test-lane`](glitch-cat/parallel-test-lane/SKILL.md) — partition regression tests into isolated and parallel lanes
+- [`search-read-lane`](glitch-cat/search-read-lane/SKILL.md) — deterministic search → gate → read → inject retrieval lane
+- [`semantic-cache`](glitch-cat/semantic-cache/SKILL.md) — verified response cache with vector similarity bypass
+- [`state-compactor`](glitch-cat/state-compactor/SKILL.md) — zero-loss session state ledger for long-running work
+- [`verification`](glitch-cat/verification/SKILL.md) — hands-and-eyes verification stack and repository harness generator
 
-```
-agent-skills/
-├── surface/                  # Flat discovery layout (symlinks for instant harness mounting)
-├── glitch-cat/               # Kem Glitch autonomous software factory & verification tools
-├── academic/                 # Canvas LMS, Zoom extraction, OKF v0.2, and Cornell study notes
-├── multimodal/               # Document layout analysis, bounding box grounding, vision OCR
-├── hardware/                 # Local dual-GPU inference, audio.cpp STT/TTS, Genesis 35B
-├── orchestration/            # Omnicli late-binding gateway, subagent sandboxes, review hub
-└── engineering/              # Playwright CDP automation, Leasebox multiplayer files
-```
+### `hardware/` (8)
 
-### 1. `glitch-cat/` (Autonomous Engineering & Verification)
-* **`kem-dev-loop`**: Kem's 6-phase development lifecycle: Fast/Full route classification, hidden holdouts, parallel vertical slices, and human intent alignment.
-* **`verification`**: Hands-and-eyes verification gate. Real viewport driving, CDP network/console exception monitoring, Storybook state walking, and pixel diffs.
-* **`frontend-uat`**: Sub-second clickable target loop powered by local decision model probability gating.
-* **`graph-memory`**: Deterministic k-hop SQL walk over graph knowledge + BM25 and vector reciprocal rank fusion (RRF).
-* **`state-compactor`**: Zero-degradation state ledger with memory line caps and `cgate` context-gated file inspections.
-* **`swarm-contract`**: Tripartite agent contract enforcing hard financial and token spending ceilings in code.
-* **`parallel-test-lane`**: Partitions regression test suites into sequential-isolated vs. parallel lanes.
-* **`projects-harness`**: Multi-agent coordinator with dual-provenance envelopes and atomic memory updates.
+- [`audiocpp`](hardware/audiocpp/SKILL.md) — local speech-to-text, text-to-speech, alignment and voice cloning
+- [`decision-model`](hardware/decision-model/SKILL.md) — calibrated yes/no, choice, score and visual grounding
+- [`embed-rerank`](hardware/embed-rerank/SKILL.md) — local embeddings, cross-encoder reranking and MaxSim scoring
+- [`llama-build`](hardware/llama-build/SKILL.md) — maintain llama.cpp builds, patches and binary provenance
+- [`local-llm`](hardware/local-llm/SKILL.md) — query the local LLM slot
+- [`model-layer`](hardware/model-layer/SKILL.md) — inventory and operate every local model server
+- [`skill-catalog`](hardware/skill-catalog/SKILL.md) — static frontmatter skill catalog and vectorless search
+- [`tailscale-ops`](hardware/tailscale-ops/SKILL.md) — tailnet status, serve exposure and cross-device copies
 
-### 2. `academic/` (University Learning & Knowledge Representation)
-* **`canvas-cli`**: Read Canvas LMS courses, assignments, submissions, gradebooks, announcements, and files with handwritten PDF OCR stroke detection.
-* **`okf-architect`**: Open Knowledge Format (OKF v0.2) curriculum architecture, concept graph visualizer, and strict audit validator.
-* **`zoom-recorder`**: Transcript, slide keyframe, and metadata extraction from Zoom cloud recordings without admin API credentials.
-* **`cornell-notes`**: Converts Markdown notes into print-ready active-recall Cornell HTML with spaced repetition self-quiz modes.
-* **`edstem-cli`**: Forum thread search, discussion reading, and cloud workspace filesystem synchronization.
+### `multimodal/` (5)
 
-### 3. `multimodal/` (Vision, OCR, and Media Mining)
-* **`clip-box`**: Bounding box localization engine returning 4-corner coordinates with calibrated presence gating.
-* **`doc-layout`**: PP-DocLayoutV3 region classification (25 layout types) paired with vision OCR.
-* **`kem-ocr`**: MiniCPM-OCR with Jev structural verification and corrupted-candidate holdouts.
-* **`video-miner`**: Verbatim speech-to-text, perceptual keyframe deduplication, and structured note distillation from video.
+- [`agent-browser`](multimodal/agent-browser/SKILL.md) — atomic observe/intend/act browser loop
+- [`design-pack`](multimodal/design-pack/SKILL.md) — reusable visual look packs, references, tokens and components
+- [`doc-layout`](multimodal/doc-layout/SKILL.md) — layout-aware document parsing with region detection
+- [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — LightOnOCR document transcription with optional grounding
+- [`playwright`](multimodal/playwright/SKILL.md) — drive a real browser through Playwright over CDP
 
-### 4. `hardware/` & `orchestration/` (Inference & Workstation Infrastructure)
-* **`omnicli`**: Unified gateway: BM25 tool search, progressive contract inspection, and Code-Mode execution.
-* **`review-hub`**: Multi-suite review gateway bundling Ponytail (minimal diffs), pstack playbooks, and Unslop.
-* **`audiocpp`**: High-speed local speech-to-text and voice narration.
-* **`subagent-spaces`**: Rootless CPU-pinned containerized worker sandboxes.
+### `orchestration/` (7)
 
----
+- [`cf-architect`](orchestration/cf-architect/SKILL.md) — Cloudflare deploys, hosting, scaling and tunnels
+- [`gemini-studio`](orchestration/gemini-studio/SKILL.md) — Google AI Studio / Gemini free-tier hosted inference
+- [`github-architect`](orchestration/github-architect/SKILL.md) — commit/push hygiene, sync, private repos and secret shields
+- [`isolate-run`](orchestration/isolate-run/SKILL.md) — run untrusted JS/TS in a capability-gated V8 isolate
+- [`omnicli`](orchestration/omnicli/SKILL.md) — exec-only Code Mode gateway over the workstation tool catalog
+- [`readme-check`](orchestration/readme-check/SKILL.md) — gate repository README faces against files on disk
+- [`subagent-spaces`](orchestration/subagent-spaces/SKILL.md) — isolated, resource-pinned parallel worker environments
 
-## 🚀 Quickstart
+### Root (1)
 
-### Method A: Traditional Agent Discovery (`agentskills.io`)
-Point your agent harness at the flat `surface/` directory:
+- [`repo-fixup`](repo-fixup/SKILL.md) — bring a repository into ICM routing and docs-gate compliance
 
-* **OpenCode**: In `~/.config/opencode/opencode.json`:
-  ```json
-  {
-    "skills": ["/path/to/agent-skills/surface"]
-  }
-  ```
-* **Claude Code / Gemini CLI / Cursor / Pi**: Symlink or copy `surface/` into your harness skills path:
-  ```bash
-  ln -s /path/to/agent-skills/surface ~/.gemini/config/skills
-  ```
+## Quickstart
 
-### Method B: Cloudflare Code Mode (`omnicli`)
-Execute multi-step workflows in local memory without prompt context bloat:
+### Traditional agent discovery (`agentskills.io`)
 
-```python
-#!/usr/bin/env python3
-from omnicli_tools import canvas_cli, graph_memory_recall
+Point your harness at the repository root or a flat symlink surface of the skill directories:
 
-# 1. Fetch data through strongly typed Python SDK
-assignments = canvas_cli(command="assignments", limit=5, json=True)
+- **OpenCode**: set `"skills": ["/path/to/agent-skills"]` in `opencode.json`.
+- **Claude Code / Gemini CLI / Cursor / Pi**: symlink or copy the skill directories into your harness skills path.
 
-# 2. Query knowledge graph in memory
-facts = graph_memory_recall(command="exam topics", hops=2, top_k=3)
+### Code Mode (`omnicli`)
 
-# 3. Only the synthesized result enters the model prompt
-print("Retrieved assignments and study facts without context poisoning.")
-```
+`omnicli` exposes the catalog inside one sandboxed plan: discover tools with `searchTools`, read contracts with `describeTool`, and call them as `await tools.*`, returning only the synthesized result.
 
-Run inside the Bubblewrap sandbox:
-```bash
-omnicli exec plan.py
-```
-
----
-
-## 🛡️ License
+## License
 
 Released under the [MIT License](LICENSE).
