@@ -36,7 +36,7 @@ def build_clean_repo(root: Path) -> None:
         "| Docs drift | Run `./readme-check` |",
         "",
     ]))
-    write(root / "GEMINI.md", "# Demo\n\n@AGENTS.md\n")
+    write(root / "GEMINI.md", "@AGENTS.md\n")
     write(root / "README.md", "# Demo\n\nFront door. See [agents](./AGENTS.md).\n")
     write(root / "CONTEXT.md", "# Demo Operational Contract\n\nSchema here.\n")
     write(root / "readme-check.json", json.dumps({"scan_files": ["README.md"]}))
