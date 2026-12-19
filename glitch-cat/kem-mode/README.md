@@ -43,6 +43,7 @@ kem-mode/
 │   ├── test_agy_kem_mode_hook.py
 │   ├── test_loader_budget.py      # gates every skill/principle loader against silent truncation
 │   ├── test_mode_cite.py          # the citation gate's own tests
+│   ├── test_mutate.py             # mutation tester unit tests
 │   ├── test_routing_coverage.py   # 37/37 routes, zero dangling slugs, SKILL.md byte budget
 │   ├── test_tag_steps.py          # the D/P/H step-tag gate's own tests (incl. the real SKILL.md)
 │   └── test_skill_usage.py

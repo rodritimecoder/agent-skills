@@ -80,17 +80,11 @@ This matrix details how every skill in the **Glitch Cat Suite** hooks into each 
 - **Claude Code:** Configured in `CLAUDE.md` as the mandatory search tool over notes.
 - **Pi / Boxxy:** Instant terminal search with highlighted excerpts.
 
-### `kem-graph-memory`
-*Hybrid Knowledge Graph (<2ms SQLite k-hop walk) + BM25/BGE RAG & exact-quote distillation.*
-- **T3 Code:** Traverses relationships and dependencies across packages via CLI before planning.
-- **Gemini / Antigravity:** Traversal results injected into workflow context.
-- **OpenCode:** Local graph queries on SQLite database.
-- **Claude Code:** Fast entity and relationship lookup.
-- **Pi / Boxxy:** Direct SQLite traversal.
+### `kem-graph-memory` *(archived 2026-12-19)*
+*Hybrid Knowledge Graph (<2ms SQLite k-hop walk) + BM25/BGE RAG & exact-quote distillation — moved to `archived/kem-graph-memory`.*
 
-### `semantic-cache`
-*Sub-10ms repeat query bypass and verified response cache using vector cosine similarity.*
-- **All harnesses:** Intercepts repeated questions, returning cached answers from disk without calling LLM endpoints.
+### `semantic-cache` *(archived 2026-12-19)*
+*Sub-10ms repeat query bypass with directional/model judge — moved to `archived/semantic-cache`.*
 
 ---
 
@@ -104,13 +98,8 @@ This matrix details how every skill in the **Glitch Cat Suite** hooks into each 
 - **Claude Code:** Fast journey execution via Playwright/CDP.
 - **Pi / Boxxy:** Headless browser journey runner.
 
-### `parallel-test-lane`
-*Blast radius containment: partitions test suites into sequential-isolated vs parallel worker lanes.*
-- **T3 Code:** Runs in bash; slashes 40-minute test suites to minutes; output summarized for chat.
-- **Gemini / Antigravity:** Invoked as a deterministic gate in `run_workflow` or `run_command`.
-- **OpenCode:** Multi-core parallel CPU test runner across 16 threads.
-- **Claude Code:** Standard test runner called by `Bash`.
-- **Pi / Boxxy:** High-throughput local test execution.
+### `parallel-test-lane` *(archived 2026-12-19)*
+*Lane partitioning retired to `archived/parallel-test-lane`; mutation testing (`mutate.py`) moved to `glitch-cat/kem-mode/scripts/mutate.py`.*
 
 ### `kem-dev-loop`
 *Kem's 6-phase lifecycle: Classifier $\rightarrow$ Fast/Full Route $\rightarrow$ Parallel Slices $\rightarrow$ Holdouts $\rightarrow$ Validate $\rightarrow$ Review.*

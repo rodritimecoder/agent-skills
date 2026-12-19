@@ -223,8 +223,6 @@ def _first_skill_match(user_text: str, name: str) -> int | None:
         match = pattern.search(user_text)
         return match.start() if match else None
 
-    # Single-word skills (e.g. "verification", "memory") need an explicit cue
-    # so everyday prose ("memory leak", "email verification") does not inject.
     cue_pattern = re.compile(
         rf"(?<![A-Za-z0-9_/-])/{escaped}(?![A-Za-z0-9_-])"
         rf"|`{escaped}`"

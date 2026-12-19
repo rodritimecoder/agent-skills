@@ -67,8 +67,6 @@ function firstSkillMatch(userText, name) {
     return m ? m.index : null;
   }
 
-  // Single-word skills (e.g. "verification", "memory") require an explicit cue
-  // so everyday prose ("memory leak", "email verification") does not inject.
   const cue = new RegExp(
     `(?<![A-Za-z0-9_/-])/${escaped}(?![A-Za-z0-9_-])` +
       `|\`${escaped}\`` +

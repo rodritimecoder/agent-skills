@@ -186,8 +186,8 @@ vault note marks them as derived rather than quoted.
   AI-mode refs, headed browser for a human, Playwright Codegen for recording a journey once.
   This skill consumes the same CDP endpoint and does not reimplement either layer.
 - **`guard-hooks`** — deterministic refusals, `check-stamp` (`Verified-by:` commit gate), and `check-exam` (blocking builder edits to `.verify/` and `REVIEW.md`).
-- **`apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
-- **`parallel-test-lane`** — parallelism and blast radius for test suites (`mutate.py` unit mutations). Orthogonal: it can run `verify-app run` per lane.
+- **`kem-apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
+- **`kem-mode/scripts/mutate.py`** — stdlib mutation testing (`mutate-the-test`); formerly bundled inside archived `parallel-test-lane`.
 
 ### SDLC self-check view in `audit`
 
