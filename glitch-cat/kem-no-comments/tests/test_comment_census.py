@@ -63,6 +63,15 @@ class CommentCensusTests(unittest.TestCase):
         proc = run("gate", str(self.root), "--baseline", str(self.root / "missing.json"))
         self.assertEqual(proc.returncode, 1)
 
+    def test_skips_archived_and_bench_dirs(self) -> None:
+        for skipped in ("archived", "bench"):
+            d = self.root / skipped
+            d.mkdir()
+            (d / "noise.py").write_text("# skipped\n# also skipped\n", encoding="utf-8")
+        data = self.census()
+        self.assertEqual(data["total"], 6)
+        self.assertTrue(all("archived" not in k and "bench" not in k for k in data["counts"]))
+
 
 if __name__ == "__main__":
     unittest.main()

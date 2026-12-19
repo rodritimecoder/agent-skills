@@ -44,55 +44,30 @@ capture plugin, trace database, or model traffic proxy.
 
 When a run misbehaves, open its trace before reprompting: `kem-observe last`, then the stock
 UI timeline. Find the earliest wrong step (prompt, tool, or context), fix that one step, and
-rerun — one trace explains one run, so a reliability claim needs evaluation across many runs,
-never a single trace (kem-mode principle `observability-trace`).
+rerun — one trace explains one run; reliability needs evaluation across many runs (`observability-trace`).
 
-`kem-observe episodes [--skill NAME] [--trace ID] [--since TIME]` segments recent turns into
-skill episodes read-side: a `skill` tool invocation anchors an episode (explicit), a read of a
-`SKILL.md` anchors one (inferred), a harness-injected `[kem mode:skill:<id>]` marker matches
-at turn level (`anchorKind: skill-injected-turn` — turn-level/inferred attribution; injected
-is not invoked), and a turn with no anchor is one labelled whole-turn episode. Each episode
-rolls up duration, generations, tools, tokens, errors, and `firstError` (where it broke); the
-response also carries a cross-run `episodeSummary` (count, traces, median duration/tokens,
-total errors) for spotting inconsistency across runs. With `--skill`, the scan examines up to
-the 200 newest traces, and `tracesExamined`/`tracesTruncated` report the slice examined.
-`kem-observe open --trace ID` opens one specific trace's timeline. Segmentation is inference
-over existing observations, never new capture. Note `kem-observe doctor` checks
-deployment/plugin health — it is not Claude Code's `/doctor` prompt audit, which only checks
-instructions (Dec 13 reel).
+`kem-observe episodes [--skill NAME] [--trace ID] [--since TIME]` segments recent turns read-side:
+a `skill` tool call anchors explicitly, a `SKILL.md` read anchors inferred, `[kem mode:skill:<id>]`
+matches at turn level (`anchorKind: skill-injected-turn` — injected ≠ invoked), and unanchored turns
+become whole-turn episodes. Each rolls up duration, generations, tools, tokens, errors, `firstError`,
+and cross-run `episodeSummary` (count, traces, median duration/tokens, total errors). With `--skill`,
+it scans up to 200 newest traces (`tracesExamined`/`tracesTruncated`). Segmentation is inference over
+existing observations, never new capture. `kem-observe doctor` checks deployment/plugin health, not
+Claude Code's `/doctor` prompt audit.
 
-`kem-observe diff --trace A --trace B [--skill NAME]` and
-`kem-observe evaluate --skill NAME --trace ID [--observation ID] [--force]` are
-explicit-invoke only: neither runs inside a read (`last`/`episodes`/`open` stay
-side-effect free), and `diff` never captures. `evaluate` provenance is honest about what it
-ran: its comment is
-`check: <argv> (exit <n>|timeout|error, <seconds>s, commit <short-sha>[+dirty]|unknown) :: <bounded redacted tail>`
-(argv, exit, timeout, or error, duration, git commit with `+dirty` when the tree was dirty or
-`unknown` if git fails or the injected `git_sha` raises or returns a non-string/empty value,
-and a bounded, secret-redacted output tail). The check runs **today's** code, not the code as it
-stood at episode time — the recorded commit is what makes that visible. A recorded `0.0`
-is a successful recording (CLI exit `0` when the score records) whose
-`check.value`/`check.detail` carries the check failure, including a runner `OSError`
-recorded as `0.0` with a `runner-error` detail; `episodes` `scoreSummary`
-aggregates per score name and drops argv/commit, while the full comment survives on the
-episode's scores and in the ledger.
+`diff` and `evaluate` are explicit-invoke only (reads stay side-effect free; `diff` never captures).
+`diff` aligns `GENERATION`/`TOOL` step keys and surfaces `firstDivergence`; semantic judgement stays
+with the operator in the stock UI. `evaluate` runs the skill's registry check against **today's**
+code and records its exit-mapped score with provenance comment:
+`check: <argv> (exit <n>|timeout|error, <seconds>s, commit <short-sha>[+dirty]|unknown) :: <bounded redacted tail>`.
+A recorded `0.0` (including runner `OSError` / `runner-error`) exits `0` when recorded; `scoreSummary`
+aggregates per score name, while the full comment stays on the episode and ledger.
 
-Boundary: this skill/CLI does capture, proof, episode/turn rollup, and read-side trace
-alignment, and — only when `evaluate` is explicitly invoked — registry-check evaluation.
-`diff` is read-side alignment inference over existing observations (no capture): it aligns
-`GENERATION`/`TOOL` step keys and surfaces `firstDivergence`, but judging which step was
-semantically wrong stays with the operator/agent in the stock UI. `evaluate` runs the
-skill's registry check and supplies the exit-mapped value to `record_score`; `record_score`
-itself still never runs checks or assigns values. Scoring
-on reads (`episodes`/`last`) remains caller-supplied only, and reads stay side-effect
-free: after running a skill's own checks (tests, verify, exit codes — never the model's
-self-grade), record the result with
-`kem-observe score --trace ID --name verification --value 1|0 --comment TEXT [--skill NAME]`.
-The score is POSTed to Langfuse and appended to the local ledger; `episodes` attaches ledger
-scores to episodes and aggregates a per-name `scoreSummary`. (This deployment's events_only
-mode has no score-read API, so the ledger is the CLI's source of truth.) It never reads
-vault transcripts: the traces it reads are the plugin-captured session observations (prompts,
-reasoning, tool inputs/outputs), a different record from creator-vault ASR transcripts.
+Boundary: this CLI owns capture proof, episode rollup, read-side alignment, and explicit
+`evaluate` scoring; `record_score` never runs checks. After running a skill's own checks (never
+self-grade), record with `kem-observe score --trace ID --name verification --value 1|0 --comment TEXT [--skill NAME]`.
+Scores POST to Langfuse and append to the local ledger (the CLI source of truth in `events_only`
+mode). It reads plugin-captured session observations, never creator-vault ASR transcripts.
 
 ## Commands
 

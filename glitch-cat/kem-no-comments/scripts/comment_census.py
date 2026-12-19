@@ -23,7 +23,7 @@ from pathlib import Path
 
 HASH_SUFFIXES = {".py", ".sh", ".bash", ".rb", ".pl", ".pm", ".yaml", ".yml", ".toml"}
 SLASH_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".cc", ".css", ".scss"}
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache", "archived", "bench"}
 
 
 def _count_hash(lines: list[str]) -> int:
