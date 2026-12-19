@@ -1,6 +1,6 @@
 """Control probes for skill_fix.py (audit / apply / self-test).
 
-Run: python3 -m unittest discover -s glitch-cat/kem-skill-fix/tests -p 'test_skill_fix.py' -v
+Run: python3 -m unittest discover -s glitch-cat/kem-icm/tests -p 'test_skill_fix.py' -v
 
 Plain unittest driven through subprocess so exit codes are asserted,
 mirroring test_tag_steps.py.

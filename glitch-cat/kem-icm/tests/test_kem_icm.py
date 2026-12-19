@@ -127,6 +127,60 @@ class KemIcmTests(unittest.TestCase):
             )
             self.assertEqual(bad.returncode, 2)
 
+            bad_skill = subprocess.run(
+                [sys.executable, str(KEM_ICM), "audit", str(root), "--skill", "nope/SKILL.md"],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(bad_skill.returncode, 2)
+
+    def test_apply_decisions_without_skill_fails_without_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root, with_comments=True, with_apiv=True)
+            dec = root / "decisions.json"
+            dec.write_text("{}", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(KEM_ICM), "apply", str(root), "--decisions", str(dec), "--write"],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("--decisions requires --skill", proc.stderr)
+            self.assertFalse((root / "readme-check.json").exists())
+            self.assertFalse((root / "GEMINI.md").exists())
+            self.assertFalse((root / "CLAUDE.md").exists())
+
+    def test_apply_baseline_is_relative_and_never_raises_ceiling(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root, with_comments=True)
+            kem_icm.execute_safe_apply(root, write=True, write_comment_baseline=True)
+            baseline_path = root / ".kem-no-comments-baseline.json"
+            first = json.loads(baseline_path.read_text(encoding="utf-8"))
+            self.assertEqual(first["total"], 1)
+            self.assertTrue(all(not Path(k).is_absolute() for k in first["counts"]))
+
+            (root / "src" / "app.py").write_text("# c1\n# c2\ndef add(a, b):\n    return a + b\n", encoding="utf-8")
+            second_res = kem_icm.execute_safe_apply(root, write=True, write_comment_baseline=True)
+            self.assertEqual(second_res["applied"], [])
+            after = json.loads(baseline_path.read_text(encoding="utf-8"))
+            self.assertEqual(after["total"], 1)
+
+    def test_apply_baseline_missing_census_script_reports_failure_exit_1(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root, with_comments=True)
+            res = kem_icm.execute_safe_apply(
+                root,
+                write=True,
+                write_comment_baseline=True,
+                census_script=root / "does_not_exist.py",
+            )
+            self.assertTrue(any(not item.get("ok", True) for item in res["applied"]))
+
 
 if __name__ == "__main__":
     unittest.main()

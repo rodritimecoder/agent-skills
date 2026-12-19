@@ -1,6 +1,6 @@
 """Tests for skill_fix_hooks.py (Tier 3A hooks_tier, candidate_id, validate_prune).
 
-Run: python3 -m unittest discover -s glitch-cat/kem-skill-fix/tests -p 'test_skill_fix_hooks.py' -v
+Run: python3 -m unittest discover -s glitch-cat/kem-icm/tests -p 'test_skill_fix_hooks.py' -v
 
 hook_audit is exercised only through a shim script written into a temp
 dir; the real hook_audit CLI is never invoked from these tests.

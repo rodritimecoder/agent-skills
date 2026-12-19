@@ -63,7 +63,8 @@ def run_comment_census(root: Path, census_script: Path = COMMENT_CENSUS) -> Dict
             "detail": f"comment_census.py not found at {census_script}",
         }
     proc = subprocess.run(
-        [sys.executable, str(census_script), "census", str(root), "--json"],
+        [sys.executable, str(census_script), "census", ".", "--json"],
+        cwd=str(root),
         text=True,
         capture_output=True,
         check=False,
@@ -204,7 +205,7 @@ def plan_safe_apply(
         if ".apiv" not in existing:
             actions.append({"action": "append-gitignore", "path": str(gitignore), "line": ".apiv/"})
 
-    if write_comment_baseline:
+    if write_comment_baseline and not (resolved / BASELINE_NAME).is_file():
         actions.append({"action": "write-comment-baseline", "path": str(resolved / BASELINE_NAME)})
 
     return actions
@@ -222,6 +223,30 @@ def execute_safe_apply(
 ) -> Dict[str, object]:
     """Execute planned safe-auto mechanical changes; defaults to dry-run."""
     resolved = root.resolve()
+    if decisions and not explicit_skill:
+        return {
+            "root": str(resolved),
+            "mode": "write" if write else "dry-run",
+            "planned": [],
+            "applied": [],
+            "decisions": None,
+            "error": "--decisions requires --skill",
+            "exit": 2,
+        }
+    if explicit_skill:
+        skill_check = Path(explicit_skill)
+        if not skill_check.is_absolute():
+            skill_check = resolved / skill_check
+        if not skill_check.is_file():
+            return {
+                "root": str(resolved),
+                "mode": "write" if write else "dry-run",
+                "planned": [],
+                "applied": [],
+                "decisions": None,
+                "error": f"skill file not found: {skill_check}",
+                "exit": 2,
+            }
     actions = plan_safe_apply(
         resolved,
         explicit_skill=explicit_skill,
@@ -250,21 +275,20 @@ def execute_safe_apply(
                             sys.executable,
                             str(census_script),
                             "gate",
-                            str(resolved),
+                            ".",
                             "--baseline",
                             str(target),
                             "--write-baseline",
                             "--json",
                         ],
+                        cwd=str(resolved),
                         text=True,
                         capture_output=True,
                         check=False,
                     )
                     applied.append({"path": str(target), "action": act, "ok": proc.returncode == 0, "exit": proc.returncode})
     decisions_result: Optional[Dict[str, object]] = None
-    if decisions:
-        if not explicit_skill:
-            return {"root": str(resolved), "write": write, "error": "--decisions requires --skill", "exit": 2}
+    if decisions and explicit_skill:
         skill_path = Path(explicit_skill)
         if not skill_path.is_absolute():
             skill_path = resolved / skill_path
@@ -288,7 +312,15 @@ def _print_audit(report: Dict[str, object]) -> None:
     if isinstance(comments, dict):
         print(f"  comments: status={comments.get('status')} total={comments.get('total')} baseline={comments.get('baseline_exists')}")
     if report["kind"] == "skills":
-        print(f"  skills scanned: {report['skills_scanned']}/{report['skills_total']}")
+        scanned = report["skills_scanned"]
+        total = report["skills_total"]
+        suffix = " (truncated; pass --max-skills to scan more)" if isinstance(scanned, int) and isinstance(total, int) and scanned < total else ""
+        print(f"  skills scanned: {scanned}/{total}{suffix}")
+        failed_skills = [r for r in report.get("skill_reports", []) if isinstance(r, dict) and r.get("exit", 0) != 0]
+        if failed_skills:
+            print(f"  skills failing tag/tier audit: {len(failed_skills)}")
+            for item in failed_skills:
+                print(f"    - {item.get('skill')} (exit {item.get('exit')})")
     else:
         cc = report["code_checks"]
         if isinstance(cc, dict):
@@ -305,6 +337,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_audit = sub.add_parser("audit", help="Read-only ICM + Kem + comment census audit")
     p_audit.add_argument("root", nargs="?", default=".", help="repo root (default: cwd)")
     p_audit.add_argument("--skill", help="audit one explicit SKILL.md")
+    p_audit.add_argument("--max-skills", type=int, default=20, help="max skills scanned in repo mode (0 = all)")
     p_audit.add_argument("--json", action="store_true")
     p_audit.add_argument("--observe", action="store_true")
     p_audit.add_argument("--no-trace", action="store_true")
@@ -315,7 +348,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_apply.add_argument("--skill", help="target SKILL.md (for --decisions)")
     p_apply.add_argument("--decisions", help="decisions.json forwarded to skill_fix.py apply")
     p_apply.add_argument("--pointers", action="store_true", help="add missing GEMINI.md/CLAUDE.md pointer stubs")
-    p_apply.add_argument("--write-comment-baseline", action="store_true", help="write .kem-no-comments-baseline.json ratchet")
+    p_apply.add_argument("--write-comment-baseline", action="store_true", help="write .kem-no-comments-baseline.json ratchet if absent")
     p_apply.add_argument("--write", action="store_true", help="apply planned changes (default: dry-run)")
     p_apply.add_argument("--json", action="store_true")
 
@@ -326,11 +359,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     if args.command == "audit":
+        if args.skill:
+            skill_target = Path(args.skill)
+            if not skill_target.is_absolute():
+                skill_target = root / skill_target
+            if not skill_target.is_file():
+                print(f"kem-icm: skill file not found: {skill_target}", file=sys.stderr)
+                return 2
+        max_skills = args.max_skills if args.max_skills > 0 else 10000
         report = audit_repo(
             root,
             explicit_skill=args.skill,
             no_trace=args.no_trace,
             no_verify=args.no_verify,
+            max_skills=max_skills,
         )
         if args.json:
             print(json.dumps(report, indent=2))
@@ -350,15 +392,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     if args.json:
         print(json.dumps(result, indent=2))
+    elif result.get("error"):
+        print(f"kem-icm: {result['error']}", file=sys.stderr)
     else:
         print(f"kem-icm apply ({result['mode']}): {len(result.get('planned', []))} action(s) — {result['root']}")
         for item in result.get("planned", []):
             print(f"  - {item['action']}: {item['path']}")
+        for item in result.get("applied", []):
+            if not item.get("ok", True):
+                detail = item.get("error") or f"exit {item.get('exit')}"
+                print(f"  ! failed {item['action']}: {item['path']} ({detail})", file=sys.stderr)
+        dec_out = result.get("decisions")
+        if isinstance(dec_out, dict):
+            if dec_out.get("stdout"):
+                print(dec_out["stdout"])
+            if dec_out.get("stderr"):
+                print(dec_out["stderr"], file=sys.stderr)
     if result.get("exit") == 2:
         return 2
+    if any(not item.get("ok", True) for item in result.get("applied", [])):
+        return 1
     dec = result.get("decisions")
     if isinstance(dec, dict) and dec.get("exit", 0) != 0:
-        return 1
+        return int(dec["exit"])
     return 0
 
 

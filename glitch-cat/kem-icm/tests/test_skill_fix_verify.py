@@ -1,6 +1,6 @@
 """Control probes for skill_fix_verify.py (tiers 2B/2A, packet, freshness).
 
-Run: python3 -m unittest discover -s glitch-cat/kem-skill-fix/tests -p 'test_skill_fix_verify.py' -v
+Run: python3 -m unittest discover -s glitch-cat/kem-icm/tests -p 'test_skill_fix_verify.py' -v
 
 All verify-app invocations go through PATH-friendly shims written by
 make_shim_bin() into a temp shimbin/ dir — never the real verify-app CLI.

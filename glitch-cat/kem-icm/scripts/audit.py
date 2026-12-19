@@ -56,7 +56,7 @@ def check_router(root: Path, agents: str) -> List[Finding]:
         return [finding(
             "error", "router-missing",
             "no AGENTS.md at repo root -- the router does not exist",
-            "add a small AGENTS.md from assets/AGENTS-router.md (repo-fixup step 3)",
+            "add a small AGENTS.md from assets/AGENTS-router.md (kem-icm apply)",
         )]
     findings: List[Finding] = []
     lines = agents.splitlines()
@@ -64,7 +64,7 @@ def check_router(root: Path, agents: str) -> List[Finding]:
         findings.append(finding(
             "warn", "router-bloated",
             f"AGENTS.md is {len(lines)} lines (limit {ROUTER_LINE_LIMIT}) -- a router routes, it does not hold content",
-            "move facts to CONTEXT.md / README.md / shelves; leave pointers (repo-fixup step 3)",
+            "move facts to CONTEXT.md / README.md / shelves; leave pointers (kem-icm)",
         ))
     mapped = section(agents, "Where Things Live")
     if not mapped:
@@ -274,9 +274,9 @@ def emit(findings: Sequence[Finding], root: Path, as_json: bool, observe: bool) 
         }
         print(json.dumps(payload, indent=2))
     elif not findings:
-        print(f"repo-fixup audit: OK — {root} routing and docs match disk")
+        print(f"kem-icm audit: OK — {root} routing and docs match disk")
     else:
-        print(f"repo-fixup audit: {errors} error(s), {warnings} warning(s) — {root}")
+        print(f"kem-icm audit: {errors} error(s), {warnings} warning(s) — {root}")
         current = None
         for severity, check, message, fix in findings:
             if check != current:
@@ -297,7 +297,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     root = Path(args.root)
     if not root.is_dir():
-        print(f"repo-fixup audit: root {root} is not a directory", file=sys.stderr)
+        print(f"kem-icm audit: root {root} is not a directory", file=sys.stderr)
         return 2
     return emit(audit(root.resolve()), root.resolve(), args.json, args.observe)
 

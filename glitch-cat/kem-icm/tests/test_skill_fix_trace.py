@@ -1,6 +1,6 @@
 """Control probes for skill_fix_trace tier 1A (kem-observe read-only proof).
 
-Run: python3 -m unittest discover -s glitch-cat/kem-skill-fix/tests -p 'test_skill_fix_trace.py' -v
+Run: python3 -m unittest discover -s glitch-cat/kem-icm/tests -p 'test_skill_fix_trace.py' -v
 
 A PATH shim named ``kem-observe`` stands in for the real CLI (temp dir only;
 the real kem-observe/verify-app/hook_audit CLIs are never invoked). The shim
