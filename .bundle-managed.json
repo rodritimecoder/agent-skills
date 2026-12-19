@@ -12,6 +12,7 @@
     "engineering/gws-cli",
     "engineering/leanrea",
     "glitch-cat/guard-hooks",
+    "glitch-cat/kem-apiv-loop",
     "glitch-cat/kem-graph-memory",
     "glitch-cat/kem-mode",
     "glitch-cat/kem-no-comments",

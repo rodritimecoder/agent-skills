@@ -1,0 +1,73 @@
+---
+name: kem-apiv-loop
+description: >
+  Use for multi-step features, ports, or refactors when intent needs to be aligned before code:
+  Align -> Plan -> Implement -> Verify in one loop. Defaults to one solo session with flat plan
+  state; escalates to parallel/swarm only when a concrete limit is hit.
+compatibility: "Pure Markdown procedure (no engine script required)."
+---
+
+# Kem APIV Loop (`kem-apiv-loop`)
+
+**Align → Plan → Implement → Verify** in one lean loop. One gitignored plan file (`.apiv/<slug>.md`) holds all state; sessions are disposable.
+
+## Pick a mode in 5 seconds
+
+| Mode | When | Shape |
+| :--- | :--- | :--- |
+| **Direct** | Trivial fix, 1-file edit, quick question, no design choice | Just do it. No plan file, no loop. |
+| **Solo APIV** (default) | Multi-step feature, refactor, or external CLI/API/UI boundary | One session, one plan, serial vertical slices. Keeps prompt cache warm. |
+| **Swarm APIV** | Only when a hard limit fires (context > ~50%, or ≥ 2 disjoint ~200+ line slices) | Flat sibling workers, isolated worktrees/shares, event-driven wake. |
+
+Every added seat pays cold-context, briefing, and inspection tax. Do not escalate "just in case"; the simpler run is your control.
+
+## One-screen plan file (`.apiv/<slug>.md`)
+
+Write no production code in Plan. Keep the plan small enough to scan in one screen:
+
+```markdown
+# <slug>
+Goal: <user story + explicit NOT building>
+Ambition (10×): <impossible-sounding target — or N/A>
+Metric: <what we actually measure + exact command>
+Read first: <exact file:line list + existing code to copy>
+Pitfalls: <known repo/runtime gotchas>
+
+## Slices
+- [ ] 1. <files> — <acceptance criterion> | <bar cmd> (parallel: no)
+- [ ] 2. <files> — <acceptance criterion> | <bar cmd> (parallel: yes — disjoint files)
+
+## Proof (mutations)
+- <1-line break> -> must fail <test>
+
+## Progress
+- <CP | SHA | cmd | result>
+```
+
+## Four hard invariants
+
+1. **Align before planning (with 10× prompt):** pin what you are building, what you are **NOT** building, and the `Metric` you will measure first. Ask once: *"What is the 10× / delete-90% version of this?"* (mark `N/A` if genuinely a small fix). If you run a 10× spike, treat it as ore: distil only the high-leverage clean changes into the deliverable. Probe external runtime contracts from real source or a bounded ≤ 30 s command. Exit Align only on an own-words restatement + human sign-off. After writing the plan, automatically open a fresh thread/session and launch execution from `.apiv/<slug>.md` (do not ask the user to copy-paste it).
+2. **Real entry first:** when integrating with an external runtime, CLI, API, or UI, Slice 1 is a bounded walking skeleton against the real entry point (`timeout -k`, full log on disk). Never rely on mocks alone.
+3. **Proof that can fail:** prefer E2E, property, or differential checks; never weaken a test to make it pass. Before calling a test good, apply a 1-line breaking change to verify the test goes red, then undo with the exact reverse edit (never reset files; use a throwaway copy only if the tree is dirty/huge). Inspect actual files on disk — never trust a worker report. Every commit carries `Verified-by: <cmd|skill>`.
+4. **3-round repair cap (off-intent goes back to Align):** fix a failing check at most 3 rounds; still red → stop uncommitted, record the failing output in `Progress`, and escalate. If verified output misses intent or nudges add slop, keep the attempt as reference, reopen Align, and rebuild cleanly.
+
+## Only at a limit (Swarm / Fresh-lead escalation)
+
+Escalate *only* when the trigger fires — never nest sub-sub-agents:
+
+- **Context limit (~50% / ~370K on 1M):** after a green checkpoint, write `Next slice`, in-flight branches, and `Metric` into `Progress`, launch one fresh lead from `.apiv/<slug>.md`, and stop.
+- **Parallel bottleneck (≥ 2 disjoint ~200+ line slices):** pin shared interfaces in `Read first`. In **Swarm APIV**, the lead writes no code and alone runs checks and commits; dispatch flat sibling workers on isolated workspaces (`share`/`branch`), one task brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
+- **Event-driven wake:** no lead polling. Workers sleep until a slice finishes or blocks; use a lightweight stall check only if the whole run goes quiet.
+- **Fresh plan review:** before handing off to a fresh lead or parallel build, run one fresh-context review on four questions: serves goal, complete, safe, buildable first time. Write every finding into `.apiv/<slug>.md`, never only in chat.
+
+## Quick recovery
+
+| Situation | Action |
+| :--- | :--- |
+| Trivial task / no design choice | Exit to **Direct** mode. |
+| Slices collide on imports | Pin interfaces in `Read first`, merge, or stay **Solo APIV**. |
+| Worker claims pass, diff drifts or test weakened | Reject from disk diff, restore test, return exact mismatch. |
+| Red after 3 repair rounds | Stop uncommitted; log output in `Progress`; escalate. |
+| Output misses intent | Reopen **Align**; do not patch slop. |
+
+Provenance and vault citations live in [SOURCES.md](SOURCES.md).

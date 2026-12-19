@@ -1,0 +1,12 @@
+# `kem-apiv-loop`
+
+Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glitch's creator vault (`artefact 17`, `DgpsiYcgOqp`, `DgXrTEBAGWv`, `DgkilgfATtA`).
+
+## Files
+
+- [`SKILL.md`](./SKILL.md) — single-screen v2.1 loop (`Direct` -> `Solo APIV` warm-cache default -> `Swarm APIV` only at a limit).
+- [`SOURCES.md`](./SOURCES.md) — provenance table mapping loop mechanics to Kem's vault notes and operator decisions.
+
+## Working State
+
+Plans live gitignored at `.apiv/<slug>.md` (flat state, one file per build). No scripts, reference trees, or engine daemons required.
