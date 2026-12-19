@@ -13,10 +13,10 @@
     "engineering/leanrea",
     "glitch-cat/guard-hooks",
     "glitch-cat/kem-apiv-loop",
+    "glitch-cat/kem-icm",
     "glitch-cat/kem-mode",
     "glitch-cat/kem-no-comments",
     "glitch-cat/kem-observe",
-    "glitch-cat/kem-skill-fix",
     "glitch-cat/verification",
     "hardware/audiocpp",
     "hardware/decision-model",
@@ -37,7 +37,6 @@
     "orchestration/isolate-run",
     "orchestration/omnicli",
     "orchestration/readme-check",
-    "orchestration/subagent-spaces",
-    "repo-fixup"
+    "orchestration/subagent-spaces"
   ]
 }

@@ -50,7 +50,7 @@ Run these six moves before touching anything:
 
 - [D] Citation gate — `scripts/mode_cite.py`
 - [D] Step-tag gate — `scripts/tag_steps.py`
-- [P] Six-tier audit — delegate to the `kem-skill-fix` skill (audit/apply/state CLI; see Fix-your-harness pipeline below)
+- [P] Six-tier audit — delegate to the `kem-icm` skill (ICM routing + 6-tier audit/apply/state + comment census)
 - [P] Map and tag each skill's steps (draft the mapping)
 - [H] Operator sign-off on plan and principle choices
 
@@ -58,7 +58,7 @@ Utilities: `scripts/build_index.py` (principles INDEX); `scripts/skill_usage.py`
 
 ### Fix-your-harness pipeline (`skill_fix.py`)
 
-Six-tier audit from Kem's Dec 9 reel `DguyuIaA-hN`: 1B tag/scriptify · 1A trace · 2B verify-for-real · 2A fresh judge · 3B prune · 3A hooks. Details: `references/fix-your-harness.md`. Executable procedure: the `kem-skill-fix` skill (`../kem-skill-fix/SKILL.md`) — audit/apply/state CLI, promoted out of `scripts/`; run `python3 ../kem-skill-fix/scripts/skill_fix.py audit <SKILL.md>`.
+Six-tier audit from Kem's Dec 9 reel `DguyuIaA-hN`: 1B tag/scriptify · 1A trace · 2B verify-for-real · 2A fresh judge · 3B prune · 3A hooks. Details: `references/fix-your-harness.md`. Executable procedure: `kem-icm` (`../kem-icm/SKILL.md`); run `python3 ../kem-icm/scripts/skill_fix.py audit <SKILL.md>`.
 
 ### Steering by name
 
