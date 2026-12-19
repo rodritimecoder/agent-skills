@@ -32,6 +32,43 @@ OBSERVATION_FIELDS = "core,basic,io,trace_context,usage"
 LATEST_FIELDS = "core,basic,io,time,usage,trace_context"
 OBSERVATIONS_PATH = "/api/public/v2/observations"
 TURN_NAME = "opencode.turn"
+PI_TURN_NAMES = ("Conversational Turn", "Subagent Turn")
+AGY_TURN_NAMES = ("agy.turn",)
+HARNESS_TURN_NAMES: dict[str, tuple[str, ...]] = {
+    "opencode": (TURN_NAME,),
+    "pi": PI_TURN_NAMES,
+    "agy": AGY_TURN_NAMES,
+}
+ALL_TURN_NAMES = tuple(
+    dict.fromkeys(name for names in HARNESS_TURN_NAMES.values() for name in names)
+)
+TURN_NAME_TO_HARNESS: dict[str, str] = {
+    name: harness for harness, names in HARNESS_TURN_NAMES.items() for name in names
+}
+
+
+def _resolve_turn_names(harness: str | None) -> tuple[str, ...]:
+    key = "opencode" if harness is None else str(harness).strip().lower()
+    if key == "all":
+        return ALL_TURN_NAMES
+    if key in HARNESS_TURN_NAMES:
+        return HARNESS_TURN_NAMES[key]
+    allowed = ", ".join((*HARNESS_TURN_NAMES.keys(), "all"))
+    raise DeploymentError(f"unknown harness '{harness}'; expected one of: {allowed}")
+
+
+def _harness_for_turn_name(name: object) -> str | None:
+    if isinstance(name, str):
+        return TURN_NAME_TO_HARNESS.get(name)
+    return None
+
+
+def _turn_missing_label(harness: str | None, turn_names: tuple[str, ...]) -> str:
+    if harness is None or str(harness).strip().lower() == "opencode":
+        return TURN_NAME
+    if str(harness).strip().lower() == "all":
+        return "turn"
+    return f"{str(harness).strip().lower()} ({'/'.join(turn_names)})"
 LATEST_LOOKBACK_DAYS = 7
 EPISODE_TRACE_LIMIT = 20
 EPISODE_SKILL_SCAN_LIMIT = 200
@@ -1130,11 +1167,12 @@ def _trace_rollup(trace_id: str) -> dict:
     }
 
 
-def latest_trace(since: str, session: str | None = None) -> dict:
+def latest_trace(since: str, session: str | None = None, harness: str = "opencode") -> dict:
     start = _parse_since(since)
     end = _utcnow()
     if start >= end:
         raise DeploymentError("since must be earlier than the lookup time")
+    turn_names = _resolve_turn_names(harness)
     creds = credentials()
     token = base64.b64encode(f"{creds['publicKey']}:{creds['secretKey']}".encode("utf-8")).decode("ascii")
     parameters = {
@@ -1144,10 +1182,11 @@ def latest_trace(since: str, session: str | None = None) -> dict:
         "toStartTime": _format_timestamp(end),
         "environment": ENVIRONMENT,
         "userId": USER_ID,
-        "name": TURN_NAME,
         "isRootObservation": "true",
         "limit": "100",
     }
+    if len(turn_names) == 1:
+        parameters["name"] = turn_names[0]
     if session:
         parameters["sessionId"] = session
     payload = _http_request(
@@ -1161,17 +1200,20 @@ def latest_trace(since: str, session: str | None = None) -> dict:
     rows = [
         row
         for row in payload["data"]
-        if isinstance(row, dict) and row.get("name") == TURN_NAME and isinstance(row.get("traceId"), str)
+        if isinstance(row, dict)
+        and row.get("name") in turn_names
+        and isinstance(row.get("traceId"), str)
     ]
     rows.sort(key=lambda row: _parse_iso(row.get("startTime")) or epoch, reverse=True)
     if not rows:
+        label = _turn_missing_label(harness, turn_names)
         return {
             "ok": False,
             "session": session,
             "reason": (
-                f"no opencode.turn trace found for session {session} in the lookback window"
+                f"no {label} trace found for session {session} in the lookback window"
                 if session
-                else "no opencode.turn trace found in the lookback window"
+                else f"no {label} trace found in the lookback window"
             ),
             "since": _format_timestamp(start),
             "through": _format_timestamp(end),
@@ -1203,6 +1245,7 @@ def latest_trace(since: str, session: str | None = None) -> dict:
             "traceId": trace_id,
             "traceName": trace_name if isinstance(trace_name, str) else None,
             "label": _latest_label(row) or (trace_name if isinstance(trace_name, str) else None),
+            "harness": _harness_for_turn_name(row.get("name")),
             "observationId": row.get("id"),
             "startTime": row.get("startTime"),
             "durationMs": _latest_duration_ms(row),
@@ -1459,7 +1502,7 @@ def fetch_trace_rows(trace_id: str) -> tuple[dict, list[dict]]:
     Returns ``(root, rows)`` where ``rows`` is the full paginated row list
     including the root: pass it through ``scoped_rows`` (or exclude the
     root) before handing step rows to alignment. Raises
-    ``DeploymentError`` when the trace has no ``opencode.turn`` root row.
+    ``DeploymentError`` when the trace has no known harness root row.
     """
     if not isinstance(trace_id, str) or not trace_id:
         raise DeploymentError("traceId must be a non-empty string")
@@ -1475,7 +1518,7 @@ def fetch_trace_rows(trace_id: str) -> tuple[dict, list[dict]]:
         {"Authorization": f"Basic {token}", "Accept": "application/json"},
     )
     root = next(
-        (row for row in rows if row.get("name") == TURN_NAME and _is_root(row)),
+        (row for row in rows if row.get("name") in ALL_TURN_NAMES and _is_root(row)),
         None,
     )
     if root is None:
@@ -1617,8 +1660,13 @@ def record_score(
     }
 
 
-def episodes(since: str, skill: str | None = None, trace_id: str | None = None) -> dict:
-    """Read-side skill-episode rollup over recent ``opencode.turn`` traces.
+def episodes(
+    since: str,
+    skill: str | None = None,
+    trace_id: str | None = None,
+    harness: str = "opencode",
+) -> dict:
+    """Read-side skill-episode rollup over recent harness turn traces.
 
     Capture is unchanged: this only reads observations back and segments each
     turn at skill anchors. It writes nothing. Ledger scores are trace-scoped
@@ -1630,6 +1678,7 @@ def episodes(since: str, skill: str | None = None, trace_id: str | None = None) 
     end = _utcnow()
     if start >= end:
         raise DeploymentError("since must be earlier than the lookup time")
+    turn_names = _resolve_turn_names(harness)
     creds = credentials()
     token = base64.b64encode(f"{creds['publicKey']}:{creds['secretKey']}".encode("utf-8")).decode("ascii")
     headers = {"Authorization": f"Basic {token}", "Accept": "application/json"}
@@ -1651,28 +1700,27 @@ def episodes(since: str, skill: str | None = None, trace_id: str | None = None) 
         roots = [
             row
             for row in rows
-            if row.get("name") == TURN_NAME and _is_root(row)
+            if row.get("name") in turn_names and _is_root(row)
         ]
     else:
-        root_rows = _fetch_observation_rows(
-            {
-                "fields": LATEST_FIELDS,
-                "parseIoAsJson": "false",
-                "fromStartTime": _format_timestamp(start),
-                "toStartTime": _format_timestamp(end),
-                "environment": ENVIRONMENT,
-                "userId": USER_ID,
-                "name": TURN_NAME,
-                "isRootObservation": "true",
-                "limit": str(PAGE_SIZE),
-            },
-            headers,
-        )
+        parameters = {
+            "fields": LATEST_FIELDS,
+            "parseIoAsJson": "false",
+            "fromStartTime": _format_timestamp(start),
+            "toStartTime": _format_timestamp(end),
+            "environment": ENVIRONMENT,
+            "userId": USER_ID,
+            "isRootObservation": "true",
+            "limit": str(PAGE_SIZE),
+        }
+        if len(turn_names) == 1:
+            parameters["name"] = turn_names[0]
+        root_rows = _fetch_observation_rows(parameters, headers)
         epoch = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
         roots = [
             row
             for row in root_rows
-            if row.get("name") == TURN_NAME and isinstance(row.get("traceId"), str)
+            if row.get("name") in turn_names and isinstance(row.get("traceId"), str)
         ]
         roots.sort(key=lambda row: _parse_iso(row.get("startTime")) or epoch, reverse=True)
         scan_limit = EPISODE_SKILL_SCAN_LIMIT if skill is not None else EPISODE_TRACE_LIMIT
@@ -1680,6 +1728,7 @@ def episodes(since: str, skill: str | None = None, trace_id: str | None = None) 
         roots = roots[:scan_limit]
 
     if not roots:
+        label = _turn_missing_label(harness, turn_names)
         return {
             "ok": False,
             "since": _format_timestamp(start),
@@ -1697,9 +1746,9 @@ def episodes(since: str, skill: str | None = None, trace_id: str | None = None) 
             },
             "scoreSummary": {},
             "reason": (
-                f"no opencode.turn trace found for traceId {trace_id}"
+                f"no {label} trace found for traceId {trace_id}"
                 if trace_id
-                else "no opencode.turn trace found in the lookback window"
+                else f"no {label} trace found in the lookback window"
             ),
         }
 

@@ -41,7 +41,7 @@ MAX_PRINCIPLE_CHARS = 4000
 MAX_SKILL_CHARS = 10000
 
 DEFAULT_EXCLUDED_SKILLS = frozenset(
-    {"kem-mode", "design-tokens", "output-meter", "semantic-cache"}
+    {"kem-mode", "output-meter", "semantic-cache"}
 )
 
 SHELL_TOOLS = frozenset(

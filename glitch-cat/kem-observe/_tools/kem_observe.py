@@ -96,6 +96,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--session",
         help="Open the newest turn for this session id (session-scoped --last).",
     )
+    open_command.add_argument(
+        "--harness",
+        choices=("opencode", "pi", "agy", "all"),
+        default="opencode",
+        help="Harness turn roots to search when using --last/--session (default: opencode).",
+    )
 
     last = command("last", "Show the newest turn as a ready-to-open timeline link.")
     last.add_argument(
@@ -105,6 +111,12 @@ def build_parser() -> argparse.ArgumentParser:
     last.add_argument(
         "--session",
         help="Only the newest turn for this session id (Langfuse-side filter).",
+    )
+    last.add_argument(
+        "--harness",
+        choices=("opencode", "pi", "agy", "all"),
+        default="opencode",
+        help="Harness turn roots to search (default: opencode).",
     )
 
     episodes_command = command(
@@ -127,6 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
     episodes_command.add_argument(
         "--trace",
         help="Only this trace id.",
+    )
+    episodes_command.add_argument(
+        "--harness",
+        choices=("opencode", "pi", "agy", "all"),
+        default="opencode",
+        help="Harness turn roots to search (default: opencode).",
     )
 
     score = command(
@@ -674,6 +692,9 @@ def _dispatch(
     if command == "last":
         since = _normalize_since(args.since, default_minutes=LATEST_LOOKBACK_MINUTES)
         session = _validate_id(getattr(args, "session", None), "--session")
+        harness = getattr(args, "harness", "opencode")
+        if harness != "opencode":
+            return _invoke(deploy.latest_trace, since, session, harness=harness)
         return _invoke(deploy.latest_trace, since, session)
     if command == "open":
         if args.last and getattr(args, "trace", None):
@@ -692,7 +713,11 @@ def _dispatch(
         trace = None
         if args.last or session:
             since = _normalize_since(None, default_minutes=LATEST_LOOKBACK_MINUTES)
-            found = _invoke(deploy.latest_trace, since, session)
+            harness = getattr(args, "harness", "opencode")
+            if harness != "opencode":
+                found = _invoke(deploy.latest_trace, since, session, harness=harness)
+            else:
+                found = _invoke(deploy.latest_trace, since, session)
             if not found.get("ok"):
                 raise CliError(EXIT_RUNTIME, "no trace found for that session in the lookback window", found)
             trace = found["trace"]
@@ -709,6 +734,9 @@ def _dispatch(
         since = _normalize_since(args.since, default_minutes=LATEST_LOOKBACK_MINUTES)
         skill = _validate_id(args.skill, "--skill")
         trace_id = _validate_id(args.trace, "--trace")
+        harness = getattr(args, "harness", "opencode")
+        if harness != "opencode":
+            return _invoke(deploy.episodes, since, skill, trace_id, harness=harness)
         return _invoke(deploy.episodes, since, skill, trace_id)
     if command == "score":
         if not math.isfinite(args.value):

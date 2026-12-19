@@ -107,11 +107,11 @@ class TestCheckReadmes(unittest.TestCase):
         self.assertIn("FAIL h1-too-long", proc.stdout)
 
     def test_depth4_skill_detected(self):
-        deep = self.root / "glitch-cat" / "kem-pi" / "skills" / "guard-hooks-pi"
-        write(deep / "SKILL.md", "---\nname: guard-hooks-pi\ndescription: demo\n---\n")
+        deep = self.root / "glitch-cat" / "alpha" / "skills" / "deep-skill"
+        write(deep / "SKILL.md", "---\nname: deep-skill\ndescription: demo\n---\n")
         proc = self.run_checker()
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("missing-skill-readme glitch-cat/kem-pi/skills/guard-hooks-pi", proc.stdout)
+        self.assertIn("missing-skill-readme glitch-cat/alpha/skills/deep-skill", proc.stdout)
 
     def test_nested_archived_readme_exempt(self):
         user = getpass.getuser()

@@ -326,7 +326,7 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "conversationId": session_id,
                 "invocationNum": 2,
                 "initialNumSteps": 4,
-                "lastUserInput": "apply code-decides with apiv-loop and use verification plus `memory`",
+                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus `memory`",
             }
         )
         steps = pos.get("injectSteps", [])
@@ -334,8 +334,8 @@ class AgyKemModeHookTest(unittest.TestCase):
         self.assertEqual(len(steps), 3)
         texts = [s["systemMessage"]["systemMessage"] for s in steps]
         self.assertTrue(texts[0].startswith("[kem mode:principle:code-decides]\n"))
-        self.assertTrue(texts[1].startswith("[kem mode:skill:apiv-loop]\n"))
-        self.assertIn("launch a fresh lead from the plan", texts[1])
+        self.assertTrue(texts[1].startswith("[kem mode:skill:kem-apiv-loop]\n"))
+        self.assertIn(".apiv/<slug>.md", texts[1])
         self.assertNotIn("[truncated", texts[1])
         self.assertTrue(texts[2].startswith("[kem mode:skill:verification]\n"))
 
@@ -345,7 +345,7 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "conversationId": session_id,
                 "invocationNum": 3,
                 "initialNumSteps": 4,
-                "lastUserInput": "apply code-decides with apiv-loop and use verification plus `memory`",
+                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus `memory`",
             }
         )
         self.assertNotIn("injectSteps", repeat)
@@ -370,7 +370,7 @@ class AgyKemModeHookTest(unittest.TestCase):
             [
                 "preamble",
                 "principle:code-decides",
-                "skill:apiv-loop",
+                "skill:kem-apiv-loop",
                 "skill:verification",
                 "skill:memory",
             ],
@@ -435,14 +435,14 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "conversationId": session_id,
                 "invocationNum": 2,
                 "initialNumSteps": 4,
-                "lastUserInput": "ok lets use APIV loop to build that",
+                "lastUserInput": "ok lets use kem apiv loop to build that",
             }
         )
         steps = pos.get("injectSteps", [])
         self.assertEqual(len(steps), 1)
         text = steps[0]["systemMessage"]["systemMessage"]
-        self.assertTrue(text.startswith("[kem mode:skill:apiv-loop]\n"))
-        self.assertIn("launch a fresh lead from the plan", text)
+        self.assertTrue(text.startswith("[kem mode:skill:kem-apiv-loop]\n"))
+        self.assertIn(".apiv/<slug>.md", text)
         self.assertNotIn("[truncated", text)
 
     # --- 7. PreToolUse guard-hooks gate -----------------------------------

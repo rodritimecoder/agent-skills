@@ -7,8 +7,8 @@ observability plugin. Langfuse owns telemetry capture, observation storage, trac
 token/cost accounting, and the stock UI. This skill owns lifecycle commands, private
 configuration, health checks, and proof queries only.
 
-Non-goals: custom viewer, custom capture plugin, SQLite trace store, Langfuse clone,
-Langfuse Cloud, AI Gateway/model rerouting, tailnet exposure, Agy/T3 Antigravity adapter.
+Non-goals: custom viewer, custom capture plugin inside this skill, SQLite trace store,
+Langfuse clone, Langfuse Cloud, AI Gateway/model rerouting, tailnet exposure.
 
 ## Topology
 
@@ -57,7 +57,9 @@ restore both together.
 - `up() -> dict`, `down() -> dict`, `status() -> dict`, `doctor() -> dict`
 - `credentials() -> dict`
 - `verify_observations(nonce: str, since: str) -> dict`
-- `latest_trace(since: str) -> dict` (newest `opencode.turn` + per-trace usage/tool/error rollup)
+- `latest_trace(since: str, session=None, harness="opencode") -> dict` (newest turn matching `harness` + per-trace usage/tool/error rollup)
+- `fetch_trace_rows(trace_id: str) -> dict` (accepts any root in `ALL_TURN_NAMES`: OpenCode `opencode.turn`, Pi `Conversational Turn` / `Subagent Turn`, Agy `agy.turn`)
+- `episodes(since: str, skill=None, trace_id=None, harness="opencode") -> dict`
 
 `up` treats a container that reports `running` with no live process (`Pid == 0`, or a
 nonzero `Pid` whose host process no longer exists) as stale:
@@ -202,5 +204,8 @@ The plugin stores prompts, assistant messages, reasoning, and tool inputs/output
 Langfuse. Loopback is a network boundary, not a data-classification guarantee. Disable
 tracing for sensitive sessions. There is no tailnet exposure and no custom UI/capture path.
 
-Agy and T3 Antigravity support are a later adapter milestone after OpenCode/T3 inheritance
-is proven. v1 makes no promise of complete T3 subagent-tree parity.
+Pi (`@langfuse/pi-observability-plugin`) and Antigravity (`agy-observe`) write directly to
+the same local Langfuse project and are queried read-side via `--harness {opencode,pi,agy,all}`
+(`diff` accepts any root in `ALL_TURN_NAMES`). `agy-observe` enriches generations and tool
+spans from the turn's `transcriptPath` JSONL slice (tokens, thinking, assistant output, tool
+output, exit code). v1 makes no promise of complete T3 subagent-tree parity.

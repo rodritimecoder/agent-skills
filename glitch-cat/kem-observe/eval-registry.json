@@ -10,11 +10,5 @@
     "cwd": ".",
     "timeoutSeconds": 300,
     "scoreName": "verification"
-  },
-  "apiv-loop": {
-    "command": ["python3", "-m", "unittest", "discover", "-s", "glitch-cat/apiv-loop/tests", "-p", "test_*.py"],
-    "cwd": ".",
-    "timeoutSeconds": 300,
-    "scoreName": "verification"
   }
 }

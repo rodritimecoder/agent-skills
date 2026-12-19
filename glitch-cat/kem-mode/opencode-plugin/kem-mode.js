@@ -30,7 +30,6 @@ const MAX_PRINCIPLE_CHARS = 4000;
 const MAX_SKILL_CHARS = 10000;
 const DEFAULT_EXCLUDED_SKILLS = new Set([
   "kem-mode",
-  "design-tokens",
   "output-meter",
   "semantic-cache",
 ]);

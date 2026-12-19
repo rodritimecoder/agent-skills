@@ -86,7 +86,6 @@ skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 | Deterministic SQLite k-hop knowledge graph and hybrid RAG | `kem-graph-memory` | `<2ms` k-hop graph traversal, entity deduplication, and BM25 + vector RRF search |
 | Standing cross-session user or project memory | `memory` | "Remember this", "what did we decide last time", note recall, and wiki defrag |
 | Local Langfuse v4 tracing for OpenCode and T3 OpenCode turns | `kem-observe` | Starting, checking, proving, or disabling local OpenCode Langfuse observability |
-| Producing a simple HTML page or any design work in the Glitch Console house look | `design-tokens` | House-look tokens in `tokens.css` plus a stdlib-only renderer; you bring content, the folder brings design |
 | Checking a finished reply for filler patterns / advisory output quality | `output-meter` | Advisory, never-blocking filler-invariant score fed forward; opt-in marker, default off |
 | A repeated or near-identical query hitting the same RAG path | `semantic-cache` | Sub-10ms cosine-similarity cache bypass with a small-model judge gating every hit |
 | Stripping code comments, excuse-comments, or comments coming back after cleanup | `kem-no-comments` | Fresh read-only comment reviewer, Matt's four-category sort, constraint encodings, lint + census-baseline ratchet |

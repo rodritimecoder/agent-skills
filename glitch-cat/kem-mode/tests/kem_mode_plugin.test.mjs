@@ -161,7 +161,7 @@ check("negative control injects only preamble (no JIT)", negSystem.length === 1,
 await jitPrompt({
   sessionID: "ses-jit",
   messageID: "msg-pos",
-  prompt: { text: "apply code-decides with apiv-loop and use verification plus `memory`" },
+  prompt: { text: "apply code-decides with kem-apiv-loop and use verification plus `memory`" },
 });
 const posSystem = [{ type: "text", text: "[kem mode] already present" }];
 await jitContext({ sessionID: "ses-jit", system: posSystem });
@@ -172,8 +172,8 @@ check(
   show(posSystem[1]?.text?.slice(0, 40)),
 );
 check(
-  "JIT part 2 is skill:apiv-loop",
-  posSystem[2]?.text?.startsWith("[kem mode:skill:apiv-loop]\n"),
+  "JIT part 2 is skill:kem-apiv-loop",
+  posSystem[2]?.text?.startsWith("[kem mode:skill:kem-apiv-loop]\n"),
   show(posSystem[2]?.text?.slice(0, 40)),
 );
 check(
@@ -192,7 +192,7 @@ const jitRows = (await readFile(jitLog, "utf8"))
   .map((l) => JSON.parse(l));
 check(
   "JIT receipt log records preamble + 3 distinct kinds once",
-  jitRows.map((r) => r.kind).join(",") === "preamble,principle:code-decides,skill:apiv-loop,skill:verification",
+  jitRows.map((r) => r.kind).join(",") === "preamble,principle:code-decides,skill:kem-apiv-loop,skill:verification",
   show(jitRows.map((r) => r.kind)),
 );
 check("JIT log rows tag harness=opencode", jitRows.every((r) => r.harness === "opencode"), show(jitRows));
@@ -210,15 +210,15 @@ check("space-match negative control injects only preamble", negSpaceSystem.lengt
 await jitPrompt({
   sessionID: "ses-jit-space",
   messageID: "msg-pos-space",
-  prompt: { text: "ok lets use APIV loop to build that" },
+  prompt: { text: "ok lets use kem apiv loop to build that" },
 });
 const posSpaceSystem = [{ type: "text", text: "[kem mode] already present" }];
 await jitContext({ sessionID: "ses-jit-space", system: posSpaceSystem });
-check("space-separated APIV loop injects skill:apiv-loop", posSpaceSystem.length === 2, `got ${posSpaceSystem.length}`);
+check("space-separated kem apiv loop injects skill:kem-apiv-loop", posSpaceSystem.length === 2, `got ${posSpaceSystem.length}`);
 check(
-  "space-separated JIT part is skill:apiv-loop with full Part 7 handoff",
-  posSpaceSystem[1]?.text?.startsWith("[kem mode:skill:apiv-loop]\n") &&
-    posSpaceSystem[1]?.text?.includes("launch a fresh lead from the plan"),
+  "space-separated JIT part is skill:kem-apiv-loop with v2.1 loop",
+  posSpaceSystem[1]?.text?.startsWith("[kem mode:skill:kem-apiv-loop]\n") &&
+    posSpaceSystem[1]?.text?.includes(".apiv/<slug>.md"),
   show(posSpaceSystem[1]?.text?.slice(0, 80)),
 );
 

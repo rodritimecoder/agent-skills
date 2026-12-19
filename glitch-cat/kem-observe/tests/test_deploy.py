@@ -1270,6 +1270,93 @@ class ObservationProofTest(IsolatedHomeTest):
             {"verification": {"count": 1, "mean": 1.0, "min": 1.0, "max": 1.0}},
         )
 
+    def test_latest_trace_supports_pi_harness_roots(self) -> None:
+        captured_queries: list[dict[str, list[str]]] = []
+        pi_root = {
+            "id": "obs-pi-1",
+            "traceId": "trace-pi-1",
+            "name": "Conversational Turn",
+            "type": "AGENT",
+            "startTime": "2026-11-01T00:05:00Z",
+            "endTime": "2026-11-01T00:05:02Z",
+            "sessionId": "pi-ses-1",
+            "userId": "rodri",
+            "isRootObservation": True,
+        }
+        opencode_root = {
+            "id": "obs-oc-1",
+            "traceId": "trace-oc-1",
+            "name": "opencode.turn",
+            "type": "AGENT",
+            "startTime": "2026-11-01T00:06:00Z",
+            "endTime": "2026-11-01T00:06:01Z",
+            "sessionId": "oc-ses-1",
+            "userId": "rodri",
+            "isRootObservation": True,
+        }
+
+        def fake_http(url: str, *, headers=None, parse_json=False) -> dict:
+            query = parse_qs(urlsplit(url).query)
+            captured_queries.append(query)
+            if query.get("traceId"):
+                return {"data": []}
+            return {"data": [opencode_root, pi_root]}
+
+        with (
+            patch.object(deploy, "_utcnow", return_value=self.now),
+            patch.object(deploy, "_http_request", side_effect=fake_http),
+        ):
+            result = deploy.latest_trace(self.since, harness="pi")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["trace"]["traceId"], "trace-pi-1")
+        self.assertEqual(result["trace"]["harness"], "pi")
+        self.assertNotIn("name", captured_queries[0])
+
+    def test_latest_trace_supports_agy_and_rejects_unknown_harness(self) -> None:
+        captured_queries: list[dict[str, list[str]]] = []
+        agy_root = {
+            "id": "obs-agy-1",
+            "traceId": "trace-agy-1",
+            "name": "agy.turn",
+            "type": "AGENT",
+            "startTime": "2026-11-01T00:05:00Z",
+            "endTime": "2026-11-01T00:05:02Z",
+            "sessionId": "agy-ses-1",
+            "userId": "rodri",
+            "isRootObservation": True,
+        }
+
+        def fake_http(url: str, *, headers=None, parse_json=False) -> dict:
+            query = parse_qs(urlsplit(url).query)
+            captured_queries.append(query)
+            if query.get("traceId"):
+                return {"data": []}
+            return {"data": [agy_root]}
+
+        with (
+            patch.object(deploy, "_utcnow", return_value=self.now),
+            patch.object(deploy, "_http_request", side_effect=fake_http),
+        ):
+            result = deploy.latest_trace(self.since, harness="agy")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["trace"]["traceId"], "trace-agy-1")
+        self.assertEqual(result["trace"]["harness"], "agy")
+        self.assertEqual(captured_queries[0].get("name"), ["agy.turn"])
+
+        with (
+            patch.object(deploy, "_utcnow", return_value=self.now),
+            self.assertRaises(deploy.DeploymentError),
+        ):
+            deploy.latest_trace(self.since, harness="unknown")
+
+    def test_fetch_trace_rows_accepts_pi_and_agy_roots(self) -> None:
+        for name in ("Conversational Turn", "Subagent Turn", "agy.turn"):
+            root = {"id": "root-1", "traceId": "t-1", "name": name, "parentObservationId": None}
+            with patch.object(deploy, "_http_request", return_value={"data": [root]}):
+                found_root, rows = deploy.fetch_trace_rows("t-1")
+            self.assertEqual(found_root["name"], name)
+            self.assertEqual(len(rows), 1)
+
     def test_no_legacy_trace_endpoint_is_used(self) -> None:
         source = DEPLOY_PATH.read_text(encoding="utf-8")
         self.assertNotIn("/api/public/" + "traces", source)

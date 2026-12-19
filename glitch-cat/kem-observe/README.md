@@ -2,9 +2,11 @@
 
 Skill contract: [SKILL.md](./SKILL.md).
 
-Local Langfuse v4 operations for OpenCode, inherited by T3 delegates that use the OpenCode
-provider. Langfuse owns capture, the trace tree, token/cost data, and the stock UI. This skill
-is the deployment and lifecycle wrapper around the official OpenCode observability plugin.
+Local Langfuse v4 operations for OpenCode (inherited by T3 delegates using the OpenCode
+provider), plus read-side queries for Pi (`@langfuse/pi-observability-plugin`) and Antigravity
+(`agy-observe`). Langfuse owns capture, the trace tree, token/cost data, and the stock UI.
+This skill is the deployment and lifecycle wrapper around local Langfuse and the official
+OpenCode observability plugin.
 
 **There is no custom viewer and no custom capture code.** Do not add a SQLite trace store,
 a capture plugin, or a Langfuse clone. Model traffic is not rerouted through an AI gateway.
@@ -41,11 +43,14 @@ kem-observe last --session SES_ID   # that session's newest turn, not just the n
 kem-observe open --session SES_ID   # open that session's newest turn in the Timeline view
 ```
 
-`last` selects the newest `opencode.turn` for `environment=development` and `userId=rodri`
-from Observations API v2, then rolls up generation usage and tool/error counts for that
-trace. It is a lookup and a URL, not a viewer. With `--session SES_ID` the `sessionId` filter is
-applied by Observations API v2, so a newer builder or nonce turn cannot displace the turn you are
-joining — an unmatched session reports failure instead of silently showing a different turn.
+`last` selects the newest turn for `environment=development` and `userId=rodri` from
+Observations API v2, then rolls up generation usage and tool/error counts for that trace.
+Pass `--harness {opencode,pi,agy,all}` (default `opencode`) on `last`, `open`, or `episodes`
+to target OpenCode (`opencode.turn`), Pi (`Conversational Turn` / `Subagent Turn`),
+Antigravity (`agy.turn`), or all three. It is a lookup and a URL, not a viewer. With
+`--session SES_ID` the `sessionId` filter is applied by Observations API v2, so a newer
+builder or nonce turn cannot displace the turn you are joining — an unmatched session reports
+failure instead of silently showing a different turn.
 
 Reading a trace follows the Kem loop (kem-mode `observability-trace`): open the failed run's
 trace before reprompting, find the earliest wrong step (prompt, tool, or context), fix that
@@ -126,9 +131,9 @@ never falls back to the removed legacy trace API.
 | `down` | Stop/remove containers only; never `-v` | Podman Compose |
 | `status [--json]` | Read-only service/config summary | None |
 | `doctor [--json]` | Read-only versions, ports, health, permissions, ownership, env warnings | None |
-| `open [--last | --trace ID | --session SES_ID]` | Open `http://127.0.0.1:3000`, the newest turn's timeline, one trace's timeline, or a session's newest turn | Service healthy |
-| `last [--since TIME] [--session SES_ID] [--json]` | Read the newest turn (or that session's newest) and roll up its usage; print a timeline URL | Service and tracing enabled |
-| `episodes [--skill NAME] [--trace ID] [--since TIME] [--json]` | Segment recent turns into skill episodes and roll up each; read-only | Service and tracing enabled |
+| `open [--last | --trace ID | --session SES_ID] [--harness opencode|pi|agy|all]` | Open `http://127.0.0.1:3000`, the newest turn's timeline, one trace's timeline, or a session's newest turn | Service healthy |
+| `last [--since TIME] [--session SES_ID] [--harness opencode|pi|agy|all] [--json]` | Read the newest turn (or that session's newest) and roll up its usage; print a timeline URL | Service and tracing enabled |
+| `episodes [--skill NAME] [--trace ID] [--since TIME] [--harness opencode|pi|agy|all] [--json]` | Segment recent turns into skill episodes and roll up each; read-only | Service and tracing enabled |
 | `score --trace ID --name NAME --value N --comment TEXT [--skill NAME] [--observation ID] [--json]` | POST a caller-supplied check result as a trace score + append to local ledger | Service and tracing enabled |
 | `diff --trace A --trace B [--skill NAME] [--json]` | Read-only alignment of two traces' steps (repeat `--trace` exactly twice; `--skill` = first matching episode only); writes nothing | Service and tracing enabled |
 | `evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Run the skill's registry check (argv only) and record its exit-mapped value as a trace score + ledger entry, with provenance comment | Registered skill in `eval-registry.json`; service and tracing enabled |
@@ -217,15 +222,21 @@ That removes the Compose project's containers, network, and named volumes. A lat
 `kem-observe setup` starts a fresh data set. Do not run this procedure merely to restart,
 upgrade, disable tracing, or recover a missing env file.
 
-## T3 inheritance and roadmap
+## Multi-harness support (OpenCode, Pi, Agy)
 
-T3 delegates using the OpenCode provider load the same global OpenCode configuration and
-official plugin, so their turns arrive in the same local Langfuse project. No T3-specific
-capture code is added. v1 does not promise full T3 subagent-tree parity; the required proof
-is a real delegate turn with its own nonce.
+- **OpenCode / T3-through-OpenCode:** loads the global OpenCode configuration and official
+  `@langfuse/opencode-observability-plugin@0.7.0` (`opencode.turn`).
+- **Pi (`--harness pi`):** uses `@langfuse/pi-observability-plugin` (`Conversational Turn` /
+  `Subagent Turn`), queried read-side by `kem-observe`.
+- **Antigravity (`--harness agy`):** uses the standalone `agy-observe` hook adapter
+  (`agy.turn`), exporting OTel spans over loopback OTLP/HTTP and enriching generations and
+  tool spans from the turn's `transcriptPath` JSONL slice (tokens, thinking, assistant output,
+  tool output, exit code). Install/check it from its own checkout (`agy-observe install`,
+  `agy-observe status --json`).
+- **Cross-harness `diff`:** accepts any root observation in `ALL_TURN_NAMES`.
 
-Agy and the T3 Antigravity provider are later-roadmap adapters. They are deliberately absent
-from v1 and must not silently route to another provider or capture path.
+No T3-specific capture code is added. v1 does not promise full T3 subagent-tree parity; the
+required OpenCode proof is a real delegate turn with its own nonce.
 
 ## Layout and checks
 

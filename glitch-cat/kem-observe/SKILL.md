@@ -1,19 +1,21 @@
 ---
 name: kem-observe
 description: >
-  Operate local Langfuse observability for OpenCode and T3 turns that use the OpenCode provider.
+  Operate local Langfuse observability for OpenCode, Pi, and Antigravity (`agy`) harnesses.
   Use when setting up, checking, proving, opening, or disabling local tracing. Langfuse owns
-  capture and the stock UI; this skill only manages the deployment and official plugin config.
+  capture and the stock UI; this skill manages the deployment, official OpenCode plugin config,
+  and read-side queries across OpenCode, Pi, and `agy-observe`.
 compatibility: "Python 3.10+, Node >=22, OpenCode >=2.0.4, Podman Compose; Linux loopback."
 allowed-tools: "Bash(kem-observe:*) Bash(opencode:*) Read"
 ---
 
 # Kem Observe
 
-A thin operator skill around local **Langfuse v4.85.0** and the official
-**`@langfuse/opencode-observability-plugin@0.7.0`**. Langfuse captures the trace tree and
-renders the stock UI. This skill adds no viewer, capture plugin, trace database, or model
-traffic proxy.
+A thin operator skill around local **Langfuse v4.85.0**, the official
+**`@langfuse/opencode-observability-plugin@0.7.0`**, **`@langfuse/pi-observability-plugin`**
+(Pi harness), and **`agy-observe`** (Antigravity CLI hook adapter with transcript-backed
+parity). Langfuse captures the trace tree and renders the stock UI. This skill adds no viewer,
+capture plugin, trace database, or model traffic proxy.
 
 ## Step map (D/P/H)
 
@@ -101,9 +103,9 @@ reasoning, tool inputs/outputs), a different record from creator-vault ASR trans
 | `kem-observe down` | Stop/remove containers; never remove volumes |
 | `kem-observe status [--json]` | Read-only service and OpenCode config summary |
 | `kem-observe doctor [--json]` | Versions, ports, health, permissions, ownership, env warnings |
-| `kem-observe open [--last | --trace ID | --session SES_ID]` | Open `http://127.0.0.1:3000`, the newest turn's timeline, one trace's timeline, or a session's newest turn |
-| `kem-observe last [--since TIME] [--session SES_ID] [--json]` | Newest turn (or that session's newest): time, duration, tokens, tool count, timeline URL |
-| `kem-observe episodes [--skill NAME] [--trace ID] [--since TIME] [--json]` | Read-side skill-episode segmentation + rollup over recent turns |
+| `kem-observe open [--last | --trace ID | --session SES_ID] [--harness opencode|pi|agy|all]` | Open `http://127.0.0.1:3000`, the newest turn's timeline, one trace's timeline, or a session's newest turn |
+| `kem-observe last [--since TIME] [--session SES_ID] [--harness opencode|pi|agy|all] [--json]` | Newest turn (or that session's newest): time, duration, tokens, tool count, timeline URL |
+| `kem-observe episodes [--skill NAME] [--trace ID] [--since TIME] [--harness opencode|pi|agy|all] [--json]` | Read-side skill-episode segmentation + rollup over recent turns |
 | `kem-observe score --trace ID --name NAME --value N --comment TEXT [--skill NAME] [--json]` | Record a caller-supplied external check as a trace score (POST + local ledger) |
 | `kem-observe diff --trace ID --trace ID [--skill NAME] [--json]` | Read-side alignment of two traces' `GENERATION`/`TOOL` steps (repeat `--trace` exactly twice); no capture, writes nothing |
 | `kem-observe evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Explicitly run a skill's registry check and record its exit-mapped value as a trace score (with provenance comment) |
@@ -132,12 +134,20 @@ environment secrets are never printed.
   `README.md` and requires an explicit backup decision.
 - Do not expose either loopback port to the tailnet in v1.
 
-## T3 and later harnesses
+## Multi-harness support (OpenCode, Pi, Agy)
 
-A T3 delegate that uses the OpenCode provider inherits the global OpenCode plugin and writes
-to the same local project. No T3-specific capture code exists; v1 does not promise complete
-T3 subagent-tree parity. Agy and the T3 Antigravity provider need a later adapter after the
-OpenCode path is proven; they are not implemented here.
+- **OpenCode / T3-through-OpenCode:** managed directly by `kem-observe setup/enable/disable`
+  via `@langfuse/opencode-observability-plugin@0.7.0` (root observation `opencode.turn`).
+- **Pi (`--harness pi`):** uses the official `@langfuse/pi-observability-plugin` configured
+  in the Pi harness (root observations `Conversational Turn` and `Subagent Turn`).
+- **Antigravity (`--harness agy`):** uses the standalone `agy-observe` hook adapter
+  (root observation `agy.turn`), enriching generations and tool spans from the turn's
+  `transcriptPath` JSONL slice (tokens, thinking, assistant output, tool output, exit code).
+- **`--harness all`:** scans across all three harnesses' root turn names; `diff` accepts any
+  root in `ALL_TURN_NAMES`.
+
+`kem-observe` defaults to `--harness opencode` for backwards compatibility. No T3-specific
+capture code exists.
 
 ## AGENTS.md rule
 

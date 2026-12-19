@@ -62,11 +62,15 @@ class FakeDeploy:
     def verify_observations(self, nonce, since):
         return self._call("verify_observations", nonce, since)
 
-    def latest_trace(self, since, session=None):
-        return self._call("latest_trace", since, session)
+    def latest_trace(self, since, session=None, harness=None):
+        if harness is None:
+            return self._call("latest_trace", since, session)
+        return self._call("latest_trace", since, session, harness=harness)
 
-    def episodes(self, since, skill=None, trace_id=None):
-        return self._call("episodes", since, skill, trace_id)
+    def episodes(self, since, skill=None, trace_id=None, harness=None):
+        if harness is None:
+            return self._call("episodes", since, skill, trace_id)
+        return self._call("episodes", since, skill, trace_id, harness=harness)
 
     def record_score(
         self, trace_id, name, value, comment="", skill=None, observation_id=None, allow_duplicate=True
@@ -1428,6 +1432,46 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(code, 3)
                 self.assertEqual(json.loads(stdout.getvalue())["exit"], 3)
                 self.assertEqual(self.calls, [])
+
+    def test_harness_flag_forwards_for_last_open_and_episodes(self):
+        self.deploy.results["latest_trace"] = {
+            "ok": True,
+            "trace": {
+                "traceId": "trace-pi",
+                "uiUrl": "http://127.0.0.1:3000/project/local/traces/trace-pi?view=timeline",
+            },
+        }
+        self.deploy.results["episodes"] = {"ok": True, "episodes": []}
+        self.deploy.results["status"] = {"healthy": True, "ready": True, "status": "ok"}
+
+        code, stdout, _ = self.run_cli(
+            ["last", "--since", "2026-11-01T00:00:00Z", "--harness", "pi", "--json"]
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(stdout)["ok"])
+        self.assertEqual(
+            self.calls[-1],
+            ("deploy", "latest_trace", ("2026-11-01T00:00:00Z", None), {"harness": "pi"}),
+        )
+
+        code, _, _ = self.run_cli(["open", "--last", "--harness", "agy", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.calls[-1][1], "latest_trace")
+        self.assertEqual(self.calls[-1][3], {"harness": "agy"})
+
+        code, _, _ = self.run_cli(
+            ["episodes", "--since", "2026-11-01T00:00:00Z", "--harness", "all", "--json"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            self.calls[-1],
+            ("deploy", "episodes", ("2026-11-01T00:00:00Z", None, None), {"harness": "all"}),
+        )
+
+    def test_harness_flag_rejects_unknown_value(self):
+        with self.assertRaises(SystemExit) as ctx:
+            self.run_cli(["last", "--harness", "nope", "--json"])
+        self.assertEqual(ctx.exception.code, 2)
 
     def test_missing_sibling_module_returns_json_exit_three(self):
         stdout = io.StringIO()

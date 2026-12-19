@@ -30,8 +30,10 @@ Gateway, or tailnet exposure.
   nonce. Do not infer it from an `opencode run` trace.
 - Run all four C1-C test files, JSON validation, symlink resolution, executable-mode, and help
   checks before handoff.
-- There is no Agy/T3 Antigravity adapter in v1. Do not switch providers or invent a capture
-  path for one.
+- Read-side harness selection (`--harness {opencode,pi,agy,all}`) supports OpenCode
+  (`opencode.turn`), Pi (`Conversational Turn` / `Subagent Turn` from
+  `@langfuse/pi-observability-plugin`), and Antigravity (`agy.turn` from `agy-observe`); do
+  not add a duplicate capture plugin inside this skill.
 
 ## Provenance
 
