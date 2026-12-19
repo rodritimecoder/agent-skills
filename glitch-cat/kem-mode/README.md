@@ -31,6 +31,7 @@ kem-mode/
 ├── scripts/
 │   ├── build_index.py        # writes principles/INDEX.md; --check fails on drift
 │   ├── mode_cite.py          # check <artifact> [--require N] — fails on a missing citation
+│   ├── mutate.py             # stdlib mutation tester — exits 1 on surviving mutants
 │   ├── tag_steps.py          # check/suggest D/P/H step tags — [D] must resolve to an in-skill script
 │   ├── skill_fix.py          # six-tier SKILL.md audit/apply (imports the skill_fix_* libraries below)
 │   ├── skill_fix_hooks.py    # Tier 3A hook audit + prune drift guard (import-only; no CLI)

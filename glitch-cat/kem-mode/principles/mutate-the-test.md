@@ -18,6 +18,6 @@
   2. *Loose assertions:* checking existence instead of value (e.g. checking that a delivery fee exists rather than verifying the exact £3.50 amount).
   3. *Tautological mocks:* fake payment system with hardcoded `paid: true` that always succeeds.
   4. *Runtime flakiness:* non-deterministic execution passing or failing due to ambient race conditions.
-- High-trust autonomy requires tests that build into a reliable regression suite (`parallel-test-lane`); that is how you manage blast radius with confidence.
+- High-trust autonomy requires tests that build into a reliable regression suite; run `glitch-cat/kem-mode/scripts/mutate.py` to prove your tests catch real defects.
 
 **Kem:** *"There's a proper name for checking a test is correct. It's called mutation testing."* … *"It's what I showed you. You break the code on purpose and watch the test go red."* … *"If it stays green, the test is useless. It's the same idea behind test driven development. So how do you get your AI to do this?"* … *"Well, you put it somewhere it's read every time, like it's rules or a skill, or maybe you're planning sequence, and you tell it three things."* — Do You Even Mutate Tests Bro? [01:53], [01:56], [02:02], [02:11] *(ASR: `it's rules` = its rules; `you're planning sequence` = your planning sequence)*

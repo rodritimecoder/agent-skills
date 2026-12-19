@@ -78,17 +78,12 @@ skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 
 | Trigger / task shape | Skill | Use for |
 | :--- | :--- | :--- |
-| Multi-slice feature or refactor needing alignment and a plan file | `apiv-loop` | Align -> Plan -> Implement -> Verify in one loop: one `.apiv/<slug>.md` plan, one session by default, escalate only on limits (fresh lead, parallel slices, enumeration), mutation proof, 3-round fix cap |
+| Multi-slice feature or refactor needing alignment and a plan file | `kem-apiv-loop` | Align -> Plan -> Implement -> Verify in one loop: one `.apiv/<slug>.md` plan, one session by default, escalate only on limits (fresh lead, parallel slices, enumeration), mutation proof, 3-round fix cap |
 | Proving UI, browser, layout, or user-flow changes | `verification` | Hands-and-eyes Playwright/CDP checks, pixel diffs, console/network audit, PASS/FAIL artefact |
 | Refusing destructive shell commands, protecting sensitive files, or gating diffs | `guard-hooks` | Pre-execution shell safety checks, file locks (`STATE.md`, `.env`), and `check-comments` diff gate |
-| Partitioning slow pytest suites | `parallel-test-lane` | Splitting sequential-isolated vs independent parallel worker lanes |
-| Preserving verbatim session state across long runs or compaction | `state-compactor` | `.agent_state.json` + `STATE.md` fact-parity ledgers and `cgate` AST slicing |
-| Deterministic SQLite k-hop knowledge graph and hybrid RAG | `kem-graph-memory` | `<2ms` k-hop graph traversal, entity deduplication, and BM25 + vector RRF search |
-| Standing cross-session user or project memory | `memory` | "Remember this", "what did we decide last time", note recall, and wiki defrag |
-| Local Langfuse v4 tracing for OpenCode and T3 OpenCode turns | `kem-observe` | Starting, checking, proving, or disabling local OpenCode Langfuse observability |
-| Checking a finished reply for filler patterns / advisory output quality | `output-meter` | Advisory, never-blocking filler-invariant score fed forward; opt-in marker, default off |
-| A repeated or near-identical query hitting the same RAG path | `semantic-cache` | Sub-10ms cosine-similarity cache bypass with a small-model judge gating every hit |
+| Local Langfuse v4 tracing for OpenCode, Pi, and Antigravity turns | `kem-observe` | Starting, checking, proving, or disabling local Langfuse observability |
 | Stripping code comments, excuse-comments, or comments coming back after cleanup | `kem-no-comments` | Fresh read-only comment reviewer, Matt's four-category sort, constraint encodings, lint + census-baseline ratchet |
+| Mutation testing a module to prove its tests can fail | `scripts/mutate.py` | Break code on purpose and exit 1 on any surviving mutant |
 
 ### Principle routing & catalogue
 

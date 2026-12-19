@@ -40,9 +40,7 @@ MAX_JIT_ITEMS = 3
 MAX_PRINCIPLE_CHARS = 4000
 MAX_SKILL_CHARS = 10000
 
-DEFAULT_EXCLUDED_SKILLS = frozenset(
-    {"kem-mode", "output-meter", "semantic-cache"}
-)
+DEFAULT_EXCLUDED_SKILLS = frozenset({"kem-mode"})
 
 SHELL_TOOLS = frozenset(
     {"run_command", "bash", "shell", "execute_command", "run_terminal_command"}

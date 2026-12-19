@@ -161,7 +161,7 @@ check("negative control injects only preamble (no JIT)", negSystem.length === 1,
 await jitPrompt({
   sessionID: "ses-jit",
   messageID: "msg-pos",
-  prompt: { text: "apply code-decides with kem-apiv-loop and use verification plus `memory`" },
+  prompt: { text: "apply code-decides with kem-apiv-loop and use verification plus kem-no-comments" },
 });
 const posSystem = [{ type: "text", text: "[kem mode] already present" }];
 await jitContext({ sessionID: "ses-jit", system: posSystem });

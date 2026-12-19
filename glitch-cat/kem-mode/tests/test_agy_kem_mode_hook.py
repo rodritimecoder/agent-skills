@@ -326,7 +326,7 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "conversationId": session_id,
                 "invocationNum": 2,
                 "initialNumSteps": 4,
-                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus `memory`",
+                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus kem-no-comments",
             }
         )
         steps = pos.get("injectSteps", [])
@@ -345,23 +345,22 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "conversationId": session_id,
                 "invocationNum": 3,
                 "initialNumSteps": 4,
-                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus `memory`",
+                "lastUserInput": "apply code-decides with kem-apiv-loop and use verification plus kem-no-comments",
             }
         )
         self.assertNotIn("injectSteps", repeat)
 
-        # New turn (larger initialNumSteps) with backticked `memory` injects it cleanly.
-        pos_mem = hook.handle_pre_invocation(
+        pos_ver = hook.handle_pre_invocation(
             {
                 "conversationId": session_id,
                 "invocationNum": 4,
                 "initialNumSteps": 8,
-                "lastUserInput": "save this in `memory`",
+                "lastUserInput": "run `verification` now",
             }
         )
-        mem_steps = pos_mem.get("injectSteps", [])
-        self.assertEqual(len(mem_steps), 1)
-        self.assertTrue(mem_steps[0]["systemMessage"]["systemMessage"].startswith("[kem mode:skill:memory]\n"))
+        ver_steps = pos_ver.get("injectSteps", [])
+        self.assertEqual(len(ver_steps), 1)
+        self.assertTrue(ver_steps[0]["systemMessage"]["systemMessage"].startswith("[kem mode:skill:verification]\n"))
 
         rows = self._read_log()
         kinds = [r["kind"] for r in rows]
@@ -372,7 +371,7 @@ class AgyKemModeHookTest(unittest.TestCase):
                 "principle:code-decides",
                 "skill:kem-apiv-loop",
                 "skill:verification",
-                "skill:memory",
+                "skill:verification",
             ],
         )
 

@@ -28,11 +28,7 @@ const MAX_JIT_ITEMS = 3;
 // deliberate act — tests/test_loader_budget.py fails when the corpus outgrows them.
 const MAX_PRINCIPLE_CHARS = 4000;
 const MAX_SKILL_CHARS = 10000;
-const DEFAULT_EXCLUDED_SKILLS = new Set([
-  "kem-mode",
-  "output-meter",
-  "semantic-cache",
-]);
+const DEFAULT_EXCLUDED_SKILLS = new Set(["kem-mode"]);
 
 const KEM_MODE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
