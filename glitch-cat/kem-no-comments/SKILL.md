@@ -1,12 +1,6 @@
 ---
 name: kem-no-comments
-description: >
-  Strip code comments before review. Spawn a fresh read-only comment reviewer (Comment Sicko
-  pattern) who never wrote the code, categorise every comment (tautology / excuse / stale /
-  decision record), fix root causes, encode claimed constraints as types/tests/lint, move
-  decision records to ADRs, file excuses as issues, and ratchet with a lint rule plus a
-  comment census baseline. Use when asked to remove comments, run a comment cleanup, stop
-  comments coming back, or before review on code an agent wrote. Principle: no-code-comments.
+description: "Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips."
 ---
 
 # No Comments (`kem-no-comments`)

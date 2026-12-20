@@ -1,13 +1,7 @@
 ---
 name: skill-catalog
 
-description: >
-  Static frontmatter skill catalog and vectorless skill search. Build a deterministic JSONL
-  catalog (name, description, path) from canonical SKILL.md frontmatter, then search it with
-  ripgrep skill discovery plus an LLM-in-the-loop re-ranker on the :8091 llm-aux slot — no
-  embedding vectors and no :8084 embed dependency. Use this skill to rebuild the catalog, run
-  a search, or change the search contract.
-
+description: "Build and search a static frontmatter JSONL skill catalog using ripgrep plus LLM reranking (:8091), no embeddings. Use to rebuild the catalog, search it, or change its contract."
 compatibility: "Static build needs only python3 (stdlib, no PyYAML). The search arm needs the :8091 llm-aux slot answering plain /v1/chat/completions."
 allowed-tools: "Bash(python3:*) Read"
 ---

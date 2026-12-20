@@ -1,6 +1,6 @@
 ---
 name: omnicli
-description: "Exec-only Code Mode gateway over the workstation tool catalog: one `codemode{code}` plan runs JavaScript in a sandbox and calls tools as `await tools.<name>(args)`. Use when a task needs a catalog tool or a multi-call JavaScript plan."
+description: "Exec-only Code Mode gateway over the workstation tool catalog: run one `codemode{code}` JS plan calling `await tools.<name>(args)`. Use for catalog tools or multi-call JS plans."
 compatibility: "Requires Node >= 22.19.0 for QuickJS-WASM Code Mode and node:sqlite."
 ---
 

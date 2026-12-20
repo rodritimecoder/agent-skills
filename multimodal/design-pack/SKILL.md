@@ -1,6 +1,6 @@
 ---
 name: design-pack
-description: "Turn a look into a reusable pack an agent can read before it designs anything: references, a style sheet split into idea/look/feel, components drawn in every state, blocks, and one page with the code. Ships three isolated looks configured via look.json: `glitch-console` (dark terminal, 16x10 pixel sprites, Fantasque Mono, 30 fps stepped motion), `material3-expressive` (Baseline Violet #6750a4, Light + Dark tonal surface elevation, 15-step type scale, 6 spring curves, zero-dependency `motion.js` engine for shape-morphing loaders, wavy progress, and pointer ripples), and `pi-console` (dark, mono, TUI-first Pi console: 86% ink, exact character grid, functional ANSI colour, stepped motion). Use when a project needs an enforceable design system rather than a prompt, or when generated pages keep drifting off-style. Not a prompt library: it is tokens plus per-look policy plus gates that fail on drift."
+description: "Reusable, enforceable design packs (glitch-console, material3-expressive, pi-console) with tokens, states, and drift gates. Use when a project needs a strict design system instead of a prompt."
 compatibility: "Python 3.8+ for the verifier (stdlib only). Chromium/Playwright only if you want runtime checks or screenshot proofs. No server, no network."
 allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---

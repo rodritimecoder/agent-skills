@@ -1,10 +1,6 @@
 ---
 name: kem-mode
-description: >
-  Kem's operating front door, 37 steering principles, Kem-skill trigger table, hooks, and /kem-mode
-  contract. Use this skill when the operator invokes /kem-mode, says "use kem mode", "what would
-  kem do", or names a principle; or when a task needs deterministic step ownership, citation and
-  usage gates, hook dispatch, or a negative control before claiming done.
+description: "Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, \"what would kem do\", named principles, or negative-control gates."
 ---
 
 # Kem Mode (`kem-mode`)

@@ -1,17 +1,7 @@
 ---
 name: verification
 
-description: >
-  Verification Stack runner and repo harness generator: prove changes like a user instead of
-  marking your own work. Runs web CDP hands-and-eyes (trusted touch/mouse/keyboard, ARIA roles &
-  snapshots, console/network capture), pixel diff, Storybook state crawl, Sentry errors, CLI &
-  HTTP surfaces, immutable `--from-ref` passes, `--runs N` flake checks, differential old-vs-new
-  oracles (`diff`), mutation self-tests (`control`), diff-fired checks (`affected`), past-incident
-  replay (`replay`), 8-stage lifecycle audits (`audit`), and repo-local `verify-<app>` lifecycle
-  (`forge` + `maintain`). Complements `agent-browser` (agent-facing browser protocol/policy;
-  `playwright` is its CDP transport actuator), `apiv-loop` (workflow),
-  and `guard-hooks` (commit stamp & exam locks).
-
+description: "Verification runner and repo harness generator: CDP UI checks, pixel diffs, CLI/HTTP probes, flake checks, mutation controls, and replay. Use to prove changes work like a user."
 metadata:
   bins: verify-app
 compatibility: "Python 3.10+ stdlib only. Chromium CDP on :9222 (transport: `playwright-rs daemon start` — the `playwright` actuator under the `agent-browser` protocol) for web hands/eyes/states, `ffmpeg` for pixel diff, `git` for `--from-ref`/`affected`, optional Storybook & `SENTRY_AUTH_TOKEN`."

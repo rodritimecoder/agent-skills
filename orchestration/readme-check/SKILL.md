@@ -1,12 +1,6 @@
 ---
 name: readme-check
-description: >
-  Checks any repository's README face for drift against the files on disk:
-  broken relative links, machine-local absolute paths, missing landing
-  pages, and stale catalogue rows. Drive it with a small readme-check.json
-  config per repo (plain profile or skills profile with domains and
-  marker dirs). Applies across all local repos instead of a forked
-  checker per repo.
+description: "Check any repo's README files for broken relative links, machine-local absolute paths, missing landing pages, and stale catalogue rows. Use via `readme-check.json`."
 metadata:
   bins: readme-check
 compatibility: "Requires Python 3.10+. No third-party packages. Consumer repos carry a readme-check.json config."

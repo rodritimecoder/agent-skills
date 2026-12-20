@@ -1,12 +1,6 @@
 ---
 name: isolate-run
-description: >
-  Run untrusted JS/TS in a capability-gated V8 isolate (Deno) with an allow-list,
-  heap cap and wall-clock timeout. Use for model-generated snippets, policy/routing
-  scripts, scoring functions, JSON transforms and pure-JS test shards when you want
-  millisecond startup without a container. Not for native builds, git, browsers or
-  arbitrary shell work — use subagent-spaces (local Podman) for those, or hand
-  parallel coding to a T3 Code delegated task.
+description: "Run untrusted JS/TS in a capability-gated Deno V8 isolate with allow-lists, heap cap, and timeout. Use for generated snippets or pure-JS shards. Not for native builds/git/shell (use subagent-spaces)."
 metadata:
   bins: isolate-run
 compatibility: "Requires Deno 2.x (DENO_BIN overrides discovery). Python 3.10+ for the wrapper. No third-party packages. No workerd needed."

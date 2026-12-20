@@ -1,10 +1,6 @@
 ---
 name: kem-observe
-description: >
-  Operate local Langfuse observability for OpenCode, Pi, and Antigravity (`agy`) harnesses.
-  Use when setting up, checking, proving, opening, or disabling local tracing. Langfuse owns
-  capture and the stock UI; this skill manages the deployment, official OpenCode plugin config,
-  and read-side queries across OpenCode, Pi, and `agy-observe`.
+description: "Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing."
 compatibility: "Python 3.10+, Node >=22, OpenCode >=2.0.4, Podman Compose; Linux loopback."
 allowed-tools: "Bash(kem-observe:*) Bash(opencode:*) Read"
 ---

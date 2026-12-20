@@ -1,6 +1,6 @@
 ---
 name: embed-rerank
-description: "Unified local embeddings, cross-encoder reranking, and token-level MaxSim (ColBERT) scoring on this workstation. Covers the :8084 embedding slot (bge-small-en-v1.5, embeddinggemma-2, qwen3-embedding, nemotron-embed, bge-m3), the :8086 cross-encoder rerank slot (bge-reranker-v2-m3, jina-reranker-v2, jina-reranker-v1-tiny-en, qwen3-reranker-0.6b), and the :8791 ONNX ColBERT MaxSim skill router. Use when computing vector embeddings, reranking candidate documents, building or querying the ColBERT skill index, or selecting an embed/rerank slot candidate. NOT for generative chat completions (:8080), OCR (:8082), or calibrated yes/no decisions (:8083)."
+description: "Local vector embeddings (:8084), cross-encoder reranking (:8086), and ONNX ColBERT MaxSim skill router (:8791). Not for chat (:8080), OCR (:8082), or typed decisions (:8083)."
 compatibility: "Linux workstation; Vulkan llama-server on :8084/:8086 managed via model-layer; ONNX Runtime CPU MaxSim service on :8791 using /home/rodri/.venvs/colbert-router."
 allowed-tools: "Bash(python3:*) Bash(launcher.sh:*) Bash(curl:*) Bash(llama-rig:*) Read"
 ---

@@ -1,18 +1,7 @@
 ---
 name: agent-reach
 
-description: >
-  Internet and social-media research router. Use this skill when the user asks to find or
-  research anything online — even without saying "web search" — including tech and community
-  subjects such as Linux distributions, GPU and driver stacks, open-source projects, products,
-  or public sentiment. Covers auth-walled sites, video transcripts, and structured feeds:
-  Reddit, Twitter/X, LinkedIn, YouTube, Bilibili, Xiaohongshu, V2EX, Xueqiu, GitHub, RSS,
-  and web articles via Jina Reader (zero config for 6 public channels).
-
-  NOT for: writing reports, translation, or data analysis (use agent compute); posting,
-  commenting, or liking (read-only); searching this machine's own notes (use the vault's
-  `vault_index.py`).
-
+description: "Read-only online and social-media research across Reddit, X, LinkedIn, YouTube, GitHub, RSS, and web articles. Use when researching anything online. Not for posting, data analysis, or local vault search."
 compatibility: "Requires network access. Multi-backend routing via OpenCLI, dedicated CLIs, or direct APIs."
 allowed-tools: "Bash(agent-reach:*) Bash(python3:*) Bash(opencli:*) Bash(rdt:*) Bash(twitter:*) Read"
 ---

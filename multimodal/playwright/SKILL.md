@@ -1,12 +1,6 @@
 ---
 name: playwright
-description: >
-  Use when an agent must drive a real browser through official Playwright — attach over CDP, act on
-  accessible locators, generate interactive code, take screenshots, or evaluate JavaScript.
-  Agent-facing browser control through official Playwright: CDP attach, locator actionability,
-  AI-mode accessibility refs, interactive codegen, screenshots, and JavaScript evaluation. Use
-  frontend-uat for the JEV-driven user-journey workflow. Rust developers writing against the
-  playwright-rs crate get the full guide in references/playwright-rs.md.
+description: "Browser control via official Playwright: CDP attach, accessible locators, AI-mode refs, codegen, screenshots, and JS eval. Use for real-browser automation or playwright-rs guidance."
 compatibility: "Needs a Chromium CDP endpoint: the headless shell on :9222 for unattended work, or a headed Chromium on :9224 when a person must see and drive the page. Backed by official Playwright 1.64+ with zero-compile Node.js CLI."
 allowed-tools: "Bash(playwright-rs:*) Bash(fast-cdp:*) Bash(playwright:*) Bash(python3:*) Bash(npx:*) Read Write"
 ---

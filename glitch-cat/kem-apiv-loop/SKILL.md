@@ -1,9 +1,6 @@
 ---
 name: kem-apiv-loop
-description: >
-  Use for multi-step features, ports, or refactors when intent needs to be aligned before code:
-  Align -> Plan -> Implement -> Verify in one loop. Defaults to one solo session with flat plan
-  state; escalates to parallel/swarm only when a concrete limit is hit.
+description: "Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit."
 compatibility: "Pure Markdown procedure (no engine script required)."
 ---
 

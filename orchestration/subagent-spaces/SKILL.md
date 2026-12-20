@@ -1,14 +1,7 @@
 ---
 name: subagent-spaces
 
-description: >
-  Use when a build, a test suite or an untrusted script must run locally without
-  touching the host, or when parallel workers need pinned CPU and memory.
-  Isolated CPU-pinned containerised sandboxes for autonomous subagents using
-  rootless Podman: 16 CPU threads partitioned into dedicated worker slots,
-  disposable workspaces, isolation for untrusted builds and scripts, and direct
-  connection to local inference endpoints. Not for cloud-hosted runs.
-
+description: "Isolated CPU-pinned rootless Podman sandboxes for untrusted builds, test suites, or parallel local workers. Use when execution must not touch the host. Not for cloud runs."
 compatibility: "Requires the Podman container runtime, configured for rootless operation."
 allowed-tools: "Bash(subagent-spaces:*) Bash(podman:*) Bash(python3:*) Read Write"
 ---

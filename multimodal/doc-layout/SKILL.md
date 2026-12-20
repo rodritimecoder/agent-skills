@@ -1,16 +1,7 @@
 ---
 name: doc-layout
 
-description: >
-  Layout-aware document parsing: PP-DocLayoutV3 detects all 25 region types
-  (text, titles, formulas, tables, images) with boxes, polygon outlines and
-  reading order; each region is cropped and OCR'd by a VLM; output is
-  normalized Markdown. Uses a torch-free ONNX layout model plus any
-  llama.cpp / OpenAI-compatible vision endpoint. Use when a page, PDF or
-  screenshot must become structured Markdown, when figures must be extracted
-  as separate assets, when tables/formulas need type-aware handling, or when
-  multi-column layout breaks whole-page OCR.
-
+description: "Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures."
 compatibility: "Requires the PP-DocLayoutV3 ONNX model (Bei0001 export) and an OpenAI-compatible vision endpoint passed with --vlm (e.g. LightOnOCR on :8082, or an ad-hoc MiniCPM-OCR llama-server). No torch, no PaddlePaddle."
 allowed-tools: "Bash(doc-layout:*) Bash(python3:*) Read Write"
 ---

@@ -1,17 +1,6 @@
 ---
 name: gws-cli
-description: >-
-  Use this skill when working with the Google Workspace `gws` CLI: to authenticate
-  (`gws auth login` browser OAuth or `GOOGLE_APPLICATION_CREDENTIALS` for a service
-  account), to read or write Google Docs (`gws docs documents get/create/batchUpdate`
-  and the `gws docs +write` one-shot append helper), or to find, list, search, share,
-  move, copy, export and manage files, folders and shared drives in Google Drive
-  (`gws drive files list`, `drives`, `permissions`, `comments`, `revisions`). Covers
-  global and method flags (`--format`, `--dry-run`, `--sanitize`, `--params`, `--json`,
-  `--upload`, `-o/--output`, `--page-all`, `--page-limit`, `--page-delay`), security
-  rules, the zsh `!` history-expansion and JSON-quoting shell gotchas, `gws schema`
-  command discovery, and community etiquette. Always confirm with the user before a
-  write/delete command.
+description: "Google Workspace `gws` CLI for auth, Google Docs read/write, and Drive file/folder/permission management. Use for gws commands, flags, or Drive/Docs ops; confirm before writes/deletes."
 metadata:
   version: 0.22.5
   openclaw:

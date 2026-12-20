@@ -1,13 +1,6 @@
 ---
 name: kem-icm
-description: >
-  Audit and safely patch an existing code repo or skill into ICM routing and
-  Kem 6-tier compliance (step tags, trace proof, verify-for-real, fresh judge,
-  prune, hooks, and read-only comment census with ratchet baseline). Use for
-  "kem-icm this", "fix up this repo", "audit this skill", "ICM routing",
-  "docs drift", "tag my SKILL.md", or "add readme-check to this repo". Not for
-  building/restructuring knowledge workspaces (icm-architect) or blindly
-  deleting source comments (kem-no-comments).
+description: "Audit and patch existing code repos or skills for ICM routing and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments)."
 compatibility: "Requires Python 3.10+. Stdlib only. Composes tag_steps, comment_census, guard-hooks, verification, and kem-observe."
 ---
 

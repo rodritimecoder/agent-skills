@@ -1,13 +1,6 @@
 ---
 name: gemini-studio
-description: >
-  Use when a task needs Google AI Studio / Gemini free-tier hosted inference on
-  its own terms — typed calibrated decisions (JEV-style noul/choice/score via
-  structured JSON output), batched vector embeddings with Gemini Embedding 2,
-  a fast gemini-3.5-flash-lite subagent with bash tool use (500 RPD free), or
-  a hosted Antigravity managed agent that runs bash/python, manages files
-  and searches the web in a Google sandbox. This is the dedicated Gemini path,
-  branched out of openrouter-free's failover tier. Needs GEMINI_API_KEY.
+description: "Google AI Studio / Gemini free-tier hosted inference: typed decisions, Gemini embeddings, fast bash subagent, and managed sandbox. Use for dedicated Gemini API tasks (needs GEMINI_API_KEY)."
 compatibility: "Requires network access to generativelanguage.googleapis.com and GEMINI_API_KEY (already in ~/.agent_keys.env). Antigravity managed agents are preview; the Interactions API is /v1beta."
 allowed-tools: "Bash(gemini-studio:*) Bash(python3:*) Read Write"
 ---

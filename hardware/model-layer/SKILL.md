@@ -1,6 +1,6 @@
 ---
 name: model-layer
-description: "The model layer of this machine: every local model server — llm (:8080), audio (:8081), ocr (:8082), decision (:8083/:8089), embed (:8084), raon (:8085), rerank (:8086), audio-cpu (:8087), llm-aux (:8091) — with its launcher script, weights files, health check, quirks and the skills that consume it, plus the llama-swap rig (:8000) via llama-rig. Use this skill when you need to start, stop, swap, debug or health-check a local model server, or before writing code that calls one — MUST READ first. Also the place for capacity questions — whether a candidate or a context size (262k, 16GB card) fits the VRAM budget, what is resident, or what to evict. The roster is generated from ports.json; a model swap edits the manifest and re-renders — never this file."
+description: "Manage all local model servers, launchers, health checks, VRAM budget, and llama-rig swapping (:8000). Read first before starting, stopping, swapping, debugging, or calling local inference endpoints."
 metadata:
   bins: llama-rig
 allowed-tools: "Bash(llama-rig:*) Bash(python3:*) Bash(ports.py:*) Read"

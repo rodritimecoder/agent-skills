@@ -1,7 +1,7 @@
 ---
 name: local-llm
 
-description: "Query the local LLM: Inkling-2-Mini-GSQ-RCO IQ3_S on port 8080, a zero-cost, offline coder and writer served by the maya-ik2 engine on one RX 9060 XT. Use when the user says \"the local llm\", \"use the local model\", or \"write a python script\" with it, or wants drafting, refactors, long-form text, or any prompt that should not leave the machine — even when they never name the model. Also starts and health-checks the server when it is down. The full endpoint roster is model-layer; this skill is the :8080 coder itself."
+description: "Query the primary offline local LLM coder/writer on :8080 (zero-cost drafting, refactors, scripts, private prompts). Use for \"the local llm\" or offline code/text; roster/swapping is model-layer."
 
 compatibility: "Requires an AMD Radeon RX 9060 XT (gfx1200) with ROCm 10 and the maya-ik2 v1.1.84 HIP build in /home/rodri/build/maya-ik2, driven by serve/server.py. The server is NOT started by default: port 8080 is offline until launched with the skill's start command or /run/media/rodri/AI/sh/inkling-2-mini-gsq-iq3s.sh. Takes a few seconds to open the model; every expert stays resident in VRAM, so no host pool is pinned and the box's 30 GB of RAM is not the limit."
 allowed-tools: "Bash(python3:*) Bash(local-llm:*) Bash(curl:*) Read"

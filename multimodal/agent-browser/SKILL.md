@@ -1,12 +1,6 @@
 ---
 name: agent-browser
-description: >
-  Use when an agent must drive a browser through an atomic step loop
-  (observation + intention + script -> perception bundle) instead of one-shot
-  CLI verbs, with stale detection, tab ownership, a host-enforced URL/consent
-  policy, and a host-owned HOST_FACTS sidecar the agent's claims are checked
-  against. This skill owns the protocol and policy contract; browser surfaces
-  (the playwright driver over CDP, the T3 preview pane) are actuators behind it.
+description: "Atomic browser step-loop protocol (observe, intend, act -> perception bundle) with stale detection, tab ownership, and URL/consent policy. Use for agentic browser loops over playwright/CDP."
 compatibility: "CDP mode needs the playwright transport running (headless :9222 via `playwright-rs daemon start`, or headed :9224); this host attaches over CDP and never spawns a browser itself. The transport's behaviour is unchanged by this skill. T3 preview mode uses the harness's `preview_*` tools instead (see references/t3-preview.md)."
 allowed-tools: "Bash(agent-browser-step:*) Bash(playwright-rs:*) Bash(fast-cdp:*) Bash(t3-locate:*) Bash(jev:*) Bash(decision-model:*) Bash(python3:*) Read Write"
 ---

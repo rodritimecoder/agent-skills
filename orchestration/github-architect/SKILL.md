@@ -1,13 +1,7 @@
 ---
 name: github-architect
 
-description: >
-  Use when committing or pushing work, syncing repositories between machines,
-  making a repo private, shielding secrets before a push, or bootstrapping a
-  fresh workstation from GitHub. Disciplined git-sync protocol (Look, Guard,
-  Commit, Gate, Pull, Push, Report), secret and blob shielding, and zero-drive
-  workstation onboarding, driven by the `github-architect` and `git-sync` CLIs.
-
+description: "Git/GitHub hygiene via `git-sync` and `github-architect`: guarded commits, secret/blob shielding, syncing, repo privacy, and onboarding. Use when committing, pushing, or syncing repos."
 compatibility: "Requires git and an authenticated GitHub CLI."
 allowed-tools: "Bash(git:*) Bash(gh:*) Bash(github-architect:*) Bash(git-sync:*) Read Write"
 ---

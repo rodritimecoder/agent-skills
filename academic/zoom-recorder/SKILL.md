@@ -1,14 +1,7 @@
 ---
 name: zoom-recorder
 
-description: >
-  Download and transcribe Zoom cloud recordings without API admin credentials: pull the
-  transcript, the slide keyframes and the metadata from a recording link. Handles
-  passcode-protected links, and unwraps Mimecast and SafeLinks wrappers. Use when the user
-  asks to transcribe a Zoom lecture or meeting, download a Zoom recording, get the transcript
-  or VTT out of one, or extract the slides from a class recording. This is the skill
-  for a Zoom *link*; files already on disk are mined by the vault's `vault_mine.py`.
-
+description: "Download and transcribe Zoom cloud recording links (VTT transcript, slide keyframes, metadata; handles passcodes/wrappers). Use for Zoom links; local files use vault_mine.py."
 compatibility: "Requires Python 3.9+, the requests package (pip install requests), network access to Zoom cloud recordings, and ffmpeg for keyframe extraction."
 allowed-tools: "Bash(zoom-recorder:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---

@@ -1,14 +1,7 @@
 ---
 name: guard-hooks
 
-description: >
-  Deterministic pre-execution guardrails and protected-file locks. Halts destructive commands such
-  as force push and drop table, tier-gates and audits recursive rm, and blocks unauthorised
-  deletion or mutation of KeepMD, STATE.md,.env and secrets — in code, whatever the model is told.
-  Use when a command must be refused no matter what the agent was persuaded to do, to stop a wipe
-  or a force push, to protect credentials and state files, or to add a hook that always runs rather
-  than an instruction that might not.
-
+description: "Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts."
 compatibility: "Requires git to install the pre-commit hook and the optional commit-msg hook."
 allowed-tools: "Bash(guard-hooks:*) Bash(guard:*) Bash(git:*) Read Write"
 ---

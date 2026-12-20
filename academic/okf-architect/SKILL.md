@@ -1,18 +1,7 @@
 ---
 name: okf-architect
 
-description: >
-  Create, update, migrate, repair, or validate an Open Knowledge Format (OKF) v0.3 bundle,
-  including recording a verification, and answer questions from an OKF bundle reporting the
-  provenance, trust tier, freshness, and attestation status of every concept used. Use when the
-  user asks to write, generate, bootstrap, enrich, migrate, repair, or validate OKF documents or
-  a knowledge bundle; to document tables, datasets, metrics, APIs, or playbooks in OKF; to add
-  provenance, trust, lifecycle, or attested-computation fields; to check a bundle for OKF
-  conformance; or to ask what a metric, table, policy, or procedure means according to a bundle,
-  which concepts are stale, deprecated, or unverified, or for a value an Attested Computation
-  defines. Repair or recording a verification is generate mode; answer-only is consume mode and
-  does not write.
-
+description: "Create, update, migrate, repair, validate, or query Open Knowledge Format (OKF) v0.3 bundles with provenance and trust tiers. Use for OKF docs, conformance checks, or bundle Q&A."
 license: Apache-2.0
 
 compatibility: "Requires Python 3.9+ and PyYAML (pip install pyyaml). No network access needed."

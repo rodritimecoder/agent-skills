@@ -1,15 +1,7 @@
 ---
 name: ocr-cli
 
-description: >
-  LightOnOCR-3-0.8B OCR hub on :8082: transcribe documents, PDFs, slides,
-  screenshots and scans into Markdown, with optional grounding that returns typed
-  blocks, 0-1000 boxes, figure crops and chart tables. Use this skill when you need to read
-  text out of an image, screenshot or scanned page, to OCR a PDF or slide deck, or to pull
-  figures out of a page. This is the only OCR engine on the machine. To locate a
-  described object rather than read its text, use `jev box`; to coordinate a PDF
-  conversion pipeline, use doc-layout.
-
+description: "Local OCR hub (:8082) turning images, PDFs, slides, and screenshots into Markdown with optional grounding boxes and crops. Not for locating arbitrary objects (use decision-model box) or multi-column pipelines (doc-layout)."
 compatibility: "Requires an AMD Radeon RX 9060 XT GPU with Vulkan and the LightOnOCR-3-0.8B server on :8082."
 allowed-tools: "Bash(ocr:*) Bash(python3:*) Read Write"
 ---

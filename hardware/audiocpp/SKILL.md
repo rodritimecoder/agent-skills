@@ -1,13 +1,7 @@
 ---
 name: audiocpp
 
-description: >
-  Local audio intelligence: speech-to-text, text-to-speech, forced alignment and voice
-  cloning, powered by audio.cpp v0.9.8 on dual AMD Radeon RX 9060 XT GPUs. Every model runs
-  faster than real time. Use this skill when you need to transcribe a recording, turn speech
-  into text, narrate or speak text out loud to a wav file, clone a voice, align a transcript to
-  its audio, identify who spoke when, or diarize speakers.
-
+description: "Local speech-to-text, text-to-speech, forced alignment, diarization, and voice cloning. Use for transcribing, narrating, cloning, or aligning audio locally."
 compatibility: "Requires Dual AMD Radeon RX 9060 XT GPUs with Vulkan and the audio.cpp v0.9.8 binary."
 allowed-tools: "Bash(audiocpp:*) Bash(python3:*) Read Write"
 ---

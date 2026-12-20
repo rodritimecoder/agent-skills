@@ -1,14 +1,7 @@
 ---
 name: markitdown-cli
 
-description: >
-  Use when you must read a file the agent cannot open, or turn it into Markdown with MarkItDown
-  (markitdown-cli, scripts/markitdown_cli.py): PDF, DOCX, PPTX, XLSX, XLS (URL-based/sniffed), EPUB, Outlook .msg,
-  HTML, CSV, TSV, JSON, XML, YAML (TSV/XML/YAML: sniffed plain-text passthrough), ipynb, ZIP, images, or a URL (YouTube, Wikipedia, RSS, Bing).
-  One file to stdout, -o to a path, -r over a tree, -i - from stdin. Token-saving flags --outline,
-  --section, --grep, -p heading,words -n 15, --table. Scans and screenshots: --ocr against a local
-  vision model. Legacy binary .doc/.ppt are not converted — save as .docx/.pptx first.
-
+description: "Convert PDF, DOCX, PPTX, XLSX, HTML, EPUB, CSV, images, archives, or URLs into Markdown (with --ocr for scans). Use to read unsupported file types. Legacy .doc/.ppt not supported."
 compatibility: "Requires the markitdown package. OCR needs a local OpenAI-compatible server (MARKITDOWN_OCR_BASE_URL); the optional LLM clients (--llm-client {openai,azure,anthropic}) need the corresponding API key (e.g. ANTHROPIC_API_KEY for anthropic)."
 allowed-tools: "Bash(markitdown-cli:*) Bash(python3:*) Read Write"
 ---

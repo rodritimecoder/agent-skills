@@ -1,6 +1,6 @@
 ---
 name: llama-build
-description: "Keep the upstream llama.cpp checkout and its llama-server binaries current, remember model-specific patches, and map every build, fork and prebuilt dist to the launcher or rig macro that serves it. Use when the user wants to update llama.cpp, rebuild llama-server, check is my llama build stale / which binary the rig is using, ask where a build lives or which fork produced a binary, or record a patch for a model. Reports checkout HEAD, drift vs origin/master, every build tree's commit/build, and which binary the llama-swap rig resolves to — then rebuilds a tree only from a clean checkout with --ff-only. Read-only by default; never force, reset, commit, switch branches, or flip the rig config."
+description: "Track, update, and rebuild upstream llama.cpp trees and record model-specific patches mapped to rig binaries. Use to check staleness, locate builds, or rebuild cleanly (--ff-only). Read-only by default."
 allowed-tools: "Bash(git:*) Bash(cmake:*) Bash(python3:*) Read"
 ---
 
