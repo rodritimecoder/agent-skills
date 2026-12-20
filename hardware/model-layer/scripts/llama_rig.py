@@ -470,7 +470,7 @@ def cmd_status():
 
 
 def _spawn_detached(cmd, out, description):
-    """Spawn a server in its own systemd user scope when available so caller cgroup teardown cannot kill it."""
+    """Spawn a server as a transient systemd user service so caller cgroup teardown cannot kill it."""
     systemd_run = shutil.which("systemd-run")
     has_user_bus = bool(
         os.environ.get("DBUS_SESSION_BUS_ADDRESS")
@@ -478,22 +478,20 @@ def _spawn_detached(cmd, out, description):
     )
     if systemd_run and has_user_bus:
         try:
-            return subprocess.Popen(
-                [
-                    systemd_run,
-                    "--user",
-                    "--scope",
-                    "--quiet",
-                    f"--description={description}",
-                    "--",
-                    "sh",
-                    "-c",
-                    cmd,
-                ],
-                stdout=out,
-                stderr=out,
-                start_new_session=True,
-            )
+            args = [
+                systemd_run,
+                "--user",
+                "--collect",
+                "--quiet",
+                f"--description={description}",
+                f"--property=WorkingDirectory={os.getcwd()}",
+            ]
+            log_path = getattr(out, "name", None)
+            if isinstance(log_path, str) and log_path:
+                args.append(f"--property=StandardOutput=append:{log_path}")
+                args.append(f"--property=StandardError=append:{log_path}")
+            args += ["--", "sh", "-c", cmd]
+            return subprocess.Popen(args, stdout=out, stderr=out, start_new_session=True)
         except OSError:
             pass
     return subprocess.Popen(cmd, shell=True, stdout=out, stderr=out, start_new_session=True)
