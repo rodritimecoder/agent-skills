@@ -1,0 +1,75 @@
+{
+  "created_at": "2026-12-21T03:14:21Z",
+  "decisions": [],
+  "facts": {
+    "check_packet": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": {
+        "builder_session": "ses_d6968b1c2ffeXw8M2dOCQixlKF",
+        "sha256": "56595feaa995b2c381c99e523fc3eb282991c4a244cfe9104b2840d3ab10cb76",
+        "spec": "glitch-cat/kem-mode/SKILL.md"
+      }
+    },
+    "pass1.candidates": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 0
+    },
+    "pass1.errors": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 0
+    },
+    "pass1.steps": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 5
+    },
+    "pass1.untagged": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 0
+    },
+    "pass2.failing": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 0
+    },
+    "pass3.stale": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": 1
+    },
+    "scripts.unreferenced": {
+      "round": 1,
+      "updated_at": "2026-12-21T03:14:21Z",
+      "value": []
+    }
+  },
+  "failure_log": [],
+  "next_round": 2,
+  "rounds": [
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "6141251accf0",
+      "round": 1,
+      "stale": 1,
+      "trigger": "audit",
+      "ts": "2026-12-21T03:14:21Z",
+      "untagged": 0,
+      "verify_failing": 0
+    }
+  ],
+  "skill": "glitch-cat/kem-mode/SKILL.md",
+  "tasks_completed": [],
+  "tasks_open": [
+    {
+      "key": "stale:57:/kem-icm/scripts/skill_fix.py",
+      "text": "line 57: [script-token] /kem-icm/scripts/skill_fix.py"
+    }
+  ],
+  "updated_at": "2026-12-21T03:14:21Z",
+  "version": "1.0"
+}
