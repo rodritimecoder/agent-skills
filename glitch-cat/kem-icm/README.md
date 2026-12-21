@@ -1,11 +1,13 @@
 # kem-icm — Repo Health, README Drift & Kem 6-Tier Auditor
 
 Unified owner replacing `repo-fixup` and `kem-skill-fix`. Audits any code repo
-or skills repo read-only across ICM routing, live `readme-check` + root-skill
-coverage, satellite bundle mirrors (`skills-bundles.json`), Kem's six-tier
-`SKILL.md` pipeline, and comment-ratchet status — then installs missing
-mechanical gates safely (`--dry-run` default) without blindly overwriting prose
-or deleting source comments.
+or skills repo read-only across ICM routing, live `readme-check` + layout-tree +
+root-skill coverage, satellite bundle mirrors (`skills-bundles.json`), missing
+git hooks, Kem's six-tier `SKILL.md` pipeline, and comment-ratchet status — then
+installs missing mechanical gates safely (`--dry-run` default; `apply --write`
+scaffolds a starter `AGENTS.md`, pointers, `readme-check.json`, `.apiv/`
+gitignore, comment baseline, and guard-hooks/git-sync hooks) without blindly
+overwriting prose or deleting source comments.
 
 Contract: [SKILL.md](./SKILL.md).
 

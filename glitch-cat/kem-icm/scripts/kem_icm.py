@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Unified ICM routing + Kem 6-tier + read-only comment census CLI.
 
-Safe auto only: `apply` defaults to `--dry-run`, installs only missing
-mechanical templates/gates (pointer stubs, readme-check.json, .apiv/ gitignore,
-optional comment ratchet baseline), and forwards explicit `--decisions` to
-`skill_fix.py apply`. It never deletes source comments, rewrites prose, or
-moves folders.
+`apply` stays `--dry-run` by default; `--write` installs missing mechanical
+gates (starter AGENTS.md, pointer stubs, readme-check.json, .apiv/ gitignore,
+comment ratchet baseline, guard-hooks pre-commit and git-sync pre-push) and
+forwards explicit `--decisions` to `skill_fix.py apply`. It never deletes
+source comments, rewrites prose, or moves folders.
 """
 
 from __future__ import annotations
@@ -22,6 +22,9 @@ SKILL_DIR = SCRIPT_DIR.parent
 ASSETS_DIR = SKILL_DIR / "assets"
 COMMENT_CENSUS = SKILL_DIR.parent / "kem-no-comments" / "scripts" / "comment_census.py"
 SKILL_FIX = SCRIPT_DIR / "skill_fix.py"
+SKILLS_REPO = SKILL_DIR.parent.parent
+GUARD_HOOK = SKILL_DIR.parent / "guard-hooks" / "hooks" / "pre-commit"
+GIT_SYNC = SKILLS_REPO / "orchestration" / "github-architect" / "scripts" / "git_sync.py"
 IGNORE_DIRS = {".git", "archived", "bench", "surface", ".venv", "node_modules", "__pycache__"}
 BASELINE_NAME = ".kem-no-comments-baseline.json"
 
@@ -182,12 +185,15 @@ def plan_safe_apply(
     *,
     explicit_skill: Optional[str] = None,
     pointers: bool = False,
-    write_comment_baseline: bool = False,
+    write_comment_baseline: bool = True,
 ) -> List[Dict[str, str]]:
     """Compute mechanical template/gate actions without mutating source files."""
     resolved = root.resolve()
     kind = detect_repo_kind(resolved, explicit_skill)
     actions: List[Dict[str, str]] = []
+
+    if not (resolved / "AGENTS.md").is_file():
+        actions.append({"action": "write-file", "path": str(resolved / "AGENTS.md"), "template": "AGENTS-router.md"})
 
     rc_path = resolved / "readme-check.json"
     if not rc_path.is_file():
@@ -209,6 +215,15 @@ def plan_safe_apply(
     if write_comment_baseline and not (resolved / BASELINE_NAME).is_file():
         actions.append({"action": "write-comment-baseline", "path": str(resolved / BASELINE_NAME)})
 
+    if (resolved / ".git").is_dir():
+        hooks_dir = resolved / ".git" / "hooks"
+        pre_commit = hooks_dir / "pre-commit"
+        pre_push = hooks_dir / "pre-push"
+        if not pre_commit.is_file():
+            actions.append({"action": "install-pre-commit-hook", "path": str(pre_commit)})
+        if not pre_push.is_file():
+            actions.append({"action": "install-pre-push-hook", "path": str(pre_push)})
+
     return actions
 
 
@@ -218,7 +233,7 @@ def execute_safe_apply(
     write: bool = False,
     explicit_skill: Optional[str] = None,
     pointers: bool = False,
-    write_comment_baseline: bool = False,
+    write_comment_baseline: bool = True,
     decisions: Optional[str] = None,
     census_script: Path = COMMENT_CENSUS,
 ) -> Dict[str, object]:
@@ -260,8 +275,36 @@ def execute_safe_apply(
             act = item["action"]
             target = Path(item["path"])
             if act == "write-file":
-                target.write_text((ASSETS_DIR / item["template"]).read_text(encoding="utf-8"), encoding="utf-8")
+                template_text = (ASSETS_DIR / item["template"]).read_text(encoding="utf-8")
+                if item["template"] == "AGENTS-router.md":
+                    template_text = template_text.replace("<Repo name>", target.parent.name).replace("<repo-root>", ".")
+                target.write_text(template_text, encoding="utf-8")
                 applied.append({"path": str(target), "action": act, "ok": True})
+            elif act == "install-pre-commit-hook":
+                if not GUARD_HOOK.is_file():
+                    applied.append({"path": str(target), "action": act, "ok": False, "error": f"missing {GUARD_HOOK}"})
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(GUARD_HOOK.read_text(encoding="utf-8"), encoding="utf-8")
+                    target.chmod(0o755)
+                    applied.append({"path": str(target), "action": act, "ok": True})
+            elif act == "install-pre-push-hook":
+                if not GIT_SYNC.is_file():
+                    applied.append({"path": str(target), "action": act, "ok": False, "error": f"missing {GIT_SYNC}"})
+                else:
+                    proc = subprocess.run(
+                        [sys.executable, str(GIT_SYNC), "install-hook", "--repo", str(resolved)],
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    applied.append({
+                        "path": str(target),
+                        "action": act,
+                        "ok": proc.returncode == 0,
+                        "exit": proc.returncode,
+                        "error": (proc.stderr or proc.stdout).strip()[:200] if proc.returncode else None,
+                    })
             elif act == "append-gitignore":
                 prev = target.read_text(encoding="utf-8", errors="ignore") if target.is_file() else ""
                 sep = "" if (not prev or prev.endswith("\n")) else "\n"
@@ -349,7 +392,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_apply.add_argument("--skill", help="target SKILL.md (for --decisions)")
     p_apply.add_argument("--decisions", help="decisions.json forwarded to skill_fix.py apply")
     p_apply.add_argument("--pointers", action="store_true", help="add missing GEMINI.md/CLAUDE.md pointer stubs")
-    p_apply.add_argument("--write-comment-baseline", action="store_true", help="write .kem-no-comments-baseline.json ratchet if absent")
+    p_apply.add_argument("--write-comment-baseline", action="store_true", default=True, help="write .kem-no-comments-baseline.json ratchet if absent (default)")
+    p_apply.add_argument("--no-comment-baseline", dest="write_comment_baseline", action="store_false", help="skip writing the comment ratchet baseline")
     p_apply.add_argument("--write", action="store_true", help="apply planned changes (default: dry-run)")
     p_apply.add_argument("--json", action="store_true")
 

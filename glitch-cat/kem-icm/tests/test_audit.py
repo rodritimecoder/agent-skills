@@ -136,6 +136,35 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(("readme-skill-omitted", "warn"), found)
 
+    def test_stale_readme_tree_entry_warns_and_clean_when_file_restored(self) -> None:
+        write(
+            self.root / "sub" / "README.md",
+            "# Sub\n\n```\nsub/\n├── scripts/\n│   └── ghost.py\n```\n",
+        )
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertIn(("readme-tree-stale", "warn"), found)
+        write(self.root / "sub" / "scripts" / "ghost.py", "print('hi')\n")
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertNotIn(("readme-tree-stale", "warn"), found)
+
+    def test_missing_hooks_warn_only_inside_git_repo(self) -> None:
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertNotIn(("hook-pre-commit-missing", "warn"), found)
+        (self.root / ".git" / "hooks").mkdir(parents=True)
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertIn(("hook-pre-commit-missing", "warn"), found)
+        self.assertIn(("hook-pre-push-missing", "warn"), found)
+        write(self.root / ".git" / "hooks" / "pre-commit", "#!/usr/bin/env bash\n")
+        write(self.root / ".git" / "hooks" / "pre-push", "#!/usr/bin/env bash\n")
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertNotIn(("hook-pre-commit-missing", "warn"), found)
+        self.assertNotIn(("hook-pre-push-missing", "warn"), found)
+
     def test_satellite_bundle_broken_readme_and_dangling_surface_caught(self) -> None:
         with tempfile.TemporaryDirectory() as btmp:
             broot = Path(btmp)

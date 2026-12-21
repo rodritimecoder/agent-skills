@@ -21,7 +21,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 ROUTER_LINE_LIMIT = 60
 POINTER_LINE_LIMIT = 15
 README_CHECK = Path(__file__).resolve().parents[3] / "orchestration" / "readme-check" / "readme_check.py"
-SKIP_SKILL_ROOTS = {"archived", "surface", ".git", ".venv", "node_modules", "__pycache__"}
+SKIP_SKILL_ROOTS = {"archived", "surface", "bench", ".git", ".venv", "node_modules", "__pycache__"}
+TREE_FILE_RE = re.compile(
+    r"[├└]──\s+([A-Za-z0-9_.-]+\.(?:json|mjs|tsx|jsx|ts|js|py|sh|md|toml|yaml|yml|sql|rs|go))\b"
+)
 
 Finding = Tuple[str, str, str, str]
 
@@ -151,6 +154,54 @@ def check_readme(root: Path) -> List[Finding]:
                 "error", "readme-link",
                 f"README.md links `{rel}` which does not resolve",
                 "fix the link target or restore the file",
+            ))
+    return findings
+
+
+def check_readme_trees(root: Path) -> List[Finding]:
+    findings: List[Finding] = []
+    for readme in sorted(root.rglob("README.md")):
+        parts = readme.relative_to(root).parts
+        if any(p in SKIP_SKILL_ROOTS or p.startswith(".") for p in parts[:-1]):
+            continue
+        text = readme.read_text(encoding="utf-8", errors="ignore")
+        names: set[str] = set()
+        for block in re.findall(r"```[^\n]*\n(.*?)```", text, re.S):
+            for line in block.splitlines():
+                match = TREE_FILE_RE.search(line)
+                if match:
+                    names.add(match.group(1))
+        if not names:
+            continue
+        base = readme.parent
+        actual = {
+            p.name
+            for p in base.rglob("*")
+            if p.is_file() and not any(x in SKIP_SKILL_ROOTS for x in p.relative_to(base).parts)
+        }
+        missing = sorted(names - actual - {"README.md", "INDEX.md"})
+        rel_dir = readme.relative_to(root).parent
+        for name in missing:
+            findings.append(finding(
+                "warn", "readme-tree-stale",
+                f"{readme.relative_to(root)} layout tree lists `{name}` which is not under `{rel_dir}/`",
+                "remove the deleted or moved entry from the layout tree, or restore the file",
+            ))
+    return findings
+
+
+def check_hooks(root: Path) -> List[Finding]:
+    if not (root / ".git").is_dir():
+        return []
+    findings: List[Finding] = []
+    hooks_dir = root / ".git" / "hooks"
+    for name, source in (("pre-commit", "guard-hooks"), ("pre-push", "git-sync")):
+        hook = hooks_dir / name
+        if not hook.is_file():
+            findings.append(finding(
+                "warn", f"hook-{name}-missing",
+                f".git/hooks/{name} is not installed -- {source} gates do not run",
+                "run `kem_icm.py apply --write` to install the missing hook",
             ))
     return findings
 
@@ -346,9 +397,11 @@ def audit(root: Path) -> List[Finding]:
     findings += check_router(root, agents)
     findings += check_pointers(root)
     findings += check_readme(root)
+    findings += check_readme_trees(root)
     findings += check_readme_gate(root)
     findings += check_skills_readme_coverage(root)
     findings += check_bundles(root)
+    findings += check_hooks(root)
     findings += check_abs_paths(root)
     findings += check_owners(root)
     findings += check_gate(root, agents)

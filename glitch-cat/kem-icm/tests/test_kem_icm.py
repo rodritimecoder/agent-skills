@@ -89,6 +89,50 @@ class KemIcmTests(unittest.TestCase):
             self.assertNotIn("apiv-not-ignored", checks)
             self.assertNotIn("pointer-missing", checks)
 
+    def test_apply_scaffolds_missing_agents_router(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root)
+            (root / "AGENTS.md").unlink()
+            plan = kem_icm.execute_safe_apply(root, write=False)
+            self.assertTrue(any(item["action"] == "write-file" and item["path"].endswith("AGENTS.md") for item in plan["planned"]))
+            self.assertFalse((root / "AGENTS.md").exists())
+            kem_icm.execute_safe_apply(root, write=True)
+            self.assertTrue((root / "AGENTS.md").is_file())
+            self.assertIn(root.name, (root / "AGENTS.md").read_text(encoding="utf-8"))
+            re_audit = kem_icm.audit_repo(root, no_trace=True, no_verify=True)
+            checks = {f["check"] for f in re_audit["findings"]}
+            self.assertNotIn("router-missing", checks)
+
+    def test_apply_installs_guard_pre_commit_and_git_sync_pre_push_hooks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root)
+            (root / ".git" / "hooks").mkdir(parents=True)
+            plan = kem_icm.execute_safe_apply(root, write=False)
+            actions = {item["action"] for item in plan["planned"]}
+            self.assertIn("install-pre-commit-hook", actions)
+            self.assertIn("install-pre-push-hook", actions)
+            self.assertFalse((root / ".git" / "hooks" / "pre-commit").exists())
+            kem_icm.execute_safe_apply(root, write=True)
+            pre_commit = root / ".git" / "hooks" / "pre-commit"
+            pre_push = root / ".git" / "hooks" / "pre-push"
+            self.assertTrue(pre_commit.is_file())
+            self.assertTrue(pre_push.is_file())
+            self.assertIn("guard-hooks check-comments", pre_commit.read_text(encoding="utf-8"))
+            self.assertIn("github-architect", pre_push.read_text(encoding="utf-8"))
+            re_audit = kem_icm.audit_repo(root, no_trace=True, no_verify=True)
+            checks = {f["check"] for f in re_audit["findings"]}
+            self.assertNotIn("hook-pre-commit-missing", checks)
+            self.assertNotIn("hook-pre-push-missing", checks)
+
+    def test_apply_write_default_writes_comment_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root, with_comments=True)
+            kem_icm.execute_safe_apply(root, write=True)
+            self.assertTrue((root / ".kem-no-comments-baseline.json").is_file())
+
     def test_apply_does_not_overwrite_existing_pointer_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
