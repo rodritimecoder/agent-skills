@@ -1,0 +1,9 @@
+{
+  "scan_files": ["README.md"],
+  "require_root_readme": true,
+  "abs_path_patterns": [
+    "~/\\.gemini/config/skills",
+    "~/\\.pi/agent/skills",
+    "(?:\\$HOME|/home/\\$USER)/\\.(?:gemini/config|pi/agent)/skills"
+  ]
+}

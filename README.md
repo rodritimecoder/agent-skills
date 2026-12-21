@@ -5,9 +5,9 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of **38 autonomous AI agent skills** grouped across **6 domains** and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**38 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
-Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates.
+Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
 ## Architecture
 
@@ -18,67 +18,69 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 
 ## Skills by Domain
 
+<!-- skills:begin -->
 ### `academic/` (9)
 
-- [`academic-pipeline-v2`](academic/academic-pipeline-v2/SKILL.md) — text-first university notes pipeline from ingest through review
-- [`agent-reach`](academic/agent-reach/SKILL.md) — read-only online and social-media research across web, GitHub, Reddit, X, and YouTube
-- [`canvas-cli`](academic/canvas-cli/SKILL.md) — Canvas LMS courses, assignments, grades, files, and calendar
-- [`cornell-notes`](academic/cornell-notes/SKILL.md) — Markdown notes to print-ready Cornell Notes HTML with cues, self-quiz, and Anki export
-- [`edstem-cli`](academic/edstem-cli/SKILL.md) — Ed Discussion and Ed Courses threads, lessons, search, and posting
-- [`icm-architect`](academic/icm-architect/SKILL.md) — design processes, repos, and vaults as ICM (folder-as-agent) workspaces
-- [`markitdown-cli`](academic/markitdown-cli/SKILL.md) — convert PDF, Office, HTML, images, and URLs to Markdown
-- [`okf-architect`](academic/okf-architect/SKILL.md) — Open Knowledge Format v0.3 bundles: author, migrate, validate, and query
-- [`zoom-recorder`](academic/zoom-recorder/SKILL.md) — Zoom cloud recording transcripts, slide keyframes, and metadata
+- [`academic-pipeline-v2`](academic/academic-pipeline-v2/SKILL.md) — End-to-end university notes pipeline: ingest Canvas + Zoom, classify, structure into OKF/ICM, and render graph/anki/cornell HTML. Use for full pipeline runs or debugging stages; not for a single-note fix.
+- [`agent-reach`](academic/agent-reach/SKILL.md) — Read-only online and social-media research across Reddit, X, LinkedIn, YouTube, GitHub, RSS, and web articles. Use when researching anything online. Not for posting, data analysis, or local vault search.
+- [`canvas-cli`](academic/canvas-cli/SKILL.md) — Read Canvas LMS data: courses, assignments, submissions, grades, files, pages, announcements, and calendar. Use for school/university/LMS questions, deadlines, marks, or Canvas auth setup.
+- [`cornell-notes`](academic/cornell-notes/SKILL.md) — Convert Markdown notes into print-ready Cornell Notes HTML with cues, self-quiz, and Anki export. Use for study sheets, revision notes, or PDF print-fit issues.
+- [`edstem-cli`](academic/edstem-cli/SKILL.md) — Read and post on Ed Discussion and Ed Courses: courses, forum threads, replies, lessons, and cloud IDE workspaces. Use for class forums, announcements, and assignments.
+- [`icm-architect`](academic/icm-architect/SKILL.md) — Design or restructure folders, repos, or vaults into ICM (folder-as-agent) workspaces. Use for "ICM this", context maps, repo mapping, second brains, or structuring research.
+- [`markitdown-cli`](academic/markitdown-cli/SKILL.md) — Convert PDF, DOCX, PPTX, XLSX, HTML, EPUB, CSV, images, archives, or URLs into Markdown (with --ocr for scans). Use to read unsupported file types. Legacy .doc/.ppt not supported.
+- [`okf-architect`](academic/okf-architect/SKILL.md) — Create, update, migrate, repair, validate, or query Open Knowledge Format (OKF) v0.3 bundles with provenance and trust tiers. Use for OKF docs, conformance checks, or bundle Q&A.
+- [`zoom-recorder`](academic/zoom-recorder/SKILL.md) — Download and transcribe Zoom cloud recording links (VTT transcript, slide keyframes, metadata; handles passcodes/wrappers). Use for Zoom links; local files use vault_mine.py.
 
 ### `engineering/` (2)
 
-- [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace CLI for auth, Google Docs, and Drive operations
-- [`leanrea`](engineering/leanrea/SKILL.md) — reverse-engineer shipped software, binaries, APKs, and bundles with plain local CLI tools
+- [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace `gws` CLI for auth, Google Docs read/write, and Drive file/folder/permission management. Use for gws commands, flags, or Drive/Docs ops; confirm before writes/deletes.
+- [`leanrea`](engineering/leanrea/SKILL.md) — Reverse engineer closed-source apps, binaries, APKs, bundles, SQLite DBs, pcaps, or firmware using plain local CLI tools. Not for live browser testing (use playwright/verification).
 
 ### `glitch-cat/` (7)
 
-- [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — deterministic pre-execution guardrails, path-tiered `rm`, and protected-file locks
-- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align → Plan → Implement → Verify loop for multi-step features, ports, and refactors
-- [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — ICM routing audit, 6-tier `SKILL.md` compliance, and read-only comment census (unifies `repo-fixup` + `kem-skill-fix`)
-- [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — operating front door: 37 steering principles, Kem-skill triggers, hooks, and `/kem-mode` contract
-- [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — strip redundant or excuse code comments via fresh read-only review and census ratchet
-- [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses
-- [`verification`](glitch-cat/verification/SKILL.md) — hands-and-eyes verification stack (`verify-app`): CDP/ARIA, CLI/HTTP, pixel diffs, flake checks, and mutation controls
+- [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts.
+- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit.
+- [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and patch existing code repos or skills for ICM routing and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
+- [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.
+- [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips.
+- [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing.
+- [`verification`](glitch-cat/verification/SKILL.md) — Verification runner and repo harness generator: CDP UI checks, pixel diffs, CLI/HTTP probes, flake checks, mutation controls, and replay. Use to prove changes work like a user.
 
 ### `hardware/` (8)
 
-- [`audiocpp`](hardware/audiocpp/SKILL.md) — local speech-to-text, text-to-speech, forced alignment, diarization, and voice cloning
-- [`decision-model`](hardware/decision-model/SKILL.md) — calibrated local decision and visual grounding engine (`bool`, `choice`, `score`, bounding boxes)
-- [`embed-rerank`](hardware/embed-rerank/SKILL.md) — local vector embeddings, cross-encoder reranking, and ONNX ColBERT MaxSim skill routing
-- [`llama-build`](hardware/llama-build/SKILL.md) — track, rebuild, and document upstream `llama.cpp` builds and model-specific patches
-- [`local-llm`](hardware/local-llm/SKILL.md) — query the primary offline local LLM coder/writer slot
-- [`model-layer`](hardware/model-layer/SKILL.md) — manage local model servers, launchers, health checks, VRAM budget, and `llama-rig` swapping
-- [`skill-catalog`](hardware/skill-catalog/SKILL.md) — static frontmatter JSONL skill catalog with ripgrep + LLM reranking
-- [`tailscale-ops`](hardware/tailscale-ops/SKILL.md) — tailnet node status, declared serve exposure, and cross-device file transfers
+- [`audiocpp`](hardware/audiocpp/SKILL.md) — Local speech-to-text, text-to-speech, forced alignment, diarization, and voice cloning. Use for transcribing, narrating, cloning, or aligning audio locally.
+- [`decision-model`](hardware/decision-model/SKILL.md) — Calibrated local decision and visual grounding engine (:8083): typed bool, choice, score, and bounding-box queries without prose. Use for classification, scoring, grounding, or candidate comparisons; swapping is model-layer.
+- [`embed-rerank`](hardware/embed-rerank/SKILL.md) — Local vector embeddings (:8084), cross-encoder reranking (:8086), and ONNX ColBERT MaxSim skill router (:8791). Not for chat (:8080), OCR (:8082), or typed decisions (:8083).
+- [`llama-build`](hardware/llama-build/SKILL.md) — Track, update, and rebuild upstream llama.cpp trees and record model-specific patches mapped to rig binaries. Use to check staleness, locate builds, or rebuild cleanly (--ff-only). Read-only by default.
+- [`local-llm`](hardware/local-llm/SKILL.md) — Query the primary offline local LLM coder/writer on :8080 (zero-cost drafting, refactors, scripts, private prompts). Use for "the local llm" or offline code/text; roster/swapping is model-layer.
+- [`model-layer`](hardware/model-layer/SKILL.md) — Manage all local model servers, launchers, health checks, VRAM budget, and llama-rig swapping (:8000). Read first before starting, stopping, swapping, debugging, or calling local inference endpoints.
+- [`skill-catalog`](hardware/skill-catalog/SKILL.md) — Build and search a static frontmatter JSONL skill catalog using ripgrep plus LLM reranking (:8091), no embeddings. Use to rebuild the catalog, search it, or change its contract.
+- [`tailscale-ops`](hardware/tailscale-ops/SKILL.md) — Tailscale runtime ops: check online nodes, inspect or apply declared tailnet serve exposure, and copy files between devices. Use for tailnet sync, exposure, or transfers.
 
 ### `multimodal/` (5)
 
-- [`agent-browser`](multimodal/agent-browser/SKILL.md) — atomic observe/intend/act browser step-loop protocol with perception bundles and stale detection
-- [`design-pack`](multimodal/design-pack/SKILL.md) — reusable, enforceable visual design packs with tokens, states, and component specs
-- [`doc-layout`](multimodal/doc-layout/SKILL.md) — layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown
-- [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — local OCR hub turning images, PDFs, slides, and screenshots into Markdown with optional grounding
-- [`playwright`](multimodal/playwright/SKILL.md) — drive a real browser through Playwright over CDP with accessible locators and screenshots
+- [`agent-browser`](multimodal/agent-browser/SKILL.md) — Atomic browser step-loop protocol (observe, intend, act -> perception bundle) with stale detection, tab ownership, and URL/consent policy. Use for agentic browser loops over playwright/CDP.
+- [`design-pack`](multimodal/design-pack/SKILL.md) — Reusable, enforceable design packs (glitch-console, material3-expressive, pi-console) with tokens, states, and drift gates. Use when a project needs a strict design system instead of a prompt.
+- [`doc-layout`](multimodal/doc-layout/SKILL.md) — Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures.
+- [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — Local OCR hub (:8082) turning images, PDFs, slides, and screenshots into Markdown with optional grounding boxes and crops. Not for locating arbitrary objects (use decision-model box) or multi-column pipelines (doc-layout).
+- [`playwright`](multimodal/playwright/SKILL.md) — Browser control via official Playwright: CDP attach, accessible locators, AI-mode refs, codegen, screenshots, and JS eval. Use for real-browser automation or playwright-rs guidance.
 
 ### `orchestration/` (7)
 
-- [`cf-architect`](orchestration/cf-architect/SKILL.md) — Cloudflare architecture, Workers/Durable Objects/Containers, free-tier budget math, and Tunnels
-- [`gemini-studio`](orchestration/gemini-studio/SKILL.md) — Google AI Studio / Gemini free-tier hosted inference: typed decisions, embeddings, and bash subagent
-- [`github-architect`](orchestration/github-architect/SKILL.md) — commit/push hygiene via `git-sync`, secret/blob shielding, and repository sync
-- [`isolate-run`](orchestration/isolate-run/SKILL.md) — run untrusted JS/TS in a capability-gated Deno V8 isolate with allow-lists and heap caps
-- [`omnicli`](orchestration/omnicli/SKILL.md) — exec-only Code Mode gateway over the workstation tool catalog
-- [`readme-check`](orchestration/readme-check/SKILL.md) — config-driven README drift checker for broken relative links, absolute paths, and missing landing pages
-- [`subagent-spaces`](orchestration/subagent-spaces/SKILL.md) — isolated, CPU-pinned rootless Podman sandboxes for untrusted builds or parallel workers
+- [`cf-architect`](orchestration/cf-architect/SKILL.md) — Cloudflare architecture, deployment, free-tier budget math, Tunnel exposure, and Workers/Durable Objects/Containers/R2 selection. Use before deploying or scaling on Cloudflare.
+- [`gemini-studio`](orchestration/gemini-studio/SKILL.md) — Google AI Studio / Gemini free-tier hosted inference: typed decisions, Gemini embeddings, fast bash subagent, and managed sandbox. Use for dedicated Gemini API tasks (needs GEMINI_API_KEY).
+- [`github-architect`](orchestration/github-architect/SKILL.md) — Git/GitHub hygiene via `git-sync` and `github-architect`: guarded commits, secret/blob shielding, syncing, repo privacy, and onboarding. Use when committing, pushing, or syncing repos.
+- [`isolate-run`](orchestration/isolate-run/SKILL.md) — Run untrusted JS/TS in a capability-gated Deno V8 isolate with allow-lists, heap cap, and timeout. Use for generated snippets or pure-JS shards. Not for native builds/git/shell (use subagent-spaces).
+- [`omnicli`](orchestration/omnicli/SKILL.md) — Exec-only Code Mode gateway over the workstation tool catalog: run one `codemode{code}` JS plan calling `await tools.<name>(args)`. Use for catalog tools or multi-call JS plans.
+- [`readme-check`](orchestration/readme-check/SKILL.md) — Check any repo's README files for broken relative links, machine-local absolute paths, missing landing pages, and stale catalogue rows. Use via `readme-check.json`.
+- [`subagent-spaces`](orchestration/subagent-spaces/SKILL.md) — Isolated CPU-pinned rootless Podman sandboxes for untrusted builds, test suites, or parallel local workers. Use when execution must not touch the host. Not for cloud runs.
+<!-- skills:end -->
 
 ## Quickstart
 
 ### Traditional agent discovery (`agentskills.io`)
 
-Point your harness at `surface/` (flat symlink view of all 38 skills) or the domain directories:
+Point your harness at `surface/` (generated flat symlink view of every active skill) or the domain directories:
 
 - **OpenCode**: set `"skills": ["/path/to/agent-skills/surface"]` in `opencode.json`.
 - **Claude Code / Gemini CLI / Cursor / Pi**: symlink or copy skills from `surface/` into your harness skills path.
