@@ -380,6 +380,22 @@ class TestPublicationGuard(unittest.TestCase):
         self.assertEqual(len(findings), 1)
         self.assertNotIn(self.FAKE_PAT, findings[0]["detail"])
 
+    def test_openai_style_secret_is_blocked(self):
+        d = self._skill()
+        secret = "sk-" + "A" * 32
+        (d / "leak.txt").write_text(secret + "\n", encoding="utf-8")
+        findings = publication_guard.scan_source(d, "t")
+        self.assertEqual([f["kind"] for f in findings], ["secret-content"])
+
+    def test_url_signature_containing_sk_is_not_a_secret(self):
+        d = self._skill()
+        (d / "source.info.json").write_text(
+            '{"url": "https://example.invalid/v?foo=aqsk-CEfGgr2VRnP2gUMVQn0oB0YeKe4gAUs_RlDy"}\n',
+            encoding="utf-8",
+        )
+        findings = publication_guard.scan_source(d, "t")
+        self.assertEqual([f for f in findings if f["severity"] == "block"], [])
+
     def test_placeholder_credential_is_allowed(self):
         d = self._skill()
         (d / "doc.md").write_text('api_key = "YOUR_API_KEY_HERE"\n', encoding="utf-8")
