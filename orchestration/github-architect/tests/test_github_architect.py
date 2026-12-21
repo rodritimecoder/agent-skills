@@ -1047,6 +1047,13 @@ class TestPublishGuard(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
 
 
+class TestPublicationGuardGitErrors(unittest.TestCase):
+    def test_scan_git_index_fails_closed_outside_git_repo(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with self.assertRaises(RuntimeError):
+                publication_guard.scan_git_index(Path(tmpdir))
+
+
 class TestArchitectCli(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

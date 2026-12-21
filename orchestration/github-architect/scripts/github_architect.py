@@ -531,12 +531,9 @@ def cmd_publish(target: Path, repo_name: str, private: bool = True, license_type
                 print(f"  ⚠️  Secret: {hit}")
             for hit in blob_hits:
                 print(f"  ⚠️  Oversized blob: {hit}")
-        run_cmd(["git", "add", "."], cwd=target)
-        status = run_cmd(
-            ["git", "status", "--porcelain"], cwd=target, check=False
-        ).stdout.strip()
-        if status:
-            run_cmd(["git", "commit", "-m", init_msg], cwd=target)
+        files = git_sync.changed_files_in(str(target))
+        if files:
+            git_sync.stage3_commit(files, message=init_msg, repo=str(target))
             print("  ✅ Committed all staged files")
         else:
             print("  ℹ️  No changes to commit (working tree clean)")
@@ -611,15 +608,12 @@ def cmd_sync(target: Path, message: Optional[str] = None, force: bool = False) -
             print("Nothing was staged or committed. Fix the findings or pass --force.")
             return False
     else:
-        status = run_cmd(
-            ["git", "status", "--porcelain"], cwd=target, check=False
-        ).stdout.strip()
-        if status:
+        files = git_sync.changed_files_in(str(target))
+        if files:
             print("  📝 Local changes detected. Staging and committing...")
-            run_cmd(["git", "add", "."], cwd=target)
-            commit_msg = compose_commit_message(target, message)
-            run_cmd(["git", "commit", "-m", commit_msg], cwd=target)
-            print(f"  ✅ Committed local changes: '{commit_msg.splitlines()[0]}'")
+            committed = git_sync.stage3_commit(files, message=message, repo=str(target))
+            if committed:
+                print(f"  ✅ Committed local changes: '{committed[0][1].splitlines()[0]}'")
         else:
             print("  ℹ️  Working tree clean (no new local changes to commit).")
 

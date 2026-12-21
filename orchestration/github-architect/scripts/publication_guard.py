@@ -32,6 +32,7 @@ import fnmatch
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -151,28 +152,30 @@ def frontmatter(skill_md: Path) -> dict:
     return fields
 
 
-def scan_file(path: Path, label: str) -> list:
+def _scan_name(name: str, label: str) -> list:
     findings = []
     for pattern, kind in SECRET_FILE_PATTERNS:
-        if pattern.search(path.name):
+        if pattern.search(name):
             findings.append({
                 "severity": "block", "kind": "secret-filename",
-                "source": label, "path": path.name, "detail": f"blocked {kind}",
+                "source": label, "path": name, "detail": f"blocked {kind}",
             })
             break
+    return findings
 
-    size_mb = path.stat().st_size / (1024 * 1024)
+
+def _scan_size(size_mb: float, name: str, label: str) -> list:
     if size_mb > MAX_BLOB_SIZE_MB:
-        findings.append({
+        return [{
             "severity": "block", "kind": "oversized-blob",
-            "source": label, "path": path.name,
+            "source": label, "path": name,
             "detail": f"{size_mb:.1f} MB exceeds the {MAX_BLOB_SIZE_MB:.0f} MB ceiling",
-        })
+        }]
+    return []
 
-    try:
-        content = path.read_text(encoding="utf-8")
-    except (UnicodeDecodeError, OSError):
-        return findings
+
+def _scan_content(content: str, name: str, label: str) -> list:
+    findings = []
     for pattern, kind in SECRET_CONTENT_PATTERNS:
         match = pattern.search(content)
         if not match:
@@ -183,12 +186,118 @@ def scan_file(path: Path, label: str) -> list:
         token = value[:6] + "..." + value[-4:] if len(value) > 12 else "***"
         findings.append({
             "severity": "block", "kind": "secret-content",
-            "source": label, "path": path.name,
+            "source": label, "path": name,
             "detail": f"{kind}: {token}",
         })
         break
-
     return findings
+
+
+def scan_file(path: Path, label: str) -> list:
+    findings = _scan_name(path.name, label)
+    size_mb = path.stat().st_size / (1024 * 1024)
+    findings.extend(_scan_size(size_mb, path.name, label))
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        return findings
+    findings.extend(_scan_content(content, path.name, label))
+    return findings
+
+
+def _git(repo: Path, *args: str, text: bool = True):
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=text,
+    )
+
+
+def _git_failure(proc, action: str) -> RuntimeError:
+    stderr = proc.stderr
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode("utf-8", "replace")
+    return RuntimeError(f"git {action} failed: {stderr.strip()}")
+
+
+def _scan_git_blob(repo: Path, rel: str, rev: str) -> list:
+    findings = _scan_name(Path(rel).name, "git")
+    for finding in findings:
+        finding["path"] = rel
+    spec = f"{rev}:{rel}" if rev else f":{rel}"
+    size_proc = _git(repo, "cat-file", "-s", spec)
+    if size_proc.returncode != 0:
+        return findings
+    try:
+        size_mb = int(size_proc.stdout.strip()) / (1024 * 1024)
+    except ValueError:
+        size_mb = 0.0
+    findings.extend(_scan_size(size_mb, rel, "git"))
+    content_proc = _git(repo, "show", spec, text=False)
+    if content_proc.returncode == 0:
+        try:
+            content = content_proc.stdout.decode("utf-8")
+        except UnicodeDecodeError:
+            content = None
+        if content is not None:
+            findings.extend(_scan_content(content, rel, "git"))
+    return findings
+
+
+def _scan_git_paths(repo: Path, rels: list, rev: str) -> list:
+    findings = []
+    for rel in rels:
+        findings.extend(_scan_git_blob(repo, rel, rev))
+    return findings
+
+
+def _decode_paths(proc) -> list:
+    return [raw.decode("utf-8", "replace") for raw in proc.stdout.split(b"\0") if raw]
+
+
+def scan_git_index(repo: Path) -> list:
+    proc = _git(repo, "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR", text=False)
+    if proc.returncode != 0:
+        raise _git_failure(proc, "diff --cached")
+    return _scan_git_paths(repo, _decode_paths(proc), "")
+
+
+def scan_git_range(repo: Path, base: str, tip: str = "HEAD") -> list:
+    proc = _git(repo, "diff", "--name-only", "-z", "--diff-filter=ACMR", f"{base}..{tip}", text=False)
+    if proc.returncode != 0:
+        raise _git_failure(proc, f"diff {base}..{tip}")
+    return _scan_git_paths(repo, _decode_paths(proc), tip)
+
+
+def scan_git_commits(repo: Path, commits: list) -> list:
+    findings = []
+    seen = set()
+    for sha in commits:
+        proc = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "-z",
+                    "--diff-filter=ACMR", sha, text=False)
+        if proc.returncode != 0:
+            raise _git_failure(proc, f"diff-tree {sha}")
+        for rel in _decode_paths(proc):
+            key = (sha, rel)
+            if key in seen:
+                continue
+            seen.add(key)
+            findings.extend(_scan_git_blob(repo, rel, sha))
+    return findings
+
+
+def scan_git_push(repo: Path, local_sha: str, remote_sha: str) -> list:
+    if not local_sha or set(local_sha) == {"0"}:
+        return []
+    if remote_sha and set(remote_sha) != {"0"}:
+        args = ["rev-list", f"{remote_sha}..{local_sha}"]
+    else:
+        args = ["rev-list", local_sha]
+    proc = _git(repo, *args)
+    if proc.returncode != 0:
+        raise _git_failure(proc, "rev-list")
+    commits = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    return scan_git_commits(repo, commits)
 
 
 def scan_source(source: Path, label: str, excludes: list = None) -> list:

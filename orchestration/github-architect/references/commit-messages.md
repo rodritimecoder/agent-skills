@@ -14,9 +14,10 @@ the diff names the subject for you, in about `chore(scope): 3 files (+4/-2)`,
 which is a receipt, not a description — so the body carries the manifest of
 paths that the subject only counted.
 
-Every commit has a body, including one you leave blank: `guarded-commit`
-refuses to write a subject-only message, and the push gate refuses to publish
-a commit that has none.
+Every commit has a body, including one you leave blank: when your message has
+no body, `guarded-commit` appends a generated file manifest (a no-op when no
+files match), `stage3_commit` refuses a bodyless commit, and the push gate
+refuses to publish one.
 
 ## The standard
 

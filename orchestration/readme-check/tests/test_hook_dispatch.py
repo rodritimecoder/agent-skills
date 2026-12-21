@@ -12,11 +12,16 @@ DISPATCH = HOOKS / "git_hook_dispatch.py"
 INSTALL = HOOKS / "install.py"
 
 
-def run(cmd: list[str], cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess[str]:
+def run(
+    cmd: list[str], cwd: Path, env: dict | None = None, input_text: str | None = None
+) -> subprocess.CompletedProcess[str]:
     merged = os.environ.copy()
     if env:
         merged.update(env)
-    return subprocess.run(cmd, cwd=cwd, env=merged, capture_output=True, text=True)
+    kwargs = {"input": input_text} if input_text is not None else {}
+    return subprocess.run(
+        cmd, cwd=cwd, env=merged, capture_output=True, text=True, **kwargs
+    )
 
 
 def write_exec(path: Path, body: str) -> None:
@@ -167,6 +172,54 @@ class HookDispatchTests(unittest.TestCase):
     def test_no_adapter_is_noop(self) -> None:
         proc = run([str(self.hook)], self.repo)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_secret_guard_blocks_staged_token(self) -> None:
+        (self.repo / "leak.txt").write_text(
+            "token ghp_" + "A" * 36 + "\n", encoding="utf-8"
+        )
+        run(["git", "add", "leak.txt"], self.repo)
+        proc = run(["git", "commit", "-m", "test commit"], self.repo)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("secret-guard", proc.stderr)
+        self.assertIn("leak.txt", proc.stderr)
+        self.assertEqual(run(["git", "rev-list", "--count", "HEAD"], self.repo).returncode, 128)
+
+    def test_pre_push_secret_guard_blocks_scrubbed_history(self) -> None:
+        (self.repo / "leak.txt").write_text(
+            "token ghp_" + "A" * 36 + "\n", encoding="utf-8"
+        )
+        run(["git", "add", "leak.txt"], self.repo)
+        run(["git", "-c", "core.hooksPath=/dev/null", "commit", "-m", "add secret"], self.repo)
+        run(["git", "rm", "-q", "leak.txt"], self.repo)
+        run(["git", "-c", "core.hooksPath=/dev/null", "commit", "-m", "remove secret"], self.repo)
+        local_sha = run(["git", "rev-parse", "HEAD"], self.repo).stdout.strip()
+        push_hook = self.hooks_dir / "pre-push"
+        push_hook.symlink_to(DISPATCH)
+        proc = run(
+            [str(push_hook), "origin", "https://example.invalid/repo.git"],
+            self.repo,
+            input_text=(
+                f"refs/heads/main {local_sha} refs/heads/main {'0' * 40}\n"
+            ),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("secret-guard", proc.stderr)
+        self.assertIn("leak.txt", proc.stderr)
+
+    def test_secret_guard_reports_nested_secret_path(self) -> None:
+        nested = self.repo / "sub"
+        nested.mkdir()
+        (nested / "nested.env").write_text("A=1\n", encoding="utf-8")
+        run(["git", "add", "sub/nested.env"], self.repo)
+        proc = run(["git", "commit", "-m", "test commit"], self.repo)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("sub/nested.env", proc.stderr)
+
+    def test_secret_guard_allows_clean_staged_file(self) -> None:
+        self.stage_dummy()
+        proc = run(["git", "commit", "-m", "test commit"], self.repo)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(run(["git", "rev-list", "--count", "HEAD"], self.repo).stdout.strip(), "1")
 
     def test_installer_creates_symlinks_and_refuses_foreign_hook(self) -> None:
         hooks_dir = self.root / "installed-hooks"

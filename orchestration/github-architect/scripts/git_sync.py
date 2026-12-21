@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-git_sync.py - Disciplined 6-Stage Git Branch Synchronization Engine
+git_sync.py - Disciplined 7-Stage Git Branch Synchronization Engine
 Adapted from EricTechPro/super-board git-sync specification with deterministic security gates.
 
 Stages:
@@ -938,7 +938,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         epilog=epilog,
         prog="git-sync",
-        description="Disciplined 6-Stage Git Branch Synchronization Engine (Look -> Guard -> Commit -> Gate -> Pull -> Push -> Report)",
+        description="Disciplined 7-Stage Git Branch Synchronization Engine (Look -> Guard -> Commit -> Gate -> Pull -> Push -> Report)",
     )
     parser.add_argument("-m", "--message", help="Commit message (default: auto conventional summary)")
     parser.add_argument("-y", "--yes", action="store_true", help="Auto-confirm push to protected default branches (main/master)")
