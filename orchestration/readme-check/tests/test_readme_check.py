@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fixture tests for the generic readme checker — mutations run in tmp trees."""
 
 import getpass

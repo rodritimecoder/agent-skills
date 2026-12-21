@@ -93,6 +93,35 @@ echo "readme-check: canonical checker not found (install via sync-skills cli-man
 exit 2
 ```
 
+## Commit-time drift guard
+
+`hooks/git_hook_dispatch.py` is the global git hook dispatcher. Install it
+once (it symlinks the standard client hooks into `~/.config/git/hooks` and
+sets `git config --global core.hooksPath`):
+
+```bash
+python3 orchestration/readme-check/hooks/install.py
+```
+
+Every hook first chains the repository's own `.git/hooks/<name>` so
+repo-local gates keep running. `pre-commit` and `pre-push` then run the repo
+drift adapter, picked in order: `scripts/drift-fix`, `drift-fix`,
+`drift-guard`, `readme-check`, else `readme-check --config readme-check.json`
+when `readme-check` is on `PATH`.
+
+| Hook | Adapter behaviour |
+| :--- | :--- |
+| `pre-commit` | Auto-fix deterministic drift (generators, safe row insertion), stage only safe generated files, then block if findings remain |
+| `pre-push` | `DRIFT_GUARD_CHECK_ONLY=1`; checks only, never edits files |
+
+Contract for adapters: consume `DRIFT_GUARD_HOOK` and `DRIFT_GUARD_REPO`; exit
+`0` clean, nonzero with findings printed; never auto-write semantic prose.
+`DRIFT_GUARD_SKIP=1` skips the drift adapter for an emergency commit while
+still running repo-local hooks. This repo's adapter is [`scripts/drift-fix`](../../../scripts/drift-fix):
+it runs `sync-skills propagate` when staged paths touch a skill, stages safe
+generated `launchers/` changes, runs `readme-check`, and runs `context_check.py`
+only when `CONTEXT.md`/`ports.json`/`AGENTS.md`/harness wiring changed.
+
 ## What it does not check
 
 Distribution drift (generated surface, installed commands, harness
