@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**38 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**39 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -36,10 +36,11 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 - [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace `gws` CLI for auth, Google Docs read/write, and Drive file/folder/permission management. Use for gws commands, flags, or Drive/Docs ops; confirm before writes/deletes.
 - [`leanrea`](engineering/leanrea/SKILL.md) — Reverse engineer closed-source apps, binaries, APKs, bundles, SQLite DBs, pcaps, or firmware using plain local CLI tools. Not for live browser testing (use playwright/verification).
 
-### `glitch-cat/` (7)
+### `glitch-cat/` (8)
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts.
 - [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit.
+- [`kem-graph-memory`](glitch-cat/kem-graph-memory/SKILL.md) — Use when an OKF v0.3 bundle or notes corpus needs deterministic graph memory: project concepts into a SQLite knowledge graph (typed relations, UUID5 identity, aliases), enforce deprecated/superseded and stale gates in code, recall k-hop facts or inject them via a prompt hook, optionally run BM25 + bge-small RAG, or render the graph to HTML.
 - [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and fix code repos or skills for ICM routing, README/bundle drift, and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips.

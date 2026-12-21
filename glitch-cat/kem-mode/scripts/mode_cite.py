@@ -39,7 +39,6 @@ from pathlib import Path
 
 PRINCIPLES_DIR = Path(__file__).resolve().parent.parent / "principles"
 
-# The index is generated from the principle files; it is not a principle.
 NON_PRINCIPLE_STEMS = {"index", "readme"}
 
 ALIASES = {

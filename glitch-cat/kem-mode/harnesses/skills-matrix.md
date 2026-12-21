@@ -80,8 +80,9 @@ This matrix details how every skill in the **Glitch Cat Suite** hooks into each 
 - **Claude Code:** Configured in `CLAUDE.md` as the mandatory search tool over notes.
 - **Pi / Boxxy:** Instant terminal search with highlighted excerpts.
 
-### `kem-graph-memory` *(archived 2026-12-19)*
-*Hybrid Knowledge Graph (<2ms SQLite k-hop walk) + BM25/BGE RAG & exact-quote distillation — moved to `archived/kem-graph-memory`.*
+### `kem-graph-memory`
+*OKF v0.3 bundle → deterministic SQLite knowledge graph (k-hop traversal, UUID5 identity, aliases, supersession/stale gates) + prompt hook + optional BM25/bge-small RAG + self-contained graph viz.*
+- **All harnesses:** `graph-memory` CLI: `build-graph --okf`, `recall`, `hook`, `index --okf`, `search`, `rag-hook`, `viz`.
 
 ### `semantic-cache` *(archived 2026-12-19)*
 *Sub-10ms repeat query bypass with directional/model judge — moved to `archived/semantic-cache`.*
