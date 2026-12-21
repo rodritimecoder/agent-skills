@@ -891,6 +891,14 @@ if [ "$repo" = "{skills_repo}" ]; then
       echo "❌ ci_gate fast check failed. Fix before pushing." >&2
     fi
   fi
+  if [ "$rc" -eq 0 ] && [ "${{SYNC_SKILLS_RUNNING:-0}}" != "1" ] && [ -f "{skills_repo}/skills-bundles.json" ]; then
+    SYNC_SKILLS_RUNNING=1 bash "$sync_skills" syndicate-push || brc=$?
+    brc=${{brc:-0}}
+    [ "$rc" -eq 0 ] && rc=$brc
+    if [ "$brc" -ne 0 ]; then
+      echo "❌ public bundle syndication failed. Fix before pushing." >&2
+    fi
+  fi
 fi
 readme_check="$repo/readme-check"
 if [ -f "$readme_check" ] && [ -x "$readme_check" ]; then

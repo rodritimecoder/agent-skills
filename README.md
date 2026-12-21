@@ -40,7 +40,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts.
 - [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit.
-- [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and patch existing code repos or skills for ICM routing and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
+- [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and fix code repos or skills for ICM routing, README/bundle drift, and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing.

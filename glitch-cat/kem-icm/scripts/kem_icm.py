@@ -22,7 +22,7 @@ SKILL_DIR = SCRIPT_DIR.parent
 ASSETS_DIR = SKILL_DIR / "assets"
 COMMENT_CENSUS = SKILL_DIR.parent / "kem-no-comments" / "scripts" / "comment_census.py"
 SKILL_FIX = SCRIPT_DIR / "skill_fix.py"
-IGNORE_DIRS = {".git", "archived", "bench", ".venv", "node_modules", "__pycache__"}
+IGNORE_DIRS = {".git", "archived", "bench", "surface", ".venv", "node_modules", "__pycache__"}
 BASELINE_NAME = ".kem-no-comments-baseline.json"
 
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -127,7 +127,7 @@ def audit_repo(
     no_trace: bool = False,
     no_verify: bool = False,
     census_script: Path = COMMENT_CENSUS,
-    max_skills: int = 20,
+    max_skills: int = 0,
 ) -> Dict[str, object]:
     """Run unified ICM routing, Kem 6-tier (skills), and comment census audit."""
     resolved = root.resolve()
@@ -149,7 +149,8 @@ def audit_repo(
         )
     skill_reports: List[Dict[str, object]] = []
     if kind == "skills":
-        for skill_md in skills[:max_skills]:
+        selected_skills = skills[:max_skills] if max_skills > 0 else skills
+        for skill_md in selected_skills:
             skill_reports.append(_skill_fix_summary(skill_md, no_trace=no_trace, no_verify=no_verify))
         hook_status: Optional[Dict[str, object]] = None
     else:
@@ -337,7 +338,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_audit = sub.add_parser("audit", help="Read-only ICM + Kem + comment census audit")
     p_audit.add_argument("root", nargs="?", default=".", help="repo root (default: cwd)")
     p_audit.add_argument("--skill", help="audit one explicit SKILL.md")
-    p_audit.add_argument("--max-skills", type=int, default=20, help="max skills scanned in repo mode (0 = all)")
+    p_audit.add_argument("--max-skills", type=int, default=0, help="max skills scanned in repo mode (0 = all)")
     p_audit.add_argument("--json", action="store_true")
     p_audit.add_argument("--observe", action="store_true")
     p_audit.add_argument("--no-trace", action="store_true")

@@ -61,7 +61,7 @@ def script_tokens(line: str) -> list[str]:
             tokens.append(tok)
     scrubbed = MD_LINK_RE.sub("]", line)
     for raw in re.split(r"[\s`]+", scrubbed):
-        tok = raw.strip("`'\"<>()[]{},;:.")
+        tok = raw.lstrip("`'\"<>()[]{},;:").rstrip("`'\"<>()[]{},;:.")
         if tok.startswith("**"):
             tok = tok.lstrip("*")
         if tok.endswith("**"):

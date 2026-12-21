@@ -122,6 +122,35 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(("readme-link", "error"), found)
 
+    def test_nested_readme_drift_caught_via_readme_gate(self) -> None:
+        write(self.root / "sub" / "README.md", "# Sub\n\nSee [missing](./ghost.md).\n")
+        code, found = self.findings()
+        self.assertEqual(code, 1)
+        self.assertIn(("readme-gate", "error"), found)
+
+    def test_omitted_active_skill_warns(self) -> None:
+        write(self.root / "dom" / "alpha" / "SKILL.md", "---\nname: alpha\ndescription: a\n---\n")
+        write(self.root / "dom" / "beta" / "SKILL.md", "---\nname: beta\ndescription: b\n---\n")
+        write(self.root / "README.md", "# Demo\n\nIncludes `alpha`.\n")
+        code, found = self.findings()
+        self.assertEqual(code, 0)
+        self.assertIn(("readme-skill-omitted", "warn"), found)
+
+    def test_satellite_bundle_broken_readme_and_dangling_surface_caught(self) -> None:
+        with tempfile.TemporaryDirectory() as btmp:
+            broot = Path(btmp)
+            write(broot / "README.md", "# Public\n\nSee [dead](glitch-cat/gone/SKILL.md).\n")
+            (broot / "surface").mkdir()
+            (broot / "surface" / "ghost").symlink_to("../glitch-cat/ghost")
+            write(
+                self.root / "skills-bundles.json",
+                json.dumps({"pub": {"repo_path": str(broot), "skills": "all-active"}}),
+            )
+            code, found = self.findings()
+            self.assertEqual(code, 1)
+            self.assertIn(("bundle-readme-link", "error"), found)
+            self.assertIn(("bundle-surface-dangling", "error"), found)
+
     def test_profile_ignore_suppresses_only_named_checks(self) -> None:
         user = getpass.getuser()
         write(self.root / "README.md", f"# Demo\n\nClone from /home/{user}/demo. See [gone](./nope.md).\n")

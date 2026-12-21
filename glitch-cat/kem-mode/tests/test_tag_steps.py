@@ -88,6 +88,21 @@ class TagStepsTest(unittest.TestCase):
     def test_real_kem_mode_skill_passes_check(self) -> None:
         result = run("check", str(REAL_SKILL))
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_parent_relative_script_token_preserved(self) -> None:
+        sys.path.insert(0, str(SKILL_DIR / "scripts"))
+        import tag_steps as ts
+
+        sibling = self.tmp / "sibling" / "scripts"
+        sibling.mkdir(parents=True)
+        (sibling / "helper.py").write_text("pass\n", encoding="utf-8")
+        child = self.tmp / "child"
+        child.mkdir()
+        line = "Run `python3 ../sibling/scripts/helper.py audit`."
+        tokens = ts.script_tokens(line)
+        self.assertIn("../sibling/scripts/helper.py", tokens)
+        self.assertTrue(ts.resolves_anywhere("../sibling/scripts/helper.py", child))
+        self.assertFalse(ts.resolves_anywhere("../sibling/scripts/missing.py", child))
         payload_result = run("check", str(REAL_SKILL), "--json")
         self.assertEqual(payload_result.returncode, 0, payload_result.stderr)
         payload = json.loads(payload_result.stdout)

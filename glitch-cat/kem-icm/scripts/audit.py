@@ -13,12 +13,15 @@ import argparse
 import getpass
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 ROUTER_LINE_LIMIT = 60
 POINTER_LINE_LIMIT = 15
+README_CHECK = Path(__file__).resolve().parents[3] / "orchestration" / "readme-check" / "readme_check.py"
+SKIP_SKILL_ROOTS = {"archived", "surface", ".git", ".venv", "node_modules", "__pycache__"}
 
 Finding = Tuple[str, str, str, str]
 
@@ -245,12 +248,107 @@ def load_ignores(root: Path) -> set[str]:
     return ignores
 
 
+def check_readme_gate(root: Path) -> List[Finding]:
+    cfg_path = root / "readme-check.json"
+    if not cfg_path.is_file() or not README_CHECK.is_file():
+        return []
+    proc = subprocess.run(
+        [sys.executable, str(README_CHECK), "--config", str(cfg_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode == 0:
+        return []
+    findings: List[Finding] = []
+    for line in (proc.stdout + "\n" + proc.stderr).splitlines():
+        stripped = line.strip()
+        if stripped.startswith("FAIL "):
+            findings.append(finding(
+                "error", "readme-gate",
+                stripped,
+                "fix the reported README drift and re-run readme_check.py",
+            ))
+    if not findings:
+        findings.append(finding(
+            "error", "readme-gate",
+            f"readme_check.py exited {proc.returncode}",
+            "run readme_check.py --config readme-check.json and fix violations",
+        ))
+    return findings
+
+
+def check_skills_readme_coverage(root: Path) -> List[Finding]:
+    readme = read(root, "README.md")
+    if not readme:
+        return []
+    active = sorted(
+        p.parent.name
+        for p in root.glob("*/*/SKILL.md")
+        if p.relative_to(root).parts[0] not in SKIP_SKILL_ROOTS
+        and not p.relative_to(root).parts[0].startswith(".")
+    )
+    if not active:
+        return []
+    mentioned = [name for name in active if name in readme]
+    if not mentioned:
+        return []
+    missing = [name for name in active if name not in readme]
+    if not missing:
+        return []
+    sample = ", ".join(missing[:8]) + (f" (+{len(missing) - 8} more)" if len(missing) > 8 else "")
+    return [finding(
+        "warn", "readme-skill-omitted",
+        f"README.md lists skills but omits {len(missing)} active skill(s): {sample}",
+        "update README.md domain summaries to match active skills on disk",
+    )]
+
+
+def check_bundles(root: Path) -> List[Finding]:
+    manifest = root / "skills-bundles.json"
+    if not manifest.is_file():
+        return []
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [finding(
+            "error", "bundle-manifest",
+            "skills-bundles.json is not valid JSON",
+            "repair skills-bundles.json",
+        )]
+    findings: List[Finding] = []
+    for name, meta in sorted(data.items()):
+        if not isinstance(meta, dict) or not meta.get("repo_path"):
+            continue
+        b_root = Path(str(meta["repo_path"])).expanduser()
+        if not b_root.is_dir():
+            continue
+        for sev, chk, msg, fx in check_readme(b_root):
+            findings.append(finding(sev, f"bundle-{chk}", f"[{name}] {msg}", fx))
+        for sev, chk, msg, fx in check_readme_gate(b_root):
+            findings.append(finding(sev, f"bundle-{chk}", f"[{name}] {msg}", fx))
+        surf = b_root / "surface"
+        if surf.is_dir():
+            dangling = sorted(p.name for p in surf.iterdir() if p.is_symlink() and not p.exists())
+            if dangling:
+                sample = ", ".join(dangling[:6]) + (f" (+{len(dangling) - 6} more)" if len(dangling) > 6 else "")
+                findings.append(finding(
+                    "error", "bundle-surface-dangling",
+                    f"[{name}] surface/ has {len(dangling)} dangling symlink(s): {sample}",
+                    "run sync-skills --syndicate-push (or sync_bundle_face.py) to rebuild bundle surface/",
+                ))
+    return findings
+
+
 def audit(root: Path) -> List[Finding]:
     agents = read(root, "AGENTS.md")
     findings: List[Finding] = []
     findings += check_router(root, agents)
     findings += check_pointers(root)
     findings += check_readme(root)
+    findings += check_readme_gate(root)
+    findings += check_skills_readme_coverage(root)
+    findings += check_bundles(root)
     findings += check_abs_paths(root)
     findings += check_owners(root)
     findings += check_gate(root, agents)
