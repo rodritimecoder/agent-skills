@@ -1,3 +1,9 @@
+# omnicli — fresh-context audit (`REVIEW.md`)
+
+> **Resolution status (2026-12-21):** fixes for actions 1–3 landed in `8eae789f`. The current code filters policy-disabled tools out of `ALL_TOOLS`, discovery and `searchTools`; `searchSkills(q)` reads `SKILL.md` bodies through the `docs` FTS5 table (with in-memory BM25 fill) and returns each skill's `md_path`/`location`; `describeNamespace` returns `md_path`; the fingerprint hashes `SKILL.md` plus discovered scripts; rebuild runs `VACUUM` and no longer resurrects deleted scripts. **The body below is the 2026-12-10 pre-fix snapshot** — its claim table, 43-skill/374-tool numbers and "no/never" findings describe what was broken then, not current behavior.
+>
+> **Still open:** action 4 (output-cap parity across CLI, MCP and OpenCode plugin) and action 5 (`sessions/` + `plans/` GC and search-quality cleanup). The current `test_lean_budget.mjs` passes; note it counts every file in this directory (including docs and any generated `.verify/artifacts/`), so keep new files accounted for.
+
 **Verdict: `FIX-NARROW`** — The QuickJS-WASM sandbox, policy fail-closed core, and cross-face parity are solid and lean, but gateway-mode skill discovery/loading is broken end-to-end, disabled tools (39.3%) flood search as callable, and the catalog fingerprint misses all script edits/additions/deletions.
 
 > Audit scope: read-only fresh-context review of `/home/rodri/src/my-agent-skills/orchestration/omnicli` (`principle: fresh-context-judges`). Zero repo source files modified; all negative-control mutations ran in an isolated `/tmp` copy and were deleted.
