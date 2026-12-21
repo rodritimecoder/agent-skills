@@ -153,7 +153,9 @@ chmod 755 .git/hooks/pre-commit
 ```
 
 Writes `.git/hooks/pre-commit` directly (existing `pre-push` keeps running);
-fail-closed if `guard-hooks` off `PATH`.
+fail-closed if `guard-hooks` off `PATH`. When `.kem-no-comments-baseline.json`
+exists, the hook also runs `comment-census gate . --baseline ...` (fail-closed if
+neither `comment-census` nor the repo-local script is available).
 
 ---
 

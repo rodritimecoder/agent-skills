@@ -119,7 +119,9 @@ class KemIcmTests(unittest.TestCase):
             pre_push = root / ".git" / "hooks" / "pre-push"
             self.assertTrue(pre_commit.is_file())
             self.assertTrue(pre_push.is_file())
-            self.assertIn("guard-hooks check-comments", pre_commit.read_text(encoding="utf-8"))
+            pre_commit_text = pre_commit.read_text(encoding="utf-8")
+            self.assertIn("guard-hooks check-comments", pre_commit_text)
+            self.assertIn("comment-census gate . --baseline .kem-no-comments-baseline.json", pre_commit_text)
             self.assertIn("github-architect", pre_push.read_text(encoding="utf-8"))
             re_audit = kem_icm.audit_repo(root, no_trace=True, no_verify=True)
             checks = {f["check"] for f in re_audit["findings"]}

@@ -31,3 +31,10 @@ Once this is done:
 This skill is that repeatable `/delete-comment` skill, generalised: Matt's four
 categories and actions, driven by a fresh reviewer instead of the author, with the
 ratchet made executable (`scripts/comment_census.py` baseline + lint rule).
+Modelled actions: an excuse is deleted and logged as a work item (report list by
+default, file issues only when the caller opts in); a decision record moves to an
+ADR (`docs/adr/` in the target repo) and the comment is deleted — a one-line
+pointer back is allowed only when the workaround breaks without it, said in the
+report, never as a default pattern. Default scope is the caller's files or diff,
+otherwise the current diff against the base branch (`main`) including the working
+tree; a whole-codebase pass names the tree explicitly.

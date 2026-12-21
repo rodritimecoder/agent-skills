@@ -8,6 +8,8 @@ patch (--diff), so no git index is touched.
 """
 
 import json
+import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -249,6 +251,104 @@ class CommentGateContract(unittest.TestCase):
         self.assertIn("keep-list", section, "SKILL contract omits the enforced rule")
         self.assertNotIn("explains why", section)
         self.assertNotIn("explain why", section)
+
+
+class PreCommitRatchetContract(unittest.TestCase):
+    HOOK = Path(__file__).resolve().parent.parent / "hooks" / "pre-commit"
+    CENSUS = Path(__file__).resolve().parents[2] / "kem-no-comments" / "scripts" / "comment_census.py"
+
+    def _make_repo(self, tmp: Path) -> Path:
+        repo = tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True, capture_output=True)
+        (repo / "app.py").write_text("# SPDX-License-Identifier: MIT\nx = 1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "app.py"], cwd=str(repo), check=True, capture_output=True)
+        return repo
+
+    def _write_baseline(self, repo: Path, total: int, counts: dict[str, int] | None = None) -> None:
+        payload_counts = counts if counts is not None else ({"app.py": total} if total else {})
+        (repo / ".kem-no-comments-baseline.json").write_text(
+            json.dumps({"counts": payload_counts, "total": total}),
+            encoding="utf-8",
+        )
+
+    def _run_hook(self, repo: Path, *, with_cli: bool, cwd: Path | None = None) -> subprocess.CompletedProcess:
+        shim_dir = repo.parent / "shim-bin"
+        shim_dir.mkdir(exist_ok=True)
+        for name in ("git", "python3", "cat"):
+            target = shutil.which(name)
+            self.assertIsNotNone(target, f"{name} must be on PATH")
+            link = shim_dir / name
+            if not link.exists():
+                os.symlink(target, link)
+        guard_link = shim_dir / "guard-hooks"
+        if not guard_link.exists():
+            os.symlink(BIN, guard_link)
+        if with_cli:
+            census_link = shim_dir / "comment-census"
+            if not census_link.exists():
+                os.symlink(self.CENSUS, census_link)
+        env = dict(os.environ)
+        env["PATH"] = f"{shim_dir}:/usr/bin:/bin"
+        return subprocess.run(
+            ["bash", str(self.HOOK)],
+            cwd=str(cwd or repo),
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_hook_passes_when_ratchet_baseline_not_exceeded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            self._write_baseline(repo, 1)
+            proc = self._run_hook(repo, with_cli=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_hook_fails_when_census_grows_via_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            self._write_baseline(repo, 0)
+            proc = self._run_hook(repo, with_cli=True)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("ratchet only goes down", proc.stderr)
+
+    def test_hook_fails_when_census_grows_via_repo_local_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            script = repo / "glitch-cat" / "kem-no-comments" / "scripts" / "comment_census.py"
+            script.parent.mkdir(parents=True)
+            shutil.copyfile(self.CENSUS, script)
+            self._write_baseline(repo, 0)
+            proc = self._run_hook(repo, with_cli=False)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("ratchet only goes down", proc.stderr)
+
+    def test_hook_fails_closed_when_census_tool_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            self._write_baseline(repo, 0)
+            proc = self._run_hook(repo, with_cli=False)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("comment-census is not installed", proc.stderr)
+
+    def test_hook_runs_ratchet_from_subdirectory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            sub = repo / "src"
+            sub.mkdir()
+            (sub / "lib.py").write_text("# SPDX-License-Identifier: MIT\ny = 2\n", encoding="utf-8")
+            subprocess.run(["git", "add", "src/lib.py"], cwd=str(repo), check=True, capture_output=True)
+            self._write_baseline(repo, 1, {"app.py": 1})
+            proc = self._run_hook(repo, with_cli=True, cwd=sub)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("ratchet only goes down", proc.stderr)
+
+    def test_hook_skips_ratchet_without_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(Path(tmp))
+            proc = self._run_hook(repo, with_cli=False)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
 if __name__ == "__main__":

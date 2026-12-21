@@ -19,20 +19,33 @@ CODE=(
   '*.java' '*.c' '*.h' '*.cc' '*.cpp' '*.rb' '*.sh' '*.php' '*.kt' '*.swift'
 )
 
-diff=$(git diff --cached -U3 --diff-filter=ACMR -- "${CODE[@]}")
+cd "$(git rev-parse --show-toplevel)"
 
-# Nothing staged in a code file: nothing to judge.
-[ -z "$diff" ] && exit 0
+diff=$(git diff --cached -U3 --diff-filter=ACMR -- "${CODE[@]}")
 
 # The failure is the JIT load. When the gate fires, the reason arrives in the
 # same breath as the offence — no principle has to have been in context first.
-if ! printf '%s\n' "$diff" | guard-hooks check-comments --diff /dev/stdin; then
-  cat >&2 <<'WHY'
+if [ -n "$diff" ]; then
+  if ! printf '%s\n' "$diff" | guard-hooks check-comments --diff /dev/stdin; then
+    cat >&2 <<'WHY'
    why: the gate keeps a comment only when it matches the keep-list (license /
         copyright, tool directives, shebang) or is a doc comment attached to a
         public or exported definition. Everything else is a violation: a stale
         comment is a context bug persisted into the repo.
    fix: delete the line. Do not rephrase it, and do not ask.
 WHY
-  exit 1
+    exit 1
+  fi
+fi
+
+if [ -f .kem-no-comments-baseline.json ]; then
+  if command -v comment-census >/dev/null 2>&1; then
+    comment-census gate . --baseline .kem-no-comments-baseline.json
+  elif [ -f glitch-cat/kem-no-comments/scripts/comment_census.py ]; then
+    python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json
+  else
+    echo "guard-hooks: .kem-no-comments-baseline.json is present but comment-census is not installed." >&2
+    echo "fix: run sync-skills propagate to install the CLI, or remove the baseline." >&2
+    exit 1
+  fi
 fi

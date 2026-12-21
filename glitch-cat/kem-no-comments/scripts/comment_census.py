@@ -10,6 +10,9 @@ Usage:
     comment_census.py census <path>... [--json]
     comment_census.py gate <path>... --baseline <file.json> [--write-baseline] [--json]
 
+`--write-baseline` writes a new ceiling only at or below an existing baseline;
+once a baseline exists the ratchet cannot be raised.
+
 Exit codes: 0 = census printed / gate passes, 1 = ratchet grew past baseline
 (or baseline missing on gate without --write-baseline), 2 = usage error.
 """
@@ -112,6 +115,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     baseline_path = Path(args.baseline)
     if args.write_baseline:
+        if baseline_path.is_file():
+            try:
+                existing = json.loads(baseline_path.read_text(encoding="utf-8"))
+                if not isinstance(existing, dict):
+                    raise ValueError("baseline root must be a JSON object")
+                previous_total = int(existing.get("total", 0))
+            except (OSError, json.JSONDecodeError, ValueError, TypeError, AttributeError) as exc:
+                print(f"comment_census: error: cannot read existing baseline to check the ratchet: {exc}", file=sys.stderr)
+                return 2
+            if total > previous_total:
+                print(
+                    f"comment_census: FAIL — refusing to raise baseline {previous_total} -> {total} (ratchet only goes down)",
+                    file=sys.stderr,
+                )
+                return 1
         baseline_path.parent.mkdir(parents=True, exist_ok=True)
         baseline_path.write_text(json.dumps({"counts": counts, "total": total}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"comment_census: baseline written ({total} lines) — {baseline_path}")

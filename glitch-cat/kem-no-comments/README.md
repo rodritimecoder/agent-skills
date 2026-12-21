@@ -10,6 +10,8 @@ don't come back.
   decision record), fresh-judge disposition, category actions, ratchet, report.
 - **Ratchet script:** [scripts/comment_census.py](scripts/comment_census.py) —
   deterministic comment-line census with a baseline gate (count only goes down).
+  Installed as the `comment-census` CLI and run by the scoped pre-commit hook
+  and CI whenever `.kem-no-comments-baseline.json` exists.
 - **References:** [Matt's verbatim prompt](references/matt-prompt.md) ·
   [Lauren Tan pstack pattern + reviewer brief](references/lauren-pstack.md) ·
   [lint ratchet options](references/lint-ratchet.md).

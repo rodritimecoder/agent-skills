@@ -7,12 +7,16 @@ baselined, new ones fail.
 
 ```bash
 python3 scripts/comment_census.py gate <paths> --baseline .kem-no-comments-baseline.json --write-baseline
-python3 scripts/comment_census.py gate <paths> --baseline .kem-no-comments-baseline.json   # CI/pre-commit
+python3 scripts/comment_census.py gate <paths> --baseline .kem-no-comments-baseline.json
 ```
 
 Heuristic line counts (full-line `#` comments; `//` and `/* */` blocks), consistent
 across runs — that consistency is the contract. Commit the baseline JSON; lowering
-it is the only permitted edit direction.
+it is the only permitted edit direction. `--write-baseline` refuses an existing
+ceiling rise, and the scoped pre-commit hook plus CI run the gate whenever the
+baseline exists. `comment-census` is the installed CLI entry point
+(`cli-manifest.json`); `kem-icm apply --write` writes the baseline if absent and
+installs the hook.
 
 ## 2. Diff gate (agents editing now)
 
