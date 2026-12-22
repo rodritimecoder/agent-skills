@@ -17,15 +17,16 @@ proven (see §5).
 
 ## Step map (D/P/H)
 
-- [D] Check session + accessibility bus — `agent-desktop status`
-- [D] Pick app/window — `agent-desktop list-apps`, `list-windows --app <name>`
+- [D] Check session + accessibility bus — `scripts/agent_desktop.py status`
+- [D] Pick app/window — `scripts/agent_desktop.py list-apps`, `scripts/agent_desktop.py list-windows --app <name>`
 - [P] Read tree; pick one ref — `agent-desktop snapshot --app <name> -i --compact`
-- [D] Act on the ref — `click` / `type` / `set-value` / `press` …
-- [D] Verify with a fresh snapshot/get — never report intention as outcome
+- [D] Act on the ref — `scripts/agent_desktop.py click @ref` / `type` / `set-value` / `press` …
+- [D] Verify with a fresh snapshot/get — `scripts/agent_desktop.py snapshot` / `get`
 - [H] Escalate on auth/modal/irreversible step or any `--headed` need
 
 ## Available scripts
 
+- `scripts/agent_desktop.py` — transparent wrapper over the upstream binary (step-tag anchor; no extra behaviour).
 - `scripts/smoke.py` — live control probe: launches gnome-calculator, computes 7+5 via refs,
   asserts value 12, then runs a mutated input (7+6) that must not read 12. Needs a graphical
   session; not part of the CI gate.

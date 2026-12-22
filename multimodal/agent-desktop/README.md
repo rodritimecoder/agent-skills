@@ -15,6 +15,7 @@ agent-desktop snapshot --app gnome-calculator -i --compact
 ```
 
 Entry points:
+- `scripts/agent_desktop.py` — transparent wrapper over the upstream binary
 - `scripts/smoke.py` — live control probe (clean pass + mutated negative control; needs a graphical session)
 
 ## Layout
@@ -24,6 +25,7 @@ agent-desktop/
 ├── README.md
 ├── SKILL.md
 └── scripts/
+    ├── agent_desktop.py
     └── smoke.py
 ```
 

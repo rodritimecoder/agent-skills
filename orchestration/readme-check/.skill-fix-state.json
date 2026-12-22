@@ -1,0 +1,101 @@
+{
+  "created_at": "2026-12-22T15:17:11Z",
+  "decisions": [],
+  "facts": {
+    "check_packet": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": {
+        "builder_session": "ses_d61aafa4cffecRs7jRIwXtBKcL",
+        "sha256": "dc3d3df219e07880663c27bd6ec18d2d087ecdcb1b2772cc2a2fbd57bec47b75",
+        "spec": "orchestration/readme-check/SKILL.md"
+      }
+    },
+    "pass1.candidates": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": 0
+    },
+    "pass1.errors": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": 2
+    },
+    "pass1.steps": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": 3
+    },
+    "pass1.untagged": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": 0
+    },
+    "pass2.failing": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": "not-run"
+    },
+    "pass3.stale": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": 1
+    },
+    "scripts.unreferenced": {
+      "round": 2,
+      "updated_at": "2026-12-22T15:26:37Z",
+      "value": []
+    }
+  },
+  "failure_log": [],
+  "next_round": 3,
+  "rounds": [
+    {
+      "candidates": 0,
+      "errors": 2,
+      "fingerprint": "a2e2b300be7e",
+      "round": 1,
+      "stale": 1,
+      "trigger": "audit",
+      "ts": "2026-12-22T15:17:11Z",
+      "untagged": 0,
+      "verify_failing": 1
+    },
+    {
+      "candidates": 0,
+      "errors": 2,
+      "fingerprint": "58397fcb8a6c",
+      "round": 2,
+      "stale": 1,
+      "trigger": "audit",
+      "ts": "2026-12-22T15:26:37Z",
+      "untagged": 0,
+      "verify_failing": "not-run"
+    }
+  ],
+  "skill": "orchestration/readme-check/SKILL.md",
+  "tasks_completed": [
+    {
+      "completed_at": "2026-12-22T15:26:37Z",
+      "completed_round": 2,
+      "key": "verify-fail:tag_steps",
+      "text": "tag_steps () exit=None"
+    }
+  ],
+  "tasks_open": [
+    {
+      "key": "tag-error:20",
+      "text": "orchestration/readme-check/SKILL.md:20: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
+    },
+    {
+      "key": "tag-error:21",
+      "text": "orchestration/readme-check/SKILL.md:21: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
+    },
+    {
+      "key": "stale:120:../../../scripts/drift-fix",
+      "text": "line 120: [script-token] ../../../scripts/drift-fix"
+    }
+  ],
+  "updated_at": "2026-12-22T15:26:37Z",
+  "version": "1.0"
+}

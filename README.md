@@ -61,7 +61,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 
 ### `multimodal/` (6)
 
-- [`agent-browser`](multimodal/agent-browser/SKILL.md) — Atomic browser step-loop protocol (observe, intend, act -> perception bundle) with stale detection, tab ownership, and URL/consent policy. Use for agentic browser loops over playwright/CDP.
+- [`agent-browser`](multimodal/agent-browser/SKILL.md) — Browser automation via the upstream Vercel Rust CLI: accessibility-tree snapshots with @ref handles, one-command actions, CDP attach, sessions, auth vault, and policy gates. Use for web content; use agent-desktop for native apps.
 - [`agent-desktop`](multimodal/agent-desktop/SKILL.md) — Desktop app control via the OS accessibility tree (AT-SPI2 on Linux): snapshot JSON with @ref handles, semantic click/type, fresh-snapshot verification, headless by default. Use for native Ubuntu/GNOME apps; use agent-browser for web content.
 - [`design-pack`](multimodal/design-pack/SKILL.md) — Reusable, enforceable design packs (glitch-console, material3-expressive, pi-console) with tokens, states, and drift gates. Use when a project needs a strict design system instead of a prompt.
 - [`doc-layout`](multimodal/doc-layout/SKILL.md) — Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures.
