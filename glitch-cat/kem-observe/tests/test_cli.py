@@ -11,6 +11,7 @@ import os
 import stat
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -209,6 +210,45 @@ class FakeDiff:
         }
 
 
+def _context_row(ts, session, used, *, skills=None, tools=None):
+    return {
+        "schema": 1,
+        "ts": ts,
+        "sessionId": session,
+        "provider": "local-rp-big",
+        "model": "muse-glimmer-1.5-30b",
+        "contextWindow": 1000,
+        "usedTokens": used,
+        "usedBasis": "provider_input_plus_cache",
+        "percent": round(used / 1000 * 100, 1),
+        "freeTokens": 1000 - used,
+        "usage": {
+            "input": used,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": used,
+        },
+        "categories": {
+            "toolResults": 0,
+            "assistant": 0,
+            "systemTools": 0,
+            "skills": 20 if skills else 0,
+            "systemPrompt": used - (20 if skills else 0),
+            "userRules": 0,
+            "mcpTools": 0,
+            "userInput": 0,
+            "checkpoint": 0,
+        },
+        "details": {
+            "sections": {"preamble": {"tokens": used, "category": "systemPrompt"}},
+            "skills": skills or [],
+            "contextFiles": [],
+            "tools": tools or [],
+        },
+    }
+
+
 class CliTests(unittest.TestCase):
     def setUp(self):
         self.calls = []
@@ -216,6 +256,23 @@ class CliTests(unittest.TestCase):
         self.opencode = FakeOpenCode(self.calls)
         self.evaluate_fake = FakeEvaluate(self.calls)
         self.diff_fake = FakeDiff(self.calls)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.old_ledger_env = os.environ.get("KEM_OBSERVE_CONTEXT_LEDGER")
+        self.ledger_path = os.path.join(self.tmp.name, "context.jsonl")
+        os.environ["KEM_OBSERVE_CONTEXT_LEDGER"] = self.ledger_path
+        self.addCleanup(self._restore_ledger_env)
+
+    def _restore_ledger_env(self):
+        if self.old_ledger_env is None:
+            os.environ.pop("KEM_OBSERVE_CONTEXT_LEDGER", None)
+        else:
+            os.environ["KEM_OBSERVE_CONTEXT_LEDGER"] = self.old_ledger_env
+
+    def write_context_ledger(self, *rows):
+        with open(self.ledger_path, "w", encoding="utf-8") as handle:
+            for row in rows:
+                handle.write(json.dumps(row) + "\n")
 
     def run_cli(self, argv, **overrides):
         stdout = io.StringIO()
@@ -323,7 +380,7 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         for command in (
-            "setup", "up", "down", "status", "doctor", "open", "last", "episodes", "score", "diff", "evaluate", "verify", "disable", "enable"
+            "setup", "up", "down", "status", "doctor", "open", "last", "episodes", "score", "diff", "evaluate", "context", "verify", "disable", "enable"
         ):
             self.assertIn(command, proc.stdout)
 
@@ -1467,6 +1524,196 @@ class CliTests(unittest.TestCase):
             self.calls[-1],
             ("deploy", "episodes", ("2026-11-01T00:00:00Z", None, None), {"harness": "all"}),
         )
+
+    def test_context_help_lists_actions_and_options(self):
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "context", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = " ".join(proc.stdout.split())
+        for phrase in ("last", "history", "diff", "details", "--session", "--limit", "--json"):
+            self.assertIn(phrase, text)
+
+    def test_context_actions_return_json_shapes_on_temp_ledger(self):
+        older = _context_row(
+            "2026-12-22T10:00:00.000Z",
+            "ses-a",
+            100,
+            skills=[{"name": "alpha", "tokens": 5}],
+            tools=[{"name": "read", "tokens": 3, "bucket": "systemTools"}],
+        )
+        newer = _context_row(
+            "2026-12-22T10:05:00.000Z",
+            "ses-a",
+            150,
+            skills=[{"name": "alpha", "tokens": 9}],
+            tools=[
+                {"name": "read", "tokens": 3, "bucket": "systemTools"},
+                {"name": "mcp__srv__x", "tokens": 4, "bucket": "mcpTools"},
+            ],
+        )
+        self.write_context_ledger(older, newer)
+        for argv in (
+            ["context", "last", "--json"],
+            ["--json", "context", "last"],
+        ):
+            with self.subTest(argv=argv):
+                code, out, _ = self.run_cli(argv)
+                self.assertEqual(code, 0)
+                envelope = json.loads(out)
+                self.assertTrue(envelope["ok"])
+                self.assertEqual(envelope["command"], "context")
+                self.assertEqual(envelope["exit"], 0)
+                data = envelope["data"]
+                self.assertTrue(data["ok"])
+                self.assertEqual(data["action"], "last")
+                self.assertEqual(data["ledger"], self.ledger_path)
+                self.assertIsNone(data["session"])
+                self.assertEqual(data["record"]["usedTokens"], 150)
+                self.assertIn("categories", data["record"])
+                self.assertIn("details", data["record"])
+                self.assertEqual(self.calls, [])
+
+        code, out, _ = self.run_cli(["context", "history", "--limit", "1", "--json"])
+        self.assertEqual(code, 0)
+        data = json.loads(out)["data"]
+        self.assertEqual(data["action"], "history")
+        self.assertEqual(data["limit"], 1)
+        self.assertEqual(data["count"], 1)
+        self.assertIsNone(data["session"])
+        self.assertEqual(data["rows"][0]["usedTokens"], 150)
+        self.assertNotIn("details", data["rows"][0])
+
+        code, out, _ = self.run_cli(["context", "details", "--session", "ses-a", "--json"])
+        self.assertEqual(code, 0)
+        data = json.loads(out)["data"]
+        self.assertEqual(data["action"], "details")
+        self.assertEqual(data["session"], "ses-a")
+        self.assertEqual(data["record"]["sessionId"], "ses-a")
+        self.assertEqual(data["record"]["details"]["skills"][0]["tokens"], 9)
+
+        code, out, _ = self.run_cli(["context", "diff", "--json"])
+        self.assertEqual(code, 0)
+        data = json.loads(out)["data"]
+        self.assertEqual(data["action"], "diff")
+        self.assertEqual(data["session"], "ses-a")
+        self.assertEqual(data["from"]["usedTokens"], 100)
+        self.assertEqual(data["to"]["usedTokens"], 150)
+        self.assertEqual(data["deltas"]["skills"], 0)
+        self.assertEqual(
+            data["changed"]["skills"],
+            [{"name": "alpha", "delta": 4, "status": "changed"}],
+        )
+        self.assertEqual(
+            data["changed"]["tools"],
+            [{"name": "mcp__srv__x", "delta": 4, "status": "added"}],
+        )
+        self.assertEqual(self.calls, [])
+
+    def test_context_bad_args_exit_two(self):
+        self.write_context_ledger(_context_row("2026-12-22T10:00:00.000Z", "ses-a", 100))
+        for argv in (
+            ["context", "bogus", "--json"],
+            ["context", "last", "--limit", "0", "--json"],
+            ["context", "last", "--limit", "-1", "--json"],
+            ["context", "last", "--limit", "abc", "--json"],
+            ["context", "last", "--session", "", "--json"],
+            ["context", "last", "--session", "bad id", "--json"],
+        ):
+            with self.subTest(argv=argv):
+                code, out, _ = self.run_cli(argv)
+                self.assertEqual(code, 2)
+                envelope = json.loads(out)
+                self.assertEqual(envelope["exit"], 2)
+                self.assertFalse(envelope["ok"])
+                self.assertEqual(self.calls, [])
+
+    def test_context_missing_empty_corrupt_and_unknown_session_exit_one(self):
+        code, out, _ = self.run_cli(["context", "last", "--json"])
+        self.assertEqual(code, 1)
+        self.assertIn(self.ledger_path, json.loads(out)["error"])
+
+        Path(self.ledger_path).write_text("", encoding="utf-8")
+        code, out, _ = self.run_cli(["context", "history", "--json"])
+        self.assertEqual(code, 1)
+        self.assertIn("empty", json.loads(out)["error"])
+
+        Path(self.ledger_path).write_text(
+            json.dumps(_context_row("2026-12-22T10:00:00.000Z", "ses-a", 100))
+            + "\n{bad\n",
+            encoding="utf-8",
+        )
+        code, out, _ = self.run_cli(["context", "last", "--json"])
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.ledger_path}:2", json.loads(out)["error"])
+
+        self.write_context_ledger(_context_row("2026-12-22T10:00:00.000Z", "ses-a", 100))
+        code, out, _ = self.run_cli(["context", "last", "--session", "ses-missing", "--json"])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown session", json.loads(out)["error"])
+        code, out, _ = self.run_cli(["context", "diff", "--json"])
+        self.assertEqual(code, 1)
+        self.assertIn("at least two rows", json.loads(out)["error"])
+
+    def test_context_loads_no_deploy_or_opencode_module(self):
+        self.write_context_ledger(_context_row("2026-12-22T10:00:00.000Z", "ses-a", 100))
+        loaded = []
+
+        def load_only_context(name):
+            loaded.append(name)
+            if name != "context":
+                raise AssertionError(f"unexpected module load: {name}")
+            return importlib.import_module(name)
+
+        with mock.patch.object(CLI, "_load_module", side_effect=load_only_context):
+            code, out, _ = self.run_cli(
+                ["context", "last", "--json"], deploy=None, opencode=None
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(loaded, ["context"])
+        self.assertTrue(json.loads(out)["ok"])
+
+    def test_context_injected_module_is_passed_validated_args(self):
+        class FakeContext:
+            def __init__(self, calls):
+                self.calls = calls
+
+            def run(self, action, session=None, limit=10):
+                self.calls.append((action, session, limit))
+                return {
+                    "ok": True,
+                    "action": action,
+                    "ledger": "injected",
+                    "session": session,
+                    "record": {},
+                }
+
+        fake_calls = []
+        code, out, _ = self.run_cli(
+            ["context", "details", "--session", "ses-x", "--limit", "5", "--json"],
+            context=FakeContext(fake_calls),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(fake_calls, [("details", "ses-x", 5)])
+        self.assertEqual(json.loads(out)["data"]["ledger"], "injected")
+        self.assertEqual(self.calls, [])
+
+    def test_context_non_json_summary_is_readable(self):
+        older = _context_row("2026-12-22T10:00:00.000Z", "ses-a", 100)
+        newer = _context_row("2026-12-22T10:05:00.000Z", "ses-a", 150)
+        self.write_context_ledger(older, newer)
+        code, out, _ = self.run_cli(["context", "last"])
+        self.assertEqual(code, 0)
+        self.assertIn("context last", out)
+        self.assertIn("150/1000", out)
+        self.assertIn("systemPrompt", out)
+        code, out, _ = self.run_cli(["context", "diff"])
+        self.assertEqual(code, 0)
+        self.assertIn("from 2026-12-22T10:00:00.000Z", out)
+        self.assertIn("deltas:", out)
 
     def test_harness_flag_rejects_unknown_value(self):
         with self.assertRaises(SystemExit) as ctx:

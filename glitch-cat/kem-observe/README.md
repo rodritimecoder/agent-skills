@@ -3,10 +3,10 @@
 Skill contract: [SKILL.md](./SKILL.md).
 
 Local Langfuse v4 operations for OpenCode (inherited by T3 delegates using the OpenCode
-provider), plus read-side queries for Pi (`@langfuse/pi-observability-plugin`) and Antigravity
-(`agy-observe`). Langfuse owns capture, the trace tree, token/cost data, and the stock UI.
-This skill is the deployment and lifecycle wrapper around local Langfuse and the official
-OpenCode observability plugin.
+provider), plus read-side queries for Pi (`@langfuse/pi-observability-plugin` and the local
+Pi context ledger) and Antigravity (`agy-observe`). Langfuse owns capture, the trace tree,
+token/cost data, and the stock UI. This skill is the deployment and lifecycle wrapper around
+local Langfuse and the official OpenCode observability plugin.
 
 **There is no custom viewer and no custom capture code.** Do not add a SQLite trace store,
 a capture plugin, or a Langfuse clone. Model traffic is not rerouted through an AI gateway.
@@ -69,6 +69,29 @@ traces, median duration/tokens, total errors) for inconsistency across runs, new
 over at most the 20 newest turns in the window. It writes nothing.
 `kem-observe open --trace ID` opens one specific trace's timeline (vs `--last` for the newest,
 or `--session SES_ID` for that session's newest).
+
+### Context ledger views (Pi, read-only)
+
+The Pi `context-window` extension appends one schema-v1 JSONL row per qualifying request to
+`context.jsonl` in the deployment root (`0600`; override with `KEM_OBSERVE_CONTEXT_LEDGER`,
+`~` expanded). Rows carry token counts, the nine context categories, and per-section /
+per-skill / per-context-file / per-tool estimates — names, paths and token counts only,
+never prompt, assistant, thinking or tool content. `kem-observe context` reads it without
+creating or modifying files:
+
+```bash
+kem-observe context                    # last (newest row overall)
+kem-observe context history --limit 10 --session SES_ID
+kem-observe context diff --session SES_ID
+kem-observe context details --session SES_ID --json
+```
+
+Unfiltered `last`/`details` pick the newest row overall and report `session: null`;
+`history` lists all sessions newest-first; `diff` without `--session` compares the newest
+two rows of the newest row's session. `diff` reports category deltas plus `added` /
+`removed` / `changed` per-skill, per-context-file and per-tool entries. Missing/empty ledger,
+unknown session, `diff` with fewer than two rows, and corrupt lines exit `1` (corrupt errors
+name `<path>:<line>`); bad arguments exit `2`.
 
 Scoring is explicit and caller-supplied: after a skill's own checks run (tests, verify, exit
 codes — never the model's self-grade), record the outcome with
@@ -137,6 +160,7 @@ never falls back to the removed legacy trace API.
 | `score --trace ID --name NAME --value N --comment TEXT [--skill NAME] [--observation ID] [--json]` | POST a caller-supplied check result as a trace score + append to local ledger | Service and tracing enabled |
 | `diff --trace A --trace B [--skill NAME] [--json]` | Read-only alignment of two traces' steps (repeat `--trace` exactly twice; `--skill` = first matching episode only); writes nothing | Service and tracing enabled |
 | `evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Run the skill's registry check (argv only) and record its exit-mapped value as a trace score + ledger entry, with provenance comment | Registered skill in `eval-registry.json`; service and tracing enabled |
+| `context [last|history|diff|details] [--session S] [--limit N] [--json]` | Read-only views over the local Pi context ledger (newest row, history summaries, turn-to-turn category/item diff, per-item details) | Local `context.jsonl` or `KEM_OBSERVE_CONTEXT_LEDGER` |
 | `verify [--nonce N] [--since TIME] [--json]` | Run nonce prompt(s); query Observations API v2; return proof | Service and tracing enabled |
 | `enable [--force]` | Recover credentials from deployment env; install official plugin via CLI; write owned credentials; reload/await plugin | Initialized deployment |
 | `disable` | Remove only managed plugin/credentials; reload; preserve data/config | None |
@@ -167,6 +191,7 @@ integration uses `opencode reload` and a bounded `opencode plugin list` readines
 | `~/.local/share/kem-observe/langfuse/` | skill, `0700` | Compose/env deployment root |
 | `~/.local/share/kem-observe/langfuse/docker-compose.yml` | skill, `0600` | Pinned local stack |
 | `~/.local/share/kem-observe/langfuse/.env` | skill, `0600` | Generated secrets and init settings |
+| `~/.local/share/kem-observe/langfuse/context.jsonl` | written by Pi `context-window` extension, read by skill; `0600` | Per-request context snapshot ledger (token counts, names/paths only; no content bodies) |
 | `~/.config/opencode/opencode.json(c)` | operator, preserved | Official `opencode plugin add/remove` mutates only the managed entry after a private backup |
 | `~/.config/opencode/opencode-langfuse.json` | skill when sidecar matches, `0600` | `publicKey`, `secretKey`, loopback `baseUrl`, `environment=development`, `userId=rodri` |
 | adjacent ownership sidecar | skill, `0600` | SHA-256 of the credential bytes |
@@ -184,6 +209,10 @@ including **prompts, assistant messages, reasoning output, and tool inputs and o
 Loopback and local storage reduce exposure; they do not make sensitive content safe to keep.
 Disable tracing before work that must not be persisted. Trace data remains in Langfuse's
 persistent named volumes until the operator explicitly destroys them.
+
+The local Pi context ledger is separate and deliberately body-free: rows store only names,
+paths and token counts (no prompt, assistant, thinking or tool content), file mode `0600`
+in a `0700` directory; `kem-observe context` reads it read-only and never creates it.
 
 ## Environment and volume recovery are coupled
 

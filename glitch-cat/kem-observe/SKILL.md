@@ -11,7 +11,9 @@ A thin operator skill around local **Langfuse v4.85.0**, the official
 **`@langfuse/opencode-observability-plugin@0.7.0`**, **`@langfuse/pi-observability-plugin`**
 (Pi harness), and **`agy-observe`** (Antigravity CLI hook adapter with transcript-backed
 parity). Langfuse captures the trace tree and renders the stock UI. This skill adds no viewer,
-capture plugin, trace database, or model traffic proxy.
+capture plugin, trace database, or model traffic proxy. It also reads the local Pi context
+ledger (`context.jsonl`, written by Pi's `context-window` extension) read-side via
+`kem-observe context` — body-free token/name/path rows, no Langfuse dependency.
 
 ## Step map (D/P/H)
 
@@ -59,11 +61,14 @@ code and records its exit-mapped score with provenance comment:
 A recorded `0.0` (including runner `OSError` / `runner-error`) exits `0` when recorded; `scoreSummary`
 aggregates per score name, while the full comment stays on the episode and ledger.
 
-Boundary: this CLI owns capture proof, episode rollup, read-side alignment, and explicit
-`evaluate` scoring; `record_score` never runs checks. After running a skill's own checks (never
-self-grade), record with `kem-observe score --trace ID --name verification --value 1|0 --comment TEXT [--skill NAME]`.
+Boundary: this CLI owns capture proof, episode rollup, read-side alignment, read-side context
+ledger views, and explicit `evaluate` scoring; `record_score` never runs checks. After running a
+skill's own checks (never self-grade), record with
+`kem-observe score --trace ID --name verification --value 1|0 --comment TEXT [--skill NAME]`.
 Scores POST to Langfuse and append to the local ledger (the CLI source of truth in `events_only`
 mode). It reads plugin-captured session observations, never creator-vault ASR transcripts.
+`kem-observe context [last|history|diff|details]` reads only the local body-free Pi context
+ledger (no service, deploy, or Langfuse calls); corrupt lines fail closed naming `<path>:<line>`.
 
 ## Commands
 
@@ -80,6 +85,7 @@ mode). It reads plugin-captured session observations, never creator-vault ASR tr
 | `kem-observe score --trace ID --name NAME --value N --comment TEXT [--skill NAME] [--json]` | Record a caller-supplied external check as a trace score (POST + local ledger) |
 | `kem-observe diff --trace ID --trace ID [--skill NAME] [--json]` | Read-side alignment of two traces' `GENERATION`/`TOOL` steps (repeat `--trace` exactly twice); no capture, writes nothing |
 | `kem-observe evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Explicitly run a skill's registry check and record its exit-mapped value as a trace score (with provenance comment) |
+| `kem-observe context [last|history|diff|details] [--session S] [--limit N] [--json]` | Read-only views over the local Pi context ledger: newest row, history, turn-to-turn diff, per-item details |
 | `kem-observe verify [--nonce N] [--since TIME] [--json]` | Run a nonce prompt and prove the v4 observation tree |
 | `kem-observe disable` | Remove only the managed plugin entry and owned credentials |
 | `kem-observe enable [--force]` | Reinstall/configure the pinned official plugin |
@@ -92,6 +98,9 @@ environment secrets are never printed.
 
 - Deployment root: `~/.local/share/kem-observe/langfuse/` (`0700`); compose/env files are
   `0600`. Only `127.0.0.1:3000:3000` and `127.0.0.1:9090:9000` are published.
+- Pi context ledger: `context.jsonl` (`0600`, `KEM_OBSERVE_CONTEXT_LEDGER` override) stores
+  only token counts, names and paths — never prompt/assistant/thinking/tool bodies; the
+  `context` reader is read-only and never creates the directory or ledger.
 - `up` detects a container that reports `running` with no live process, removes that
   container, recreates its service, and reports the names in `recovered`; it never touches
   volumes. Readiness fails fast on that state instead of waiting out the timeout.

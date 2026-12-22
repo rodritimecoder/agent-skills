@@ -9,6 +9,10 @@ configuration, health checks, and proof queries only.
 
 Non-goals: custom viewer, custom capture plugin inside this skill, SQLite trace store,
 Langfuse clone, Langfuse Cloud, AI Gateway/model rerouting, tailnet exposure.
+Exception (read-side, body-free): `kem-observe context` reads the local Pi context ledger
+(`context.jsonl`) written by Pi's `context-window` extension — token counts and
+section/skill/context-file/tool names and paths only, no prompt or output content, no Langfuse
+or service dependency, no new capture path inside this skill.
 
 ## Topology
 
@@ -37,6 +41,7 @@ MinIO    -> http://127.0.0.1:9090 (loopback only)
 | Compose/env/secrets | `kem-observe` | Generate once; never rotate silently against surviving volumes |
 | OpenCode `opencode.json(c)` | operator | Only official `opencode plugin add/remove`; private backup first; preserve unrelated keys/plugins/providers |
 | `opencode-langfuse.json` | `kem-observe` only when SHA-256 sidecar matches | `0600`; unowned file requires `--force` plus backup |
+| `context.jsonl` | Pi `context-window` extension writes; `kem-observe` reads | `0600` in `0700` deployment root; `KEM_OBSERVE_CONTEXT_LEDGER` overrides path; body-free rows; reader never creates or modifies it |
 | Langfuse volumes | operator data | `down`/`disable` preserve; manual destruction is explicit and irreversible |
 
 The credentials contain `publicKey`, `secretKey`, `baseUrl=http://127.0.0.1:3000`,
@@ -72,6 +77,16 @@ waiting out the readiness timeout.
 
 - `configure(credentials: dict, force=False, allow_env_override=False) -> dict`
 - `enable(force=False) -> dict`, `disable() -> dict`, `status() -> dict`
+
+`_tools/context.py`:
+
+- `ledger_path() -> Path` (`KEM_OBSERVE_CONTEXT_LEDGER` expanded else deployment root `context.jsonl`)
+- `load_records(path=None) -> list[dict]` (read-only; missing/empty/corrupt fail with `<path>:<line>` where applicable)
+- `run(action="last", session=None, limit=10) -> dict` (`last`/`history`/`diff`/`details` data shape; no deploy/opencode/Langfuse import)
+
+`_tools/kem_observe.py` dispatches `context` with `needed=("context",)` only, passes the
+lazily loaded module (or an injected test seam), validates action/session/limit (exit `2`),
+and emits readable text summaries or the JSON envelope.
 
 `_tools/kem_observe.py` loads these modules lazily, composes the command contract, maps
 failures to stable exit codes, and redacts secrets. `setup` always loads the newly created

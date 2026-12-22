@@ -192,6 +192,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow recording a duplicate score.",
     )
 
+    context_command = command(
+        "context",
+        "Read the local Pi context ledger (last, history, diff, details; read-only).",
+    )
+    context_command.add_argument(
+        "action",
+        nargs="?",
+        default="last",
+        help="Action: last|history|diff|details (default: last).",
+    )
+    context_command.add_argument("--session", help="Only rows for this session id.")
+    context_command.add_argument(
+        "--limit",
+        help="Maximum history rows (positive int, default 10).",
+    )
+
     verify = command(
         "verify",
         "Run a nonce prompt and prove its root plus GENERATION through Observations API v2.",
@@ -677,6 +693,7 @@ def _dispatch(
     *,
     evaluate_module: Any = None,
     diff_module: Any = None,
+    context_module: Any = None,
 ) -> dict[str, Any]:
     command = args.command
     if command == "setup":
@@ -775,6 +792,26 @@ def _dispatch(
             observation_id,
             bool(args.force),
         )
+    if command == "context":
+        if context_module is None:
+            raise CliError(3, "missing context module; reinstall or repair kem-observe")
+        action = getattr(args, "action", None) or "last"
+        if action not in ("last", "history", "diff", "details"):
+            raise CliError(2, "context action must be one of: last, history, diff, details")
+        session = getattr(args, "session", None)
+        if session is not None and (
+            not isinstance(session, str) or not session or any(ch.isspace() for ch in session)
+        ):
+            raise CliError(2, "--session must be a non-empty id")
+        raw_limit = getattr(args, "limit", None)
+        if raw_limit is None:
+            limit = 10
+        else:
+            text = str(raw_limit)
+            if not re.fullmatch(r"[0-9]+", text) or int(text) <= 0:
+                raise CliError(2, "--limit must be a positive integer")
+            limit = int(text)
+        return _invoke(context_module.run, action, session, limit)
     if command == "verify":
         nonce = _validate_nonce(args.nonce if args.nonce is not None else secrets.token_urlsafe(12))
         since = _normalize_since(args.since)
@@ -849,6 +886,100 @@ def _redact(value: Any, secret_values: Iterable[str]) -> Any:
     return clean(value)
 
 
+def _emit_context_record(record: dict[str, Any], stdout: Any, *, details: bool) -> None:
+    print(
+        f"{record.get('ts')} · session {record.get('sessionId')} · "
+        f"{record.get('provider')}/{record.get('model')} · "
+        f"{record.get('usedTokens')}/{record.get('contextWindow')} "
+        f"({record.get('percent')}%) · free {record.get('freeTokens')}",
+        file=stdout,
+    )
+    categories = record.get("categories")
+    if isinstance(categories, dict):
+        for key, value in categories.items():
+            if value:
+                print(f"  {key}: {value}", file=stdout)
+    if not details:
+        return
+    detail_block = record.get("details")
+    if not isinstance(detail_block, dict):
+        return
+    sections = detail_block.get("sections")
+    if isinstance(sections, dict):
+        for name, section in sections.items():
+            if isinstance(section, dict):
+                print(
+                    f"  section {name} [{section.get('category')}]: {section.get('tokens')}",
+                    file=stdout,
+                )
+    for kind, field in (
+        ("skills", "name"),
+        ("contextFiles", "path"),
+        ("tools", "name"),
+    ):
+        items = detail_block.get(kind)
+        if isinstance(items, list):
+            for item in items:
+                if isinstance(item, dict):
+                    print(
+                        f"  {kind} {item.get(field)}: {item.get('tokens')}",
+                        file=stdout,
+                    )
+
+
+def _emit_context_text(data: dict[str, Any], stdout: Any) -> None:
+    action = data.get("action")
+    print(f"context {action} · {data.get('ledger')} · session {data.get('session')}", file=stdout)
+    if action == "last":
+        record = data.get("record")
+        if isinstance(record, dict):
+            _emit_context_record(record, stdout, details=False)
+        return
+    if action == "details":
+        record = data.get("record")
+        if isinstance(record, dict):
+            _emit_context_record(record, stdout, details=True)
+        return
+    if action == "history":
+        print(f"rows {data.get('count')} (limit {data.get('limit')})", file=stdout)
+        for row in data.get("rows") or []:
+            if isinstance(row, dict):
+                print(
+                    f"  {row.get('ts')} · {row.get('sessionId')} · "
+                    f"{row.get('usedTokens')}/{row.get('contextWindow')} "
+                    f"({row.get('percent')}%) · free {row.get('freeTokens')}",
+                    file=stdout,
+                )
+        return
+    if action == "diff":
+        from_row = data.get("from") or {}
+        to_row = data.get("to") or {}
+        print(
+            f"from {from_row.get('ts')} {from_row.get('usedTokens')} tokens -> "
+            f"to {to_row.get('ts')} {to_row.get('usedTokens')} tokens",
+            file=stdout,
+        )
+        deltas = data.get("deltas") or {}
+        changed_deltas = {key: value for key, value in deltas.items() if value}
+        if changed_deltas:
+            print(
+                "deltas: " + ", ".join(f"{key} {value:+d}" for key, value in changed_deltas.items()),
+                file=stdout,
+            )
+        changed = data.get("changed") or {}
+        for kind, field in (
+            ("skills", "name"),
+            ("contextFiles", "path"),
+            ("tools", "name"),
+        ):
+            for item in changed.get(kind) or []:
+                if isinstance(item, dict):
+                    print(
+                        f"  {kind} {item.get(field)}: {item.get('status')} ({item.get('delta'):+d})",
+                        file=stdout,
+                    )
+
+
 def _emit(
     envelope: dict[str, Any],
     json_mode: bool,
@@ -859,6 +990,9 @@ def _emit(
         return
     state = "ok" if envelope["ok"] else "failed"
     print(f"{envelope['command']}: {state} (exit {envelope['exit']})", file=stdout)
+    if envelope["command"] == "context" and envelope["ok"]:
+        _emit_context_text(envelope.get("data") or {}, stdout)
+        return
     if envelope["command"] == "last" and envelope["ok"]:
         trace = (envelope.get("data") or {}).get("trace") or {}
         duration = trace.get("durationMs")
@@ -894,6 +1028,7 @@ def main(
     opencode: Any = None,
     evaluate: Any = None,
     diff: Any = None,
+    context: Any = None,
     run_prompt: Callable[[str], dict[str, Any]] | None = None,
     open_url: Callable[[str], bool] | None = None,
     stdout: Any = None,
@@ -920,6 +1055,7 @@ def main(
             "score": ("deploy",),
             "diff": ("deploy", "diff"),
             "evaluate": ("deploy", "evaluate"),
+            "context": ("context",),
             "verify": ("deploy",),
             "disable": ("opencode",),
             "enable": ("deploy", "opencode"),
@@ -934,6 +1070,11 @@ def main(
         diff_module = (
             diff if diff is not None else (_load_module("diff") if "diff" in needed else None)
         )
+        context_module = (
+            context
+            if context is not None
+            else (_load_module("context") if "context" in needed else None)
+        )
         data = _dispatch(
             args,
             deploy_module,
@@ -942,6 +1083,7 @@ def main(
             open_url or _open_ui,
             evaluate_module=evaluate_module,
             diff_module=diff_module,
+            context_module=context_module,
         )
     except CliError as exc:
         code = exc.code
