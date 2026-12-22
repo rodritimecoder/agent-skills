@@ -9,4 +9,4 @@ Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glit
 
 ## Working State
 
-Plans live gitignored at `.apiv/<slug>.md` (flat state, one file per build). No scripts, reference trees, or engine daemons required.
+Plans live gitignored at `.apiv/<slug>.md` (flat state, one file per build). Every plan passes a fresh-context four-question review before execution, commits in small vertical slices (`Verified-by:` each), and updates `Progress` per slice. No scripts, reference trees, or engine daemons required.

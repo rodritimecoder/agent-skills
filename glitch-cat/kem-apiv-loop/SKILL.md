@@ -20,7 +20,7 @@ Every added seat pays cold-context, briefing, and inspection tax. Do not escalat
 
 ## One-screen plan file (`.apiv/<slug>.md`)
 
-Write no production code in Plan. Keep the plan small enough to scan in one screen:
+Write no production code in Plan. Keep the plan small enough to scan in one screen; a fresh session must be able to build from it alone:
 
 ```markdown
 # <slug>
@@ -29,9 +29,10 @@ Ambition (10×): <impossible-sounding target — or N/A>
 Metric: <what we actually measure + exact command>
 Read first: <exact file:line list + existing code to copy>
 Pitfalls: <known repo/runtime gotchas>
+How it runs: <solo/staged, ~50% context handoff, stop on red/off-intent>
 
 ## Slices
-- [ ] 1. <files> — <acceptance criterion> | <bar cmd> (parallel: no)
+- [ ] 1. <files> — <one vertical outcome + acceptance criterion> | <bar cmd> (parallel: no)
 - [ ] 2. <files> — <acceptance criterion> | <bar cmd> (parallel: yes — disjoint files)
 
 ## Proof (mutations)
@@ -41,9 +42,11 @@ Pitfalls: <known repo/runtime gotchas>
 - <CP | SHA | cmd | result>
 ```
 
+**Slice contract:** each slice is one vertical checkpoint: it works on its own, owns only the files it lists, names the bar that proves it, and ends in one `Verified-by:` commit. Split any slice that mixes concerns or spans more than a couple of source modules (or ~300 production lines, tests excluded); if it cannot be verified alone, it is not a slice.
+
 ## Four hard invariants
 
-1. **Align before planning (with 10× prompt):** pin what you are building, what you are **NOT** building, and the `Metric` you will measure first. Ask once: *"What is the 10× / delete-90% version of this?"* (mark `N/A` if genuinely a small fix). If you run a 10× spike, treat it as ore: distil only the high-leverage clean changes into the deliverable. Probe external runtime contracts from real source or a bounded ≤ 30 s command. Exit Align only on an own-words restatement + human sign-off. After writing the plan, automatically open a fresh thread/session and launch execution from `.apiv/<slug>.md` (do not ask the user to copy-paste it).
+1. **Align before planning (with 10× prompt):** pin what you are building, what you are **NOT** building, and the `Metric` you will measure first. Ask once: *"What is the 10× / delete-90% version of this?"* (mark `N/A` if genuinely a small fix). If you run a 10× spike, treat it as ore: distil only the high-leverage clean changes into the deliverable. Probe external runtime contracts from real source or a bounded ≤ 30 s command. Exit Align only on an own-words restatement + human sign-off. Finish Plan with a fresh-context review before any code: the reviewer reads `.apiv/<slug>.md` itself and returns findings on four questions — serves the goal, complete, safe, buildable first time — plus the slice contract. Write every finding into the plan and resolve it before Implement. Then automatically open a fresh thread/session and launch execution from `.apiv/<slug>.md` (do not ask the user to copy-paste it). Brief it to read the plan, execute slices in order one at a time, and after each slice run its bar, commit with `Verified-by:`, append the evidence to `Progress`, and continue only from a green commit; hand off at ~50% context after a green checkpoint. Do not inline a second spec in the launch brief.
 2. **Real entry first:** when integrating with an external runtime, CLI, API, or UI, Slice 1 is a bounded walking skeleton against the real entry point (`timeout -k`, full log on disk). Never rely on mocks alone.
 3. **Proof that can fail:** prefer E2E, property, or differential checks; never weaken a test to make it pass. Before calling a test good, apply a 1-line breaking change to verify the test goes red, then undo with the exact reverse edit (never reset files; use a throwaway copy only if the tree is dirty/huge). Inspect actual files on disk — never trust a worker report. Every commit carries `Verified-by: <cmd|skill>`.
 4. **3-round repair cap (off-intent goes back to Align):** fix a failing check at most 3 rounds; still red → stop uncommitted, record the failing output in `Progress`, and escalate. If verified output misses intent or nudges add slop, keep the attempt as reference, reopen Align, and rebuild cleanly.
@@ -55,13 +58,15 @@ Escalate *only* when the trigger fires — never nest sub-sub-agents:
 - **Context limit (~50% / ~370K on 1M):** after a green checkpoint, write `Next slice`, in-flight branches, and `Metric` into `Progress`, launch one fresh lead from `.apiv/<slug>.md`, and stop.
 - **Parallel bottleneck (≥ 2 disjoint ~200+ line slices):** pin shared interfaces in `Read first`. In **Swarm APIV**, the lead writes no code and alone runs checks and commits; dispatch flat sibling workers on isolated workspaces (`share`/`branch`), one task brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
 - **Event-driven wake:** no lead polling. Workers sleep until a slice finishes or blocks; use a lightweight stall check only if the whole run goes quiet.
-- **Fresh plan review:** before handing off to a fresh lead or parallel build, run one fresh-context review on four questions: serves goal, complete, safe, buildable first time. Write every finding into `.apiv/<slug>.md`, never only in chat.
+- **Revised plan:** if a material plan change lands before a fresh-lead or parallel handoff, rerun the same fresh-context four-question review; write findings into `.apiv/<slug>.md`, never only in chat.
 
 ## Quick recovery
 
 | Situation | Action |
 | :--- | :--- |
 | Trivial task / no design choice | Exit to **Direct** mode. |
+| Slice mixes concerns / spans modules / can't verify alone | Stop; reopen **Plan**, split it; never push a broad slice through. |
+| Fresh plan review finds gaps | Write findings into the plan, revise and re-review before Implement. |
 | Slices collide on imports | Pin interfaces in `Read first`, merge, or stay **Solo APIV**. |
 | Worker claims pass, diff drifts or test weakened | Reject from disk diff, restore test, return exact mismatch. |
 | Red after 3 repair rounds | Stop uncommitted; log output in `Progress`; escalate. |
