@@ -215,12 +215,15 @@ def render_html(
         done_units = sum(1 for info in agents if info["done"])
         todo_count = 0
     doing_count = sum(1 for info in agents if not info["done"])
-    needs_count = sum(
-        1
-        for entry in entries
-        if "escalat" in str(entry.get("text", "")).lower()
-        or "blocked" in str(entry.get("text", "")).lower()
-    )
+    blocked_agents: set[str] = set()
+    for entry in entries:
+        agent = str(entry.get("agent", "")).lower()
+        text = str(entry.get("text", "")).lower()
+        if entry.get("done"):
+            blocked_agents.discard(agent)
+        elif "escalat" in text or "blocked" in text:
+            blocked_agents.add(agent)
+    needs_count = len(blocked_agents)
     check_count = done_units
     status_msg = f"head {head} · {len(entries)} messages"
     if agents and done_units == total_units and total_units > 0:

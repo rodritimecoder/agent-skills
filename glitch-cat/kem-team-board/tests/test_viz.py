@@ -81,6 +81,20 @@ class TestVizCLI(unittest.TestCase):
         self.assertIn("No board messages yet.", content)
         self.assertIn("waiting for posts", content)
 
+    def test_needs_you_counts_only_unresolved_blockers(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "blocked on #1")
+        res_open = run_script(VIZ_SCRIPT, str(self.board))
+        self.assertEqual(res_open.returncode, 0, res_open.stderr)
+        open_html = (self.board.parent / "board.html").read_text(encoding="utf-8")
+        self.assertIn('<span class="col__name">needs you</span><span class="col__n">1</span>', open_html)
+
+        run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "verifier", "--summary", "resolved")
+        res_done = run_script(VIZ_SCRIPT, str(self.board))
+        self.assertEqual(res_done.returncode, 0, res_done.stderr)
+        done_html = (self.board.parent / "board.html").read_text(encoding="utf-8")
+        self.assertIn('<span class="col__name">needs you</span><span class="col__n">0</span>', done_html)
+
     def test_missing_board_or_plan_exits_two(self):
         missing_board = self.root / "nope.jsonl"
         res_b = run_script(VIZ_SCRIPT, str(missing_board))
