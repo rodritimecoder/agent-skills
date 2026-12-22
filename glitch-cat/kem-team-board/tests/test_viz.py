@@ -50,9 +50,13 @@ class TestVizCLI(unittest.TestCase):
         self.assertIn("--ink-900", content)
         self.assertIn("Pixels", content)
         self.assertIn("Board · 1 of 2 done", content)
-        self.assertIn("Plan slices", content)
-        self.assertIn("1. src/a.py — done", content)
-        self.assertIn("2. src/b.py — todo", content)
+        self.assertIn("Kanban board", content)
+        self.assertIn("src/a.py — done", content)
+        self.assertIn("src/b.py — todo", content)
+        self.assertIn("kcol--check", content)
+        self.assertIn("kcol--todo", content)
+        self.assertIn("kcol--needs", content)
+        self.assertIn("progress-row__note star", content)
         self.assertIn("@builder-a", content)
         self.assertIn("slice 1 green", content)
         self.assertNotIn("cdn.jsdelivr", content)
@@ -80,6 +84,25 @@ class TestVizCLI(unittest.TestCase):
         content = (self.board.parent / "board.html").read_text(encoding="utf-8")
         self.assertIn("No board messages yet.", content)
         self.assertIn("waiting for posts", content)
+
+    def test_kanban_moves_slice_cards_with_s_tags(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "api", "--text", "[S1] wiring auth")
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "[S2] blocked on missing test")
+        h2 = chr(35) * 2
+        plan = self.root / "kanban.md"
+        plan.write_text(
+            f"{h2} Slices\n- [ ] Slice 1: auth\n- [ ] Slice 2: tests\n- [ ] Slice 3: docs\n",
+            encoding="utf-8",
+        )
+        res = run_script(VIZ_SCRIPT, str(self.board), "--plan", str(plan))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        content = (self.board.parent / "board.html").read_text(encoding="utf-8")
+        self.assertIn('<span class="col__name">to do</span><span class="col__n">1</span>', content)
+        self.assertIn('<span class="col__name">needs you</span><span class="col__n">1</span>', content)
+        self.assertIn('<span class="col__name">doing</span><span class="col__n">1</span>', content)
+        self.assertIn('<span class="col__name">check</span><span class="col__n">0</span>', content)
+        self.assertIn('data-mood="attention"', content)
 
     def test_needs_you_counts_only_unresolved_blockers(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))

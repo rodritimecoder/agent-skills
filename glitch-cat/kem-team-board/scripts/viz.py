@@ -1,6 +1,7 @@
 import argparse
 import base64
 import html
+import re
 import sys
 from pathlib import Path
 
@@ -14,6 +15,14 @@ BOT_SLOTS = [
 ]
 
 LEAD_NAMES = {"coordinator", "lead", "conductor", "orchestrator"}
+BLOCKER_WORDS = ("escalat", "blocked")
+RESOLVE_WORDS = ("fixed", "resolved", "pass")
+KANBAN_COLS = [
+    ("todo", "to do", "kcol--todo"),
+    ("needs", "needs you", "kcol--needs"),
+    ("doing", "doing", "kcol--doing"),
+    ("check", "check", "kcol--check"),
+]
 
 EXTRA_CSS = """
 body {
@@ -22,11 +31,11 @@ body {
   min-height: 100vh;
   padding: var(--s-8) var(--s-6);
 }
-.win--paper { width: min(920px, 100%); }
-.stage { --sprite-scale: 6px;
+.win--paper { width: min(1040px, 100%); }
+.stage { --sprite-scale: 5px;
   gap: var(--s-6);
-  padding-top: var(--s-6);
-  padding-bottom: var(--s-3);
+  padding-top: var(--s-5);
+  padding-bottom: var(--s-2);
   flex-wrap: wrap;
 }
 .stage.is-hidden { display: none; }
@@ -43,6 +52,85 @@ body {
   text-transform: uppercase;
   margin-bottom: var(--s-3);
 }
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.kcol {
+  background: var(--ink-700);
+  border: var(--b-1) solid var(--rule);
+  border-top-width: var(--b-2);
+  padding: var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 140px;
+}
+.kcol--todo { border-top-color: var(--dim); }
+.kcol--needs { border-top-color: var(--yellow); }
+.kcol--doing { border-top-color: var(--coral); }
+.kcol--check { border-top-color: var(--mint); }
+.kcol__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  padding-bottom: var(--s-2);
+  border-bottom: var(--b-1) solid var(--ink-500);
+}
+.kcol--todo .kcol__title { color: var(--dim); }
+.kcol--needs .kcol__title { color: var(--yellow); }
+.kcol--doing .kcol__title { color: var(--coral); }
+.kcol--check .kcol__title { color: var(--mint); }
+.kcol__count { color: var(--text); }
+.kcol__empty {
+  color: var(--dim);
+  font-size: var(--fs-xs);
+  padding-top: var(--s-2);
+}
+.kcard {
+  background: var(--ink-800);
+  border: var(--b-1) solid var(--rule);
+  padding: var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+}
+.kcard--needs { border-color: var(--yellow); }
+.kcard--check { border-color: var(--mint); }
+.kcard__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+}
+.kcard__id {
+  color: var(--paper);
+  letter-spacing: var(--track-label);
+}
+.kcard__seq { color: var(--dim); }
+.kcard__title {
+  color: var(--text);
+  line-height: var(--lh-tight);
+  word-break: break-word;
+}
+.kcard__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+}
+.kcard__owner--lead { color: var(--coral); }
+.kcard__owner--blue { color: var(--blue); }
+.kcard__owner--pink { color: var(--pink); }
+.kcard__owner--mint { color: var(--mint); }
+.kcard__state { color: var(--yellow); }
 .feed-list {
   display: flex;
   flex-direction: column;
@@ -59,17 +147,13 @@ body {
 .feed-agent { color: var(--coral); flex-shrink: 0; }
 .feed-agent--done { color: var(--mint); }
 .feed-text { color: var(--text); min-width: 0; }
-.slice-row {
-  display: flex;
-  gap: var(--s-3);
-  align-items: baseline;
-  font-size: var(--fs-sm);
-}
-.slice-mark--done { color: var(--mint); flex-shrink: 0; }
-.slice-mark--todo { color: var(--yellow); flex-shrink: 0; }
-.slice-text { color: var(--text-2); min-width: 0; }
-.slice-text--done { color: var(--text); }
 .empty-note { color: var(--dim); font-size: var(--fs-sm); }
+@media (max-width: 820px) {
+  .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .kanban { grid-template-columns: 1fr; }
+}
 """
 
 KEYS_JS = """
@@ -112,25 +196,178 @@ def pick_sprite_slot(agent_name: str, index: int) -> tuple[str, str]:
     return BOT_SLOTS[1 + (index % 3)]
 
 
-def render_bots(agents: list[dict]) -> str:
+def owner_color_class(agent_name: str) -> str:
+    lowered = agent_name.lower()
+    if lowered in LEAD_NAMES:
+        return "kcard__owner--lead"
+    if "verify" in lowered or "test" in lowered:
+        return "kcard__owner--mint"
+    if "doc" in lowered or "copy" in lowered or "plan" in lowered:
+        return "kcard__owner--pink"
+    return "kcard__owner--blue"
+
+
+def find_blocked_agents(entries: list[dict]) -> dict[str, dict]:
+    blocked: dict[str, dict] = {}
+    for entry in entries:
+        agent = str(entry.get("agent", "")).lower()
+        text = str(entry.get("text", "")).lower()
+        if entry.get("done"):
+            blocked.pop(agent, None)
+        elif any(word in text for word in BLOCKER_WORDS):
+            blocked[agent] = entry
+    return blocked
+
+
+def match_slice_numbers(text: str, total_slices: int) -> list[int]:
+    matched: set[int] = set()
+    for pat in (r"\[s(\d+)\]", r"\bslice\s*(\d+)\b"):
+        for hit in re.findall(pat, text, flags=re.IGNORECASE):
+            num = int(hit)
+            if 1 <= num <= total_slices:
+                matched.add(num)
+    return sorted(matched)
+
+
+def extract_slice_label(text: str, num: int) -> tuple[str, str]:
+    cleaned = re.sub(r"^\s*\d+[.)]\s*", "", text).strip()
+    cleaned = re.sub(r"^\s*\[s\d+\]\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    cleaned = re.sub(r"^\s*slice\s*\d+\s*[:—-]\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    return f"S{num}", cleaned or text.strip()
+
+
+def build_kanban_columns(
+    slices: list[dict],
+    entries: list[dict],
+    agents: list[dict],
+    blocked_agents: dict[str, dict],
+) -> dict[str, list[dict]]:
+    cols: dict[str, list[dict]] = {"todo": [], "needs": [], "doing": [], "check": []}
+    if slices:
+        state_by_num: dict[int, dict] = {
+            idx + 1: {
+                "owner": "",
+                "seq": 0,
+                "touched": False,
+                "blocked": False,
+                "done_msg": False,
+                "note": "",
+            }
+            for idx in range(len(slices))
+        }
+        blocked_with_slice: set[str] = set()
+        for entry in entries:
+            text = str(entry.get("text", ""))
+            lowered = text.lower()
+            agent = str(entry.get("agent", ""))
+            seq = int(entry.get("seq", 0))
+            is_done = bool(entry.get("done"))
+            nums = match_slice_numbers(text, len(slices))
+            for num in nums:
+                info = state_by_num[num]
+                info["touched"] = True
+                info["seq"] = seq
+                if agent:
+                    info["owner"] = agent
+                if is_done:
+                    info["done_msg"] = True
+                    info["blocked"] = False
+                    info["note"] = "done"
+                elif any(word in lowered for word in BLOCKER_WORDS):
+                    info["blocked"] = True
+                    info["note"] = "blocked"
+                    blocked_with_slice.add(agent.lower())
+                elif any(word in lowered for word in RESOLVE_WORDS):
+                    info["blocked"] = False
+                    info["note"] = "re-check"
+                else:
+                    info["note"] = "active"
+            if is_done:
+                blocked_with_slice.discard(agent.lower())
+        for idx, item in enumerate(slices):
+            num = idx + 1
+            info = state_by_num[num]
+            card_id, title = extract_slice_label(item["text"], num)
+            if item["done"]:
+                target = "check"
+            elif info["blocked"]:
+                target = "needs"
+            elif info["done_msg"]:
+                target = "check"
+            elif info["touched"]:
+                target = "doing"
+            else:
+                target = "todo"
+            cols[target].append(
+                {
+                    "id": card_id,
+                    "title": title,
+                    "owner": info["owner"],
+                    "seq": info["seq"],
+                    "state": info["note"],
+                }
+            )
+        for agent_key, entry in blocked_agents.items():
+            if agent_key in blocked_with_slice:
+                continue
+            cols["needs"].append(
+                {
+                    "id": "BLK",
+                    "title": str(entry.get("text", "")),
+                    "owner": str(entry.get("agent", "")),
+                    "seq": int(entry.get("seq", 0)),
+                    "state": "blocked",
+                }
+            )
+        return cols
+
+    for info in agents:
+        agent = str(info["agent"])
+        agent_key = agent.lower()
+        card = {
+            "id": "AGT",
+            "title": "done" if info["done"] else "active",
+            "owner": agent,
+            "seq": int(info["last_seq"]),
+            "state": "",
+        }
+        if info["done"]:
+            cols["check"].append(card)
+        elif agent_key in blocked_agents:
+            card["title"] = str(blocked_agents[agent_key].get("text", "blocked"))
+            card["state"] = "blocked"
+            cols["needs"].append(card)
+        else:
+            cols["doing"].append(card)
+    return cols
+
+
+def render_bots(agents: list[dict], blocked_agents: dict[str, dict]) -> str:
     if not agents:
         return (
             '<figure class="bot">'
-            '<canvas class="sprite" data-sprite="conductor" data-mood="thinking" style="--sprite-scale:6px"></canvas>'
+            '<canvas class="sprite" data-sprite="conductor" data-mood="thinking" style="--sprite-scale:5px"></canvas>'
             '<figcaption><div class="bot__name">coordinator</div>'
             '<div class="bot__status">waiting for posts</div></figcaption></figure>'
         )
     parts: list[str] = []
     for idx, info in enumerate(agents):
         name = info["agent"]
+        lowered = name.lower()
         sprite_name, cls = pick_sprite_slot(name, idx)
-        is_lead = name.lower() in LEAD_NAMES
+        is_lead = lowered in LEAD_NAMES
         if info["done"]:
             mood_attr = ""
             status_html = '<span class="ok">done</span>'
+        elif lowered in blocked_agents:
+            mood_attr = ' data-mood="attention"'
+            status_html = "blocked"
         elif is_lead:
             mood_attr = ' data-mood="outputting"'
             status_html = "coordinating"
+        elif "verify" in lowered or "test" in lowered:
+            mood_attr = ' data-mood="aligning"'
+            status_html = "verifying"
         else:
             mood_attr = ' data-mood="thinking"'
             status_html = "working"
@@ -138,7 +375,7 @@ def render_bots(agents: list[dict]) -> str:
         offset_attr = f' data-offset="{offset}"' if offset else ""
         parts.append(
             f'<figure class="{cls}">'
-            f'<canvas class="sprite" data-sprite="{sprite_name}"{mood_attr}{offset_attr} style="--sprite-scale:6px"></canvas>'
+            f'<canvas class="sprite" data-sprite="{sprite_name}"{mood_attr}{offset_attr} style="--sprite-scale:5px"></canvas>'
             f'<figcaption>'
             f'<div class="bot__name">{html.escape(name)}</div>'
             f'<div class="bot__status">{status_html}</div>'
@@ -158,24 +395,47 @@ def render_meter(done_count: int, total_count: int) -> str:
     return f'<span class="meter-wrap"><span class="bar">{"".join(cells)}</span></span>'
 
 
-def render_slices(slices: list[dict]) -> str:
-    if not slices:
-        return ""
-    rows = []
-    for item in slices:
-        if item["done"]:
-            mark = '<span class="slice-mark--done">[x]</span>'
-            text_cls = "slice-text slice-text--done"
+def render_kanban(cols: dict[str, list[dict]]) -> str:
+    col_html: list[str] = []
+    for key, label, col_cls in KANBAN_COLS:
+        cards = cols[key]
+        if not cards:
+            body = '<div class="kcol__empty">empty</div>'
         else:
-            mark = '<span class="slice-mark--todo">[ ]</span>'
-            text_cls = "slice-text"
-        rows.append(
-            f'<div class="slice-row">{mark}<span class="{text_cls}">{html.escape(item["text"])}</span></div>'
+            card_parts: list[str] = []
+            for card in cards:
+                mod = ""
+                if key == "needs":
+                    mod = " kcard--needs"
+                elif key == "check":
+                    mod = " kcard--check"
+                seq_txt = f"#{card['seq']}" if card["seq"] > 0 else "—"
+                owner_html = ""
+                if card["owner"]:
+                    owner_cls = owner_color_class(card["owner"])
+                    owner_html = f'<span class="{owner_cls}">@{html.escape(card["owner"])}</span>'
+                else:
+                    owner_html = "<span>unassigned</span>"
+                state_html = f'<span class="kcard__state">{html.escape(card["state"])}</span>' if card["state"] and key == "needs" else ""
+                card_parts.append(
+                    f'<article class="kcard{mod}">'
+                    f'<div class="kcard__top"><span class="kcard__id">{html.escape(card["id"])}</span>'
+                    f'<span class="kcard__seq">{seq_txt}</span></div>'
+                    f'<div class="kcard__title">{html.escape(card["title"])}</div>'
+                    f'<div class="kcard__meta">{owner_html}{state_html}</div>'
+                    f'</article>'
+                )
+            body = "".join(card_parts)
+        col_html.append(
+            f'<div class="kcol {col_cls}">'
+            f'<div class="kcol__head"><span class="kcol__title">{label}</span>'
+            f'<span class="kcol__count">{len(cards)}</span></div>'
+            f'{body}</div>'
         )
     return (
         '<section class="section-block">'
-        '<div class="section-title">Plan slices</div>'
-        f'<div class="feed-list">{"".join(rows)}</div>'
+        '<div class="section-title">Kanban board</div>'
+        f'<div class="kanban">{"".join(col_html)}</div>'
         '</section>'
     )
 
@@ -206,25 +466,18 @@ def render_html(
     sprites_js: str,
 ) -> str:
     title_path = Path(board_path).parent.name or Path(board_path).name
+    blocked_agents = find_blocked_agents(entries)
+    cols = build_kanban_columns(slices, entries, agents, blocked_agents)
     if slices:
         total_units = len(slices)
         done_units = sum(1 for item in slices if item["done"])
-        todo_count = total_units - done_units
     else:
         total_units = len(agents)
         done_units = sum(1 for info in agents if info["done"])
-        todo_count = 0
-    doing_count = sum(1 for info in agents if not info["done"])
-    blocked_agents: set[str] = set()
-    for entry in entries:
-        agent = str(entry.get("agent", "")).lower()
-        text = str(entry.get("text", "")).lower()
-        if entry.get("done"):
-            blocked_agents.discard(agent)
-        elif "escalat" in text or "blocked" in text:
-            blocked_agents.add(agent)
-    needs_count = len(blocked_agents)
-    check_count = done_units
+    todo_count = len(cols["todo"])
+    needs_count = len(cols["needs"])
+    doing_count = len(cols["doing"])
+    check_count = len(cols["check"])
     status_msg = f"head {head} · {len(entries)} messages"
     if agents and done_units == total_units and total_units > 0:
         status_msg = f"all {total_units} done · head {head}"
@@ -265,15 +518,15 @@ def render_html(
       </div>
     </section>
     <div class="stage" id="stage">
-      {render_bots(agents)}
+      {render_bots(agents, blocked_agents)}
     </div>
     <div class="progress-row">
-      <span class="progress-row__note">*</span>
+      <span class="progress-row__note star">*</span>
       {render_meter(done_units, total_units)}
       <span>{done_units} of {total_units}</span>
       <span class="progress-row__msg">&gt; {safe_msg}</span>
     </div>
-    {render_slices(slices)}
+    {render_kanban(cols)}
     <section class="section-block">
       <div class="section-title">Board feed</div>
       {render_feed(entries)}
