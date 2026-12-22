@@ -29,6 +29,7 @@
     "hardware/skill-catalog",
     "hardware/tailscale-ops",
     "multimodal/agent-browser",
+    "multimodal/agent-desktop",
     "multimodal/design-pack",
     "multimodal/doc-layout",
     "multimodal/ocr-cli",
