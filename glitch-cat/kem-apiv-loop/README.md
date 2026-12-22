@@ -4,7 +4,7 @@ Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glit
 
 ## Files
 
-- [`SKILL.md`](./SKILL.md) — single-screen v2.1 loop (`Direct` -> `Solo APIV` warm-cache default -> `Swarm APIV` only at a limit).
+- [`SKILL.md`](./SKILL.md) — single-screen v2.1 loop (`Direct` -> `Solo APIV` warm-cache default -> `Parallel APIV` only at a limit).
 - [`SOURCES.md`](./SOURCES.md) — provenance table mapping loop mechanics to Kem's vault notes and operator decisions.
 - [`scripts/plan_check.py`](./scripts/plan_check.py) — optional observe-first plan linter (defaults to `observe` mode; pass `--enforce` to block on missing required sections, unresolved review section, or >2 source-module slices).
 - [`tests/test_plan_check.py`](./tests/test_plan_check.py) — unit tests for `scripts/plan_check.py`.

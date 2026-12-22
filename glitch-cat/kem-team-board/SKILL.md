@@ -6,7 +6,7 @@ compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py
 
 # Kem Team Board (`kem-team-board`)
 
-Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Only at a limit (Swarm / Fresh-lead escalation)`) and Artefact 17 §5 (`How it runs`).
+Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Only at a limit (Parallel / Fresh-lead escalation)`) and Artefact 17 §5 (`How it runs`).
 
 **Solo APIV stays the default.** Escalate to a team board only when a hard limit fires; every extra seat pays cold-context, briefing, and inspection tax.
 

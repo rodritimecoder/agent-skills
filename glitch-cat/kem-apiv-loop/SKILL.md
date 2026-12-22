@@ -14,7 +14,7 @@ compatibility: "Pure Markdown procedure (no engine script required)."
 | :--- | :--- | :--- |
 | **Direct** | Trivial fix, 1-file edit, quick question, no design choice | Just do it. No plan file, no loop. |
 | **Solo APIV** (default) | Multi-step feature, refactor, or external CLI/API/UI boundary | One session, one plan, serial vertical slices. Keeps prompt cache warm. |
-| **Swarm APIV** | Only when a hard limit fires (context > ~50%, or ≥ 2 disjoint ~200+ line slices) | Flat sibling workers, isolated worktrees/shares, event-driven wake. |
+| **Parallel APIV** | Only when a hard limit fires (context > ~50%, or ≥ 2 disjoint ~200+ line slices) | Flat sibling workers, isolated worktrees/shares, event-driven wake (layer `kem-team-board` for a shared board). |
 
 Every added seat pays cold-context, briefing, and inspection tax. Do not escalate "just in case"; the simpler run is your control.
 
@@ -51,12 +51,12 @@ How it runs: <solo/staged, ~50% context handoff, stop on red/off-intent>
 3. **Proof that can fail:** prefer E2E, property, or differential checks; never weaken a test to make it pass. Before calling a test good, apply a 1-line breaking change to verify the test goes red, then undo with the exact reverse edit (never reset files; use a throwaway copy only if the tree is dirty/huge). Inspect actual files on disk — never trust a worker report. Every commit carries `Verified-by: <cmd|skill>`.
 4. **3-round repair cap (off-intent goes back to Align):** fix a failing check at most 3 rounds; still red → stop uncommitted, record the failing output in `Progress`, and escalate. If verified output misses intent or nudges add slop, keep the attempt as reference, reopen Align, and rebuild cleanly.
 
-## Only at a limit (Swarm / Fresh-lead escalation)
+## Only at a limit (Parallel / Fresh-lead escalation)
 
 Escalate *only* when the trigger fires — never nest sub-sub-agents:
 
 - **Context limit (~50% / ~370K on 1M):** after a green checkpoint, write `Next slice`, in-flight branches, and `Metric` into `Progress`, open one **fresh top-level thread/session** (same harness binding as Plan exit, plan-only prompt) from `.apiv/<slug>.md`, record the new thread link in `Progress`, **and stop**.
-- **Parallel bottleneck (≥ 2 disjoint ~200+ line slices):** pin shared interfaces in `Read first`. In **Swarm APIV**, the lead writes no code and alone runs checks and commits; dispatch flat sibling workers on isolated workspaces (`share`/`branch`), one task brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
+- **Parallel bottleneck (≥ 2 disjoint ~200+ line slices):** pin shared interfaces in `Read first`. In **Parallel APIV**, the lead writes no code and alone runs checks and commits; dispatch flat sibling workers on isolated workspaces (`share`/`branch`), one task brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
 - **Event-driven wake:** no lead polling. Workers sleep until a slice finishes or blocks; use a lightweight stall check only if the whole run goes quiet.
 - **Revised plan:** if a material plan change lands before a fresh-lead or parallel handoff, rerun the same fresh-context four-question review; write findings into `.apiv/<slug>.md`, never only in chat.
 
