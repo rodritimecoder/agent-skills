@@ -40,7 +40,7 @@ def list_targets(host: str = "127.0.0.1", port: int = 9222, timeout: float = 5.0
     except (urllib.error.URLError, OSError) as exc:
         raise CDPNotRunning(
             f"no CDP endpoint on {host}:{port} ({exc}). "
-            "Start one with `playwright-rs daemon start`."
+            "Start one with `python3 multimodal/agent-browser/scripts/cdp_browser.py start`."
         ) from exc
     return [t for t in targets if t.get("type") == "page"]
 

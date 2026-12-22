@@ -179,12 +179,11 @@ vault note marks them as derived rather than quoted.
 
 ## 6. Boundaries
 
-- **`agent-browser`** (multimodal) — the agent-facing browser protocol/policy (atomic step
-  loop, host-owned facts, URL/consent gates). This is the entry point agents should drive a
-  browser through; the surfaces below are actuators behind it.
-- **`playwright`** (multimodal) — the CDP transport actuator under `agent-browser`: locators,
-  AI-mode refs, headed browser for a human, Playwright Codegen for recording a journey once.
-  This skill consumes the same CDP endpoint and does not reimplement either layer.
+- **`agent-browser`** (multimodal) — thin contract over the upstream Vercel Rust CLI
+  for interactive browser exploration (snapshot refs, sessions, policy gates); `scripts/cdp_browser.py`
+  launches the headless `:9222` Chrome that `verify-app` drives directly through `cdp_lite.py`.
+- **`agent-desktop`** (multimodal) — upstream Vercel AT-SPI2 CLI for native app control; web
+  verification stays on CDP above.
 - **`guard-hooks`** — deterministic refusals, `check-stamp` (`Verified-by:` commit gate), and `check-exam` (blocking builder edits to `.verify/` and `REVIEW.md`).
 - **`kem-apiv-loop`** — Align -> Plan -> Clear -> Run/Verify loop owning `PROTOTYPE THE DECISION`, `3 ROUNDS, THEN A PERSON`, and checkpoint execution.
 - **`kem-mode/scripts/mutate.py`** — stdlib mutation testing (`mutate-the-test`); formerly bundled inside archived `parallel-test-lane`.
@@ -318,7 +317,7 @@ not a broken gate.
 Run it:
 
 ```bash
-playwright-rs daemon start && playwright-rs open about:blank
+python3 multimodal/agent-browser/scripts/cdp_browser.py start
 python3 -m unittest discover -s glitch-cat/verification/tests -p 'test_*.py'
-playwright-rs close && playwright-rs daemon stop
+python3 multimodal/agent-browser/scripts/cdp_browser.py stop
 ```

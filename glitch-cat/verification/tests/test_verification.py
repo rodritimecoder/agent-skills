@@ -132,6 +132,17 @@ class TestPureParts(unittest.TestCase):
             self.assertIn(layer, result)
         self.assertIn("ready", result)
 
+    def test_08b_doctor_hands_and_eyes_follow_cdp(self):
+        with mock.patch.object(cdp_lite, "list_targets", return_value=[]), \
+             mock.patch.object(cdp_lite, "_http_json", return_value={"Browser": "HeadlessChrome/1"}):
+            live = verify.doctor(port=9222)
+        self.assertTrue(live["hands"]["ok"])
+        self.assertTrue(live["eyes"]["ok"])
+        with mock.patch.object(cdp_lite, "list_targets", side_effect=cdp_lite.CDPNotRunning("down")):
+            down = verify.doctor(port=9222)
+        self.assertFalse(down["hands"]["ok"])
+        self.assertFalse(down["eyes"]["ok"])
+
     def test_31_sentry_threshold_pass_and_fail(self):
         with FixtureServer() as srv:
             with mock.patch.dict(os.environ, {
@@ -160,7 +171,7 @@ class TestPureParts(unittest.TestCase):
         self.assertEqual(rc3, verify.EXIT_DEPENDENCY)
 
 
-@unittest.skipUnless(cdp_alive(), "no CDP browser on :9222 — start `playwright-rs daemon start`")
+@unittest.skipUnless(cdp_alive(), "no CDP browser on :9222 — start `python3 multimodal/agent-browser/scripts/cdp_browser.py start`")
 class TestLiveGate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

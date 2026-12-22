@@ -5,7 +5,7 @@ Common edge cases, pitfalls, and failure modes when running or configuring the v
 ---
 
 ### Environment & Setup
-- **`doctor` first, and read it**: `eyes` needs a live CDP target (`:9222`), `pixels` needs ffmpeg, and `states` needs a Storybook answering `/index.json`. A missing dependency exits `3`, which is an environment gap, not a test failure.
+- **`doctor` first, and read it**: `hands`/`eyes` need a live CDP target on `:9222` (`python3 multimodal/agent-browser/scripts/cdp_browser.py start`), `pixels` needs ffmpeg, and `states` needs a Storybook answering `/index.json`. A missing dependency exits `3`, which is an environment gap, not a test failure.
 - **Observations start when the gate attaches**: CDP sessions record events during and after attachment. Start the gate before triggering the journey.
 - **Auth flows are yours**: The gate does not perform login credentials entry for you; configure storage state, pre-seed test sessions, or use token URLs.
 - **Sentry silence is not proof**: With no `SENTRY_AUTH_TOKEN`, the `errors` layer reports `status: "unconfigured"`, never `pass` — and `run` surfaces `unconfigured` in `verify.json` and marks `gate: "partial"`. Absence of reports is not absence of failures.

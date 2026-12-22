@@ -98,7 +98,7 @@ PORT   SLOT             CARD         DEFAULT                    ROLE
 4000   litellm          infra        LiteLLM gateway            OpenAI-compatible failover gateway; routes to llama-swap
 8000   llama-swap       infra        llama-swap                 Model multiplexer behind LiteLLM; swaps models in/out of VRAM
 3010   kasmvnc          infra        KasmVNC (podman)           Live interactive web desktop for browser inspection
-9222   cdp              infra        Chromium DevTools          CDP endpoint used by fast-cdp and Playwright
+9222   cdp              infra        Chromium DevTools          CDP endpoint used by agent-browser and verify-app
 9223   cdp-internal     infra        labwc forwarder            Container-internal forwarder 0.0.0.0:9222 -> 127.0.0.1:9223
 8761   clip-box         infra        h2o-lightning shim         Box grounding and typed decisions; Python shim, box questions need LIGHTNING_BOX_ENABLED=1
 8621   clip-box-backend infra        llama-server (private bac  Pinned stock llama.cpp the h2o-lightning shim drives; one full-context slot, loopback only

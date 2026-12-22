@@ -16,7 +16,7 @@ Sequential stage execution order. Phases 2 and 6 belong to the human; everything
 3. [02_plan_split](02_plan_split/CONTEXT.md) — Decompose work into vertical slices, generate holdout tests, emit the plan for approval.
 4. [03_kanban](03_kanban/CONTEXT.md) — Target-local markdown Kanban board state machine (todo, doing, done, rejected).
 5. [04_sandboxes](04_sandboxes/CONTEXT.md) — Parallel builder worker slots running in isolated git worktrees.
-6. [05_gates](05_gates/CONTEXT.md) — Deterministic quality test gates (unit tests, clippy, playwright-rs).
+6. [05_gates](05_gates/CONTEXT.md) — Deterministic quality test gates (unit tests, clippy, agent-browser).
 7. [06_judge](06_judge/CONTEXT.md) — Fresh-context unbiased evaluation audit logs evaluating against spec.
 8. [07_intent_check](07_intent_check/CONTEXT.md) — Human verdict against the original why and why-not.
 

@@ -52,7 +52,7 @@ workspace/
 
 ## Tooling it assumes
 
-`05_gates` names `pytest` / `cargo test` / `playwright-rs`, and `04_sandboxes` assumes worktree isolation with `claims.json` line ranges. Both are contract text: edit them to match the repo. A JavaScript factory is the same shape with `vitest`.
+`05_gates` names `pytest` / `cargo test` / `agent-browser`, and `04_sandboxes` assumes worktree isolation with `claims.json` line ranges. Both are contract text: edit them to match the repo. A JavaScript factory is the same shape with `vitest`.
 
 ## Every check still ends at a check
 

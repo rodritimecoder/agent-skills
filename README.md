@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**41 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**40 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -59,14 +59,13 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 - [`skill-catalog`](hardware/skill-catalog/SKILL.md) — Build and search a static frontmatter JSONL skill catalog using ripgrep plus LLM reranking (:8091), no embeddings. Use to rebuild the catalog, search it, or change its contract.
 - [`tailscale-ops`](hardware/tailscale-ops/SKILL.md) — Tailscale runtime ops: check online nodes, inspect or apply declared tailnet serve exposure, and copy files between devices. Use for tailnet sync, exposure, or transfers.
 
-### `multimodal/` (6)
+### `multimodal/` (5)
 
 - [`agent-browser`](multimodal/agent-browser/SKILL.md) — Browser automation via the upstream Vercel Rust CLI: accessibility-tree snapshots with @ref handles, one-command actions, CDP attach, sessions, auth vault, and policy gates. Use for web content; use agent-desktop for native apps.
 - [`agent-desktop`](multimodal/agent-desktop/SKILL.md) — Desktop app control via the OS accessibility tree (AT-SPI2 on Linux): snapshot JSON with @ref handles, semantic click/type, fresh-snapshot verification, headless by default. Use for native Ubuntu/GNOME apps; use agent-browser for web content.
 - [`design-pack`](multimodal/design-pack/SKILL.md) — Reusable, enforceable design packs (glitch-console, material3-expressive, pi-console) with tokens, states, and drift gates. Use when a project needs a strict design system instead of a prompt.
 - [`doc-layout`](multimodal/doc-layout/SKILL.md) — Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures.
 - [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — Local OCR hub (:8082) turning images, PDFs, slides, and screenshots into Markdown with optional grounding boxes and crops. Not for locating arbitrary objects (use decision-model box) or multi-column pipelines (doc-layout).
-- [`playwright`](multimodal/playwright/SKILL.md) — Browser control via official Playwright: CDP attach, accessible locators, AI-mode refs, codegen, screenshots, and JS eval. Use for real-browser automation or playwright-rs guidance.
 
 ### `orchestration/` (7)
 

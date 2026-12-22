@@ -3,52 +3,52 @@
   "decisions": [],
   "facts": {
     "check_packet": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": {
-        "builder_session": "ses_d61aafa4cffecRs7jRIwXtBKcL",
-        "sha256": "eb84af8f2ea553075fe8869a95ff4964bff7ec0722203941d6685be11b95a97e",
+        "builder_session": "ses_d61bc635fffe81TxJlUtsS2XF6",
+        "sha256": "4f1b9320feaab62be48d8eb5dd47eaac0fbdd20b23180c9f03d91ac826db3115",
         "spec": "multimodal/agent-desktop/SKILL.md"
       }
     },
     "pass1.candidates": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": 0
     },
     "pass1.errors": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
-      "value": 4
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
+      "value": 0
     },
     "pass1.steps": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": 6
     },
     "pass1.untagged": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": 0
     },
     "pass2.failing": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
-      "value": 1
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
+      "value": 0
     },
     "pass3.stale": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": 0
     },
     "scripts.unreferenced": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:22:40Z",
+      "round": 3,
+      "updated_at": "2026-12-22T15:34:02Z",
       "value": []
     }
   },
   "failure_log": [],
-  "next_round": 3,
+  "next_round": 4,
   "rounds": [
     {
       "candidates": 0,
@@ -71,32 +71,53 @@
       "ts": "2026-12-22T15:22:40Z",
       "untagged": 0,
       "verify_failing": 1
+    },
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "97d170e1550e",
+      "round": 3,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-22T15:34:02Z",
+      "untagged": 0,
+      "verify_failing": 0
     }
   ],
   "skill": "multimodal/agent-desktop/SKILL.md",
-  "tasks_completed": [],
-  "tasks_open": [
+  "tasks_completed": [
     {
+      "completed_at": "2026-12-22T15:34:02Z",
+      "completed_round": 3,
       "key": "tag-error:20",
       "text": "multimodal/agent-desktop/SKILL.md:20: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
     },
     {
+      "completed_at": "2026-12-22T15:34:02Z",
+      "completed_round": 3,
       "key": "tag-error:21",
       "text": "multimodal/agent-desktop/SKILL.md:21: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
     },
     {
+      "completed_at": "2026-12-22T15:34:02Z",
+      "completed_round": 3,
       "key": "tag-error:23",
       "text": "multimodal/agent-desktop/SKILL.md:23: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
     },
     {
+      "completed_at": "2026-12-22T15:34:02Z",
+      "completed_round": 3,
       "key": "tag-error:24",
       "text": "multimodal/agent-desktop/SKILL.md:24: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
     },
     {
+      "completed_at": "2026-12-22T15:34:02Z",
+      "completed_round": 3,
       "key": "verify-fail:tag_steps",
       "text": "tag_steps () exit=None"
     }
   ],
-  "updated_at": "2026-12-22T15:22:40Z",
+  "tasks_open": [],
+  "updated_at": "2026-12-22T15:34:02Z",
   "version": "1.0"
 }

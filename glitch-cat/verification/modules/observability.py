@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,14 +59,6 @@ def sentry_errors(org: str, project: str, token: str | None = None,
 def doctor(port: int = 9222, storybook: str | None = None) -> dict:
     """Check availability of hands, eyes, pixels, states, and errors layers."""
     layers = {}
-    playwright = shutil.which("playwright-rs") or shutil.which("fast-cdp")
-    daemon = {"running": False, "detail": "playwright-rs not on PATH"}
-    if playwright:
-        result = subprocess.run([playwright, "daemon", "status"], capture_output=True, text=True)
-        daemon = {"running": "running" in (result.stdout + result.stderr),
-                  "detail": (result.stdout or result.stderr).strip().splitlines()[0] if result.stdout or result.stderr else ""}
-    layers["hands"] = {"ok": bool(playwright and daemon["running"]),
-                       "detail": f"{playwright or 'playwright-rs missing'}; daemon {daemon['detail']}"}
     browser = None
     try:
         targets = cdp_lite.list_targets(port=port)
@@ -75,7 +66,13 @@ def doctor(port: int = 9222, storybook: str | None = None) -> dict:
         browser = {"product": version.get("Browser"), "targets": len(targets)}
     except (cdp_lite.CDPError, urllib.error.URLError, OSError) as exc:
         browser = {"error": str(exc)}
-    layers["eyes"] = {"ok": "product" in browser, "detail": browser}
+    driver = shutil.which("agent-browser")
+    cdp_ok = "product" in browser
+    layers["hands"] = {
+        "ok": cdp_ok,
+        "detail": f"{driver or 'agent-browser missing'}; CDP :{port} {browser}",
+    }
+    layers["eyes"] = {"ok": cdp_ok, "detail": browser}
     ffmpeg = shutil.which("ffmpeg")
     layers["pixels"] = {"ok": bool(ffmpeg), "detail": ffmpeg or "ffmpeg missing (required to decode PNGs)"}
     states = {"ok": False, "detail": "not requested"}

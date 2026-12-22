@@ -13,7 +13,7 @@ One job: Enforce automated test suites and hands-and-eyes verification ('Code De
 
 ## Process
 1. Run linters, type checks, and test runner.
-2. Run sub-second UI checks via `playwright-rs` / `fast-cdp`.
+2. Run UI checks via `agent-browser` / `agent-desktop`.
 3. Hands and eyes via `verify-app` — check the work the way a person would:
    - `verify-app doctor --json` first: a gate whose layers are missing cannot pass.
    - open the app on a real viewport (CDP `:9222`) and dispatch trusted input.

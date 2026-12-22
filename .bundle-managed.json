@@ -33,7 +33,6 @@
     "multimodal/design-pack",
     "multimodal/doc-layout",
     "multimodal/ocr-cli",
-    "multimodal/playwright",
     "orchestration/cf-architect",
     "orchestration/gemini-studio",
     "orchestration/github-architect",

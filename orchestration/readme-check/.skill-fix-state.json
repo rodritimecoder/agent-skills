@@ -3,52 +3,52 @@
   "decisions": [],
   "facts": {
     "check_packet": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
       "value": {
-        "builder_session": "ses_d61aafa4cffecRs7jRIwXtBKcL",
-        "sha256": "dc3d3df219e07880663c27bd6ec18d2d087ecdcb1b2772cc2a2fbd57bec47b75",
+        "builder_session": "ses_d61bc635fffe81TxJlUtsS2XF6",
+        "sha256": "ef619723741ab3c06fb50e17b8baf06653e66340892b0ff5f479311aace31f73",
         "spec": "orchestration/readme-check/SKILL.md"
       }
     },
     "pass1.candidates": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
       "value": 0
     },
     "pass1.errors": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
-      "value": 2
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
+      "value": 0
     },
     "pass1.steps": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
       "value": 3
     },
     "pass1.untagged": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
       "value": 0
     },
     "pass2.failing": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
-      "value": "not-run"
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
+      "value": 0
     },
     "pass3.stale": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
-      "value": 1
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
+      "value": 0
     },
     "scripts.unreferenced": {
-      "round": 2,
-      "updated_at": "2026-12-22T15:26:37Z",
+      "round": 4,
+      "updated_at": "2026-12-22T15:34:08Z",
       "value": []
     }
   },
   "failure_log": [],
-  "next_round": 3,
+  "next_round": 5,
   "rounds": [
     {
       "candidates": 0,
@@ -71,6 +71,28 @@
       "ts": "2026-12-22T15:26:37Z",
       "untagged": 0,
       "verify_failing": "not-run"
+    },
+    {
+      "candidates": 0,
+      "errors": 2,
+      "fingerprint": "3f8bac4695ea",
+      "round": 3,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-22T15:34:01Z",
+      "untagged": 0,
+      "verify_failing": 1
+    },
+    {
+      "candidates": 0,
+      "errors": 0,
+      "fingerprint": "97d170e1550e",
+      "round": 4,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-22T15:34:08Z",
+      "untagged": 0,
+      "verify_failing": 0
     }
   ],
   "skill": "orchestration/readme-check/SKILL.md",
@@ -80,22 +102,33 @@
       "completed_round": 2,
       "key": "verify-fail:tag_steps",
       "text": "tag_steps () exit=None"
-    }
-  ],
-  "tasks_open": [
-    {
-      "key": "tag-error:20",
-      "text": "orchestration/readme-check/SKILL.md:20: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
     },
     {
-      "key": "tag-error:21",
-      "text": "orchestration/readme-check/SKILL.md:21: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
-    },
-    {
+      "completed_at": "2026-12-22T15:34:01Z",
+      "completed_round": 3,
       "key": "stale:120:../../../scripts/drift-fix",
       "text": "line 120: [script-token] ../../../scripts/drift-fix"
+    },
+    {
+      "completed_at": "2026-12-22T15:34:08Z",
+      "completed_round": 4,
+      "key": "tag-error:20",
+      "text": "orchestration/readme-check/SKILL.md:20: [D] step script does not resolve under /home/rodri/src/my-agent-skills/orchestration/readme-check: orchestration/readme-"
+    },
+    {
+      "completed_at": "2026-12-22T15:34:08Z",
+      "completed_round": 4,
+      "key": "tag-error:21",
+      "text": "orchestration/readme-check/SKILL.md:21: [D] step script does not resolve under /home/rodri/src/my-agent-skills/orchestration/readme-check: orchestration/readme-"
+    },
+    {
+      "completed_at": "2026-12-22T15:34:08Z",
+      "completed_round": 4,
+      "key": "verify-fail:tag_steps",
+      "text": "tag_steps () exit=None"
     }
   ],
-  "updated_at": "2026-12-22T15:26:37Z",
+  "tasks_open": [],
+  "updated_at": "2026-12-22T15:34:08Z",
   "version": "1.0"
 }

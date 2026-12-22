@@ -172,7 +172,7 @@ class TestExamLockAndFlake(unittest.TestCase):
         self.assertIsNone(att_fail["trailer"])
 
 
-@unittest.skipUnless(cdp_alive(), "no CDP browser on :9222 — start `playwright-rs daemon start`")
+@unittest.skipUnless(cdp_alive(), "no CDP browser on :9222 — start `python3 multimodal/agent-browser/scripts/cdp_browser.py start`")
 class TestAriaAndOrderedEyes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

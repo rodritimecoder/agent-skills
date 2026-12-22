@@ -40,6 +40,7 @@ does not exist, or marks an `untested:` row as `pass`.
 | Five questions define `pass.json` and the skeleton starts with five unanswered | gate | test:test_06_five_questions_and_skeleton | pass |
 | Unanswered questions leave the gate partial | gate | test:test_07_unanswered_gate_is_partial | pass |
 | `doctor` reports all five layers with no app and no browser | gate | test:test_08_doctor_needs_no_app | pass |
+| `doctor` hands/eyes follow the CDP endpoint (live positive, down negative) | gate | test:test_08b_doctor_hands_and_eyes_follow_cdp | pass |
 | A run whose only layers are skipped or unconfigured is `unconfigured`, not pass | gate | test:test_30_unconfigured_layers_are_not_a_pass | pass |
 | A mixed run keeps a skip visible in `verify.json` beside passing layers | gate | test:test_32_mixed_pass_and_skip_visibility | pass |
 | A journey failure names the 1-based step and action in the raised `Dependency` | gate | test:test_29_journey_failure_names_the_step | pass |

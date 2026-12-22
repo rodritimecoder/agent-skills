@@ -17,8 +17,8 @@ patterns come from config, and derived/generated trees are pruned.
 ## Step map (D/P/H)
 
 - [P] Write `readme-check.json` in the target repo (plain or skills profile)
-- [D] Run `readme-check --config <repo>/readme-check.json` (or the wrapper below)
-- [D] Fix findings in the docs they name; re-run until clean; prove new checks with a mutated fixture
+- [D] Run the checker — `readme_check.py --config <repo>/readme-check.json` (or the `readme-check` wrapper)
+- [D] Fix findings in the docs they name; re-run until clean; prove new checks with a mutated fixture — `hooks/install.py`
 
 ## Run it
 
@@ -117,7 +117,7 @@ when `readme-check` is on `PATH`.
 Contract for adapters: consume `DRIFT_GUARD_HOOK` and `DRIFT_GUARD_REPO`; exit
 `0` clean, nonzero with findings printed; never auto-write semantic prose.
 `DRIFT_GUARD_SKIP=1` skips the drift adapter for an emergency commit while
-still running repo-local hooks. This repo's adapter is [`scripts/drift-fix`](../../../scripts/drift-fix):
+still running repo-local hooks. This repo's adapter is [`scripts/drift-fix`](../../scripts/drift-fix):
 it runs `sync-skills propagate` when staged paths touch a skill, stages safe
 generated `launchers/` changes, runs `readme-check`, and runs `context_check.py`
 only when `CONTEXT.md`/`ports.json`/`AGENTS.md`/harness wiring changed.
