@@ -1,0 +1,251 @@
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+SCRIPT_PATH = Path(__file__).resolve().parent.parent / "scripts" / "board.py"
+
+
+def run_board(*args):
+    return subprocess.run(
+        [sys.executable, str(SCRIPT_PATH), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+class TestBoardCLI(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.board = Path(self.tmpdir.name) / "nested" / "dir" / "board.jsonl"
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def test_init_creates_parents_and_is_idempotent(self):
+        self.assertFalse(self.board.exists())
+        res = run_board("init", str(self.board))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertTrue(self.board.exists())
+        payload = json.loads(res.stdout)
+        self.assertTrue(payload.get("ok"))
+        self.assertEqual(payload.get("path"), str(self.board))
+
+        post_res = run_board("post", str(self.board), "--from", "alice", "--text", "hello")
+        self.assertEqual(post_res.returncode, 0, post_res.stderr)
+
+        res2 = run_board("init", str(self.board))
+        self.assertEqual(res2.returncode, 0, res2.stderr)
+        read_res = run_board("read", str(self.board), "--json")
+        self.assertEqual(read_res.returncode, 0, read_res.stderr)
+        data = json.loads(read_res.stdout)
+        self.assertEqual(data["head"], 1)
+        self.assertEqual(len(data["messages"]), 1)
+
+    def test_post_schema_monotonic_seq_mentions_and_done_flag(self):
+        run_board("init", str(self.board))
+
+        res1 = run_board(
+            "post",
+            str(self.board),
+            "--from",
+            "alice",
+            "--text",
+            "Ping @Bob @ALICE @bob @team-1 @All",
+        )
+        self.assertEqual(res1.returncode, 0, res1.stderr)
+        m1 = json.loads(res1.stdout)
+        self.assertEqual(m1["seq"], 1)
+        self.assertIsInstance(m1["ts"], str)
+        self.assertTrue(m1["ts"])
+        self.assertEqual(m1["agent"], "alice")
+        self.assertIs(m1["done"], False)
+        self.assertEqual(m1["text"], "Ping @Bob @ALICE @bob @team-1 @All")
+        self.assertIsInstance(m1["mentions"], list)
+        self.assertEqual(set(m1["mentions"]), {"bob", "alice", "team-1", "all"})
+        self.assertEqual(len(m1["mentions"]), 4)
+        for mention in m1["mentions"]:
+            self.assertEqual(mention, mention.lower())
+
+        res2 = run_board(
+            "post",
+            str(self.board),
+            "--from",
+            "bob",
+            "--text",
+            "[DONE] finished slice",
+        )
+        self.assertEqual(res2.returncode, 0, res2.stderr)
+        m2 = json.loads(res2.stdout)
+        self.assertEqual(m2["seq"], 2)
+        self.assertEqual(m2["agent"], "bob")
+        self.assertIs(m2["done"], True)
+        self.assertEqual(m2["mentions"], [])
+
+    def test_done_defaults_and_custom_values(self):
+        run_board("init", str(self.board))
+
+        res1 = run_board("done", str(self.board))
+        self.assertEqual(res1.returncode, 0, res1.stderr)
+        m1 = json.loads(res1.stdout)
+        self.assertEqual(m1["seq"], 1)
+        self.assertEqual(m1["agent"], "coordinator")
+        self.assertEqual(m1["text"], "[done]")
+        self.assertIs(m1["done"], True)
+
+        res2 = run_board(
+            "done",
+            str(self.board),
+            "--from",
+            "worker-a",
+            "--summary",
+            "all checks green",
+        )
+        self.assertEqual(res2.returncode, 0, res2.stderr)
+        m2 = json.loads(res2.stdout)
+        self.assertEqual(m2["seq"], 2)
+        self.assertEqual(m2["agent"], "worker-a")
+        self.assertEqual(m2["text"], "[done] all checks green")
+        self.assertIs(m2["done"], True)
+
+        res3 = run_board("done", str(self.board), "--from", "worker-b")
+        self.assertEqual(res3.returncode, 0, res3.stderr)
+        m3 = json.loads(res3.stdout)
+        self.assertEqual(m3["seq"], 3)
+        self.assertEqual(m3["agent"], "worker-b")
+        self.assertEqual(m3["text"], "[done]")
+        self.assertIs(m3["done"], True)
+
+    def test_read_filters_since_mentions_limit_and_plain_output(self):
+        run_board("init", str(self.board))
+        run_board("post", str(self.board), "--from", "coord", "--text", "@Alice task 1")
+        run_board("post", str(self.board), "--from", "coord", "--text", "@bob task 2")
+        run_board("post", str(self.board), "--from", "coord", "--text", "@ALL sync now")
+        run_board("post", str(self.board), "--from", "alice", "--text", "@bob reply")
+        run_board("post", str(self.board), "--from", "coord", "--text", "@alice task 3")
+
+        all_res = run_board("read", str(self.board), "--json")
+        self.assertEqual(all_res.returncode, 0, all_res.stderr)
+        all_data = json.loads(all_res.stdout)
+        self.assertEqual(all_data["head"], 5)
+        self.assertEqual([m["seq"] for m in all_data["messages"]], [1, 2, 3, 4, 5])
+
+        since_res = run_board("read", str(self.board), "--since", "2", "--json")
+        self.assertEqual(since_res.returncode, 0, since_res.stderr)
+        since_data = json.loads(since_res.stdout)
+        self.assertEqual(since_data["head"], 5)
+        self.assertEqual([m["seq"] for m in since_data["messages"]], [3, 4, 5])
+
+        since_head_res = run_board("read", str(self.board), "--since", "5", "--json")
+        self.assertEqual(since_head_res.returncode, 0, since_head_res.stderr)
+        since_head_data = json.loads(since_head_res.stdout)
+        self.assertEqual(since_head_data["head"], 5)
+        self.assertEqual(since_head_data["messages"], [])
+
+        mentions_res = run_board("read", str(self.board), "--mentions", "aLiCe", "--json")
+        self.assertEqual(mentions_res.returncode, 0, mentions_res.stderr)
+        mentions_data = json.loads(mentions_res.stdout)
+        self.assertEqual(mentions_data["head"], 5)
+        self.assertEqual([m["seq"] for m in mentions_data["messages"]], [1, 3, 5])
+
+        limit_res = run_board("read", str(self.board), "--since", "1", "--limit", "2", "--json")
+        self.assertEqual(limit_res.returncode, 0, limit_res.stderr)
+        limit_data = json.loads(limit_res.stdout)
+        self.assertEqual(limit_data["head"], 5)
+        self.assertEqual([m["seq"] for m in limit_data["messages"]], [2, 3])
+
+        plain_res = run_board("read", str(self.board), "--since", "4")
+        self.assertEqual(plain_res.returncode, 0, plain_res.stderr)
+        self.assertIn("#5 @coord: @alice task 3", plain_res.stdout)
+
+    def test_status_empty_populated_and_plain_output(self):
+        run_board("init", str(self.board))
+
+        empty_res = run_board("status", str(self.board), "--json")
+        self.assertEqual(empty_res.returncode, 0, empty_res.stderr)
+        empty_data = json.loads(empty_res.stdout)
+        self.assertEqual(empty_data["head"], 0)
+        self.assertEqual(empty_data["total"], 0)
+        self.assertEqual(empty_data["agents"], [])
+
+        run_board("post", str(self.board), "--from", "zoe", "--text", "working")
+        run_board("done", str(self.board), "--from", "amy", "--summary", "shipped")
+        run_board("post", str(self.board), "--from", "amy", "--text", "follow-up note")
+
+        res = run_board("status", str(self.board), "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["head"], 3)
+        self.assertEqual(data["total"], 3)
+        self.assertEqual([a["agent"] for a in data["agents"]], ["amy", "zoe"])
+
+        by_agent = {a["agent"]: a for a in data["agents"]}
+        self.assertEqual(by_agent["amy"]["last_seq"], 3)
+        self.assertIsInstance(by_agent["amy"]["last_ts"], str)
+        self.assertTrue(by_agent["amy"]["last_ts"])
+        self.assertIs(by_agent["amy"]["done"], True)
+
+        self.assertEqual(by_agent["zoe"]["last_seq"], 1)
+        self.assertIsInstance(by_agent["zoe"]["last_ts"], str)
+        self.assertTrue(by_agent["zoe"]["last_ts"])
+        self.assertIs(by_agent["zoe"]["done"], False)
+
+        plain_res = run_board("status", str(self.board))
+        self.assertEqual(plain_res.returncode, 0, plain_res.stderr)
+        self.assertIn("amy", plain_res.stdout)
+        self.assertIn("zoe", plain_res.stdout)
+
+    def test_missing_file_exits_two_for_read_and_status(self):
+        missing = Path(self.tmpdir.name) / "does-not-exist.jsonl"
+
+        read_res = run_board("read", str(missing), "--json")
+        self.assertEqual(read_res.returncode, 2)
+
+        status_res = run_board("status", str(missing), "--json")
+        self.assertEqual(status_res.returncode, 2)
+
+    def test_concurrent_writes_produce_contiguous_unique_seqs(self):
+        run_board("init", str(self.board))
+        count = 12
+
+        def worker(idx):
+            return run_board(
+                "post",
+                str(self.board),
+                "--from",
+                f"agent-{idx}",
+                "--text",
+                f"concurrent message {idx} @coordinator",
+            )
+
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            results = list(pool.map(worker, range(count)))
+
+        for res in results:
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+        raw_lines = [line for line in self.board.read_text(encoding="utf-8").splitlines() if line]
+        self.assertEqual(len(raw_lines), count)
+
+        parsed = [json.loads(line) for line in raw_lines]
+        seqs = [entry["seq"] for entry in parsed]
+        self.assertEqual(sorted(seqs), list(range(1, count + 1)))
+        self.assertEqual(len(set(seqs)), count)
+
+        agents = {entry["agent"] for entry in parsed}
+        self.assertEqual(agents, {f"agent-{i}" for i in range(count)})
+
+        status_res = run_board("status", str(self.board), "--json")
+        self.assertEqual(status_res.returncode, 0, status_res.stderr)
+        status_data = json.loads(status_res.stdout)
+        self.assertEqual(status_data["head"], count)
+        self.assertEqual(status_data["total"], count)
+
+
+if __name__ == "__main__":
+    unittest.main()

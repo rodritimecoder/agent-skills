@@ -1,0 +1,86 @@
+---
+name: kem-team-board
+description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; Solo APIV stays default."
+compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py."
+---
+
+# Kem Team Board (`kem-team-board`)
+
+Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Only at a limit (Swarm / Fresh-lead escalation)`) and Artefact 17 §5 (`How it runs`).
+
+**Solo APIV stays the default.** Escalate to a team board only when a hard limit fires; every extra seat pays cold-context, briefing, and inspection tax.
+
+## When to use
+
+- You have a reviewed `.apiv/<slug>.md` plan (fresh four-question review resolved, checked with `python3 glitch-cat/kem-apiv-loop/scripts/plan_check.py <plan.md>`).
+- The work hits a concrete parallel limit: **≥ 2 disjoint slices** (typically ~200+ lines each) or a giant multi-module project whose slices own non-overlapping files.
+- If slices share files, collide on imports, or fit comfortably in one session, stay in **Solo APIV**.
+
+## Explicit NOT building
+
+- **No** daemon, background broker, or polling service.
+- **No** database, server, or lock manager beyond `fcntl.flock` on one local JSONL file.
+- **No** custom UI or dashboard.
+- **No** copying of closed host internals or proprietary prompt text.
+
+## Shared append-only board protocol
+
+State lives in one gitignored append-only file: `.apiv/<slug>/board.jsonl`, operated via `scripts/board.py` (zero-dependency Python 3 stdlib):
+
+| Command | Contract |
+| :--- | :--- |
+| `init <board.jsonl>` | Idempotent; creates parent dirs and file, prints `{"ok": true, "path": "<board.jsonl>"}` (exit `0`). |
+| `post <board.jsonl> --from <agent> --text <msg>` | Opens `"a+"`, computes `seq = last_seq + 1` inside `LOCK_EX`, parses unique lowercase `@mentions`, sets `done = "[done]" in msg.lower()`, writes JSON line, `flush` + `os.fsync`, prints the line object (exit `0`). |
+| `done <board.jsonl> [--from <agent>] [--summary <text>]` | Defaults `--from coordinator`, `--summary ""`; appends `"[done]"` or `"[done] <summary>"` with `done: true` inside `LOCK_EX` (exit `0`). |
+| `read <board.jsonl> [--since N] [--limit N] [--mentions NAME] [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. Default `--since 0`, `--limit 0` (unlimited). Returns strictly `seq > N`. `--mentions NAME` matches `@NAME` (case-insensitive) or `@all`. `--json` outputs `{"head": int, "messages": [...]}`; plain mode prints `#<seq> @<agent>: <text>`. |
+| `status <board.jsonl> [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. `--json` outputs `{"head": int, "total": int, "agents": [{"agent": str, "last_seq": int, "last_ts": str, "done": bool}]}` sorted by `agent`. |
+
+**Board rules:**
+
+1. **Monotonic `#seq` pointers:** cite earlier entries as `#12`, never copy-paste summaries or diffs onto the board.
+2. **Directed mentions:** address only the peer(s) who act next with `@name` (use `@all` strictly for shared rules, interface changes, or stop orders).
+3. **Explicit exit marker:** every finished task or handoff posts `[done]` (or uses `done`). Never leave a swarm without an exit signal.
+4. **3 rounds, then a human:** cap repair/review ping-pong at 3 rounds. Still red after round 3 → stop uncommitted, post the failing output and `#seq`, and escalate to a human.
+
+## Standby teammate roles
+
+Keep teams flat — never nest sub-sub-agents.
+
+| Role | Owns & does | Must NOT |
+| :--- | :--- | :--- |
+| **Lead** | Owns `.apiv/<slug>.md`, dispatches disjoint briefs, runs deterministic gates and slice checks, writes `Verified-by:` commits, updates `Progress`, publishes when verified. | Write production code or accept worker reports without inspecting disk. |
+| **Builders** | One isolated workspace (`worktree`/`share`) per builder. Brief specifies: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`. Report concise `#seq` + bar result. | Edit unlisted files, run `git`, push, or weaken tests. |
+| **Verifier** (independent) | Reads the actual diff on disk, runs the runnable `BAR`, applies a 1-line breaking mutation to confirm the test goes red, restores with the exact reverse edit, and posts verdict with evidence. | Edit source permanently, self-verify own changes, or trust summaries. |
+| **Monitor** (optional) | Lightweight stall check only when a whole run goes quiet; posts once to nudge the single member blocking progress. | Poll in a tight loop or reassign work. |
+
+## Deterministic gates under the board
+
+Prose rules drift; enforce gates in code before committing a slice:
+
+- `guard-hooks check-comments --diff /dev/stdin` on staged diffs (block AI comment slop).
+- `python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json` (comment ceiling).
+- Repo `ci_gate` / `scripts/after-skill-change.sh` when changing skills.
+
+All commits are made **solely by the Lead** with `Verified-by: <cmd|skill>`.
+
+## Per-harness wake bindings
+
+Be honest about what each host provides — do not fake zero-cost waits where none exist:
+
+| Harness | Wake / standby mechanism | Board usage |
+| :--- | :--- | :--- |
+| **Antigravity** | Native `/swarm` with real zero-cost `swarm_wait` (parks asleep until `@name`/`@all` or background task completion). | Native board is primary; `scripts/board.py` optional for portable artifacts in `.apiv/<slug>/board.jsonl`. |
+| **T3 Code** | `delegate_task` async + `isolation:"worktree"` completion wakes + `t3_thread_send` for warm follow-ups. | Use `scripts/board.py` for shared `#seq` state, `@mentions`, and `status`/`done` across sibling worktrees. |
+| **OpenCode / Claude Code** | Background / resumable sessions (no native zero-cost board sleep). | Use `scripts/board.py` as the shared append-only ledger; Lead checks `read --since` / `status` only on completion callbacks or explicit resume. |
+
+## Quick recovery
+
+| Situation | Action |
+| :--- | :--- |
+| Slices share files or collide on imports | Stop; pin interfaces in `Read first`, merge slices, or fall back to **Solo APIV**. |
+| Worker claims pass, diff drifts or test weakened | Reject from actual disk diff, restore test, return exact mismatch by `#seq`. |
+| Missing `board.jsonl` on `read`/`status` (exit `2`) | Run `scripts/board.py init .apiv/<slug>/board.jsonl` before dispatching. |
+| Still red after 3 repair rounds | Stop uncommitted; log failing command + `#seq` in `Progress`; escalate to human. |
+| Whole team goes quiet | Optional Monitor checks `status` once and pings the single blocking `@name`. |
+
+Provenance and vault citations live in [SOURCES.md](SOURCES.md).
