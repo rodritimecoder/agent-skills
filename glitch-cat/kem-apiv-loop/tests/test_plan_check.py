@@ -10,30 +10,33 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "plan_check.py"
+H1 = "#"
+H2 = "#" * 2
+H3 = "#" * 3
 
-CLEAN_PLAN = """# Plan: sample-feature
+CLEAN_PLAN = f"""{H1} Plan: sample-feature
 
-## Goal
+{H2} Goal
 Ship the sample feature with minimal churn.
 
-## How it runs
+{H2} How it runs
 - Slice 1 implements core logic.
 - Slice 2 wires the CLI entrypoint.
 
-## Slices
-### Slice 1: Core logic
+{H2} Slices
+{H3} Slice 1: Core logic
 - Files: `src/core.py`, `src/types.py`
 - Verify: unit tests pass.
 
-### Slice 2: CLI wiring
+{H3} Slice 2: CLI wiring
 - Files: `src/cli.py`
 - Verify: smoke test exits 0.
 
-## Progress
+{H2} Progress
 - [ ] Slice 1
 - [ ] Slice 2
 
-## §7 Plan review
+{H2} §7 Plan review
 - [x] Fresh-context reviewer approved slice boundaries.
 - [x] Closed prior note; nothing pending.
 """
@@ -104,16 +107,16 @@ class PlanCheckCliTests(unittest.TestCase):
             self.assertEqual(mode_files[0]["findings"], [])
 
     def test_missing_sections_observe_warns_and_enforce_fails(self) -> None:
-        content = """# Plan: missing-sections
+        content = f"""{H1} Plan: missing-sections
 
-## Goal
+{H2} Goal
 Check missing required sections.
 
-## Slices
-### Slice 1
+{H2} Slices
+{H3} Slice 1
 - Files: `src/a.py`
 
-## §7 Plan review
+{H2} §7 Plan review
 - [x] Reviewed.
 """
         with tempfile.TemporaryDirectory() as tmp:
@@ -139,19 +142,19 @@ Check missing required sections.
             self.assertIn("missing_section", enf_codes)
 
     def test_missing_review_section(self) -> None:
-        content = """# Plan: no-review
+        content = f"""{H1} Plan: no-review
 
-## Goal
+{H2} Goal
 Ship feature without review section.
 
-## How it runs
+{H2} How it runs
 - Slice 1 runs.
 
-## Slices
-### Slice 1
+{H2} Slices
+{H3} Slice 1
 - Files: `src/a.py`
 
-## Progress
+{H2} Progress
 - [ ] Slice 1
 """
         with tempfile.TemporaryDirectory() as tmp:
@@ -249,9 +252,9 @@ Ship feature without review section.
             self.assertEqual(enf.returncode, 2)
 
     def test_json_schema_clean_and_failing(self) -> None:
-        failing_content = """# Plan: failing
+        failing_content = f"""{H1} Plan: failing
 
-## Goal
+{H2} Goal
 Trigger findings.
 """
         with tempfile.TemporaryDirectory() as tmp:
