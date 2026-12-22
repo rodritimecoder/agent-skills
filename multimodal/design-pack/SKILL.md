@@ -20,10 +20,24 @@ interactive part errors or responds slowly (`> 100 ms`), or on layout overlap,
 clipping, sub-floor text, or low contrast across the look's configured viewports
 and theme variants.
 
+## Read the smallest useful context
+
+Load only what the job needs — the pack is a retrieval target, not a manual to read
+cover to cover:
+
+| Job | Read |
+| :--- | :--- |
+| Design a surface inside an existing look | `looks/<look>/pack.html` first; `tokens.css` + `look.json` only when a value is missing |
+| Extract or author a new look | this file + [`references/method.md`](references/method.md) + [`references/taste-extraction.md`](references/taste-extraction.md) |
+| Refine an existing look | `looks/<look>/tokens.css`, its `README.md`, `decisions.md` (if present), and its Zone 1 references |
+| Motion or sprite work | [`references/video-to-js.md`](references/video-to-js.md) + the script's `--help` |
+
 ## Step map (D/P/H)
 
 - [P] Collect one-style references; annotate what you like
 - [H] Choose full-fidelity candidate; tag rejects AVOID + reason
+- [P] Measure one source into tokens + `Feels / Rules / Swaps / Avoid` — [`references/taste-extraction.md`](references/taste-extraction.md)
+- [H] Refine by comparison; `decisions.md` binds every version
 - [P] Fill 8-section sheet, tokens, components in every state
 - [D] Verify token/motion drift — `scripts/design_pack.py`
 - [D] Check behaviour/layout/contrast — `scripts/check_components.py`
@@ -85,6 +99,7 @@ scripts/motion_loop.py    library helper module for persistent keep/revert visua
 scripts/sprite_forge.py   crop · grid · map · verify · motion · motion-verify (`glitch-console`)
 examples/mobius_dg2k/     worked 30 fps Mobius example from Dg2kHl_Ntic (trace + sheet + Canvas 2D JS)
 references/method.md      the five zones + 8-section template, with provenance
+references/taste-extraction.md  one source -> look, evidence contract, versioned refinement
 references/video-to-js.md Reference Video -> JS workflow, OpenFilm compatibility, and motion-forge guide
 tests/                    fail_control.html · fail_control_m3.html · test_gates.py
 ```
@@ -271,7 +286,10 @@ lives in `looks/pi-console/profiles/ghostty.md`.
 
 1. **Collect references.** One style only. Public domain, or your own work (or live
    official spec captures). Write down what you actually like about each image:
-   that note is the annotation.
+   that note is the annotation. Keep a third-party source once, whole, beside a
+   `.gitignore` entry, and never copy its name, logo, photos, illustrations or
+   text into the tokens, pack or examples — see
+   [`references/taste-extraction.md`](references/taste-extraction.md).
 2. **Compare candidates at full fidelity.** Render at least two candidate directions
    on the same subject to the same level of finish (a sketch is not comparable). Put
    them side by side, choose by looking, and tag each rejected sheet `AVOID` with
@@ -288,23 +306,54 @@ lives in `looks/pi-console/profiles/ghostty.md`.
        print("#%02x%02x%02x" % c, k)
    PY
    ```
+   For a live site, image, video, app or object, follow the extraction contract in
+   [`references/taste-extraction.md`](references/taste-extraction.md): record
+   `role → value → source → scope → recurrence → confidence`, admit a rule only
+   with **observation + basis + consequence**, and write layout as shares and
+   relations, never coordinates.
 5. **Fill `look.json`, `tokens.css`, then `pack.html`.** Declare the look's motion
    policy (`stepped` vs `declared-curves`), token prefixes, `color-mix()` policy,
    optional `theme_variants`, and runtime `check` thresholds/selectors in `look.json`.
-   Name the production constraint and write its explicit `NEVER` block first, then
-   fill the 8-section skeleton: map real UI states in Voice to domain vocabulary,
-   specify ink/surface proportions and measured contrast, declare closed inventory
-   counts (`N` parts, `M` timings, `K` marks), draw every component state, and add
-   `do / don't` pairs.
+   Write the look's `Feels / Rules / Swaps / Avoid` header (3–6 numeric one-line
+   rules in the look `README.md`; a rule earns its place only if a capable model
+   told "make it look like this" would get it wrong). Name the production constraint
+   and write its explicit `NEVER` block first, then fill the 8-section skeleton:
+   map real UI states in Voice to domain vocabulary, specify ink/surface proportions
+   and measured contrast, declare closed inventory counts (`N` parts, `M` timings,
+   `K` marks), draw every component state, and add `do / don't` pairs.
 6. **Gate it with a negative control.** Run both `design-pack verify looks/<name>`
    and `design-pack check looks/<name>`, then pair them with a `fail_control*.html`
    fixture that triggers every static and runtime check (`verify` + `check`). A pack
    that cannot fail is not a pack.
 
+## Refine an existing look
+
+Treat every change as a new comparison, not a rewrite (adapted from
+`ibelick/skills` `refine-taste`, MIT — see
+[`references/taste-extraction.md`](references/taste-extraction.md)):
+
+1. Never edit an extracted or released version in place. Derive `vN+1` from the
+   named version and put `From: vN` + `Change: <one line>` at the top of its copy.
+2. Read `decisions.md` (when present) before changing anything. Append one line per
+   thing the operator asked for and kept, with its value and version
+   (`- empty slots darker, #cfcfd3 (v13)`); supersede in place when undone. Where
+   the operator chose against the source, the choice wins.
+3. **Change the language, not one spot.** Move the value in `tokens.css`, then find
+   that value in every form (hex, `rgb()`, inline style, SVG, sprite/canvas code)
+   and redo every piece it touches. Drawn pictures are redrawn, not recoloured.
+4. Compare each piece's shot beside the same part of the source; fix the first
+   difference in this order — largest type size and weight, line-height and
+   tracking, ink levels, hairlines and radii, spacing, states and timing. Stop
+   when, apart from the words, the two are interchangeable. Any surface not in the
+   source is checked against the rules one by one.
+5. Re-run both gates on the new version; a failing version is not done. A vague
+   request gets 2–3 directions side by side to choose from, not a guess.
+
 ## Use the pack when writing UI
 
-- Read `looks/<look>/pack.html` (or at least `tokens.css` + `README.md` + `look.json`)
-  **before** designing.
+- Read `looks/<look>/pack.html` **before** designing; when a value or rule is
+  missing, fall back to `tokens.css` + `README.md` + `look.json` (see the read
+  ladder above).
 - Once a pack passes both gates, treat each new surface (brand guidelines, slide
   deck, documents, social kit, merch, landing page) as one more prompt that reads
   `pack.html` and inherits the locked tokens, voice, and motion rather than a fresh
@@ -458,6 +507,18 @@ motion-forge verify   stage/ --html out/mobius.html --require-pixels   # FAILs l
 `motion-forge loop` enforces a baseline wobble test (`--wobble-runs`), private held-out frames (`--holdout-stride`, invisible in `worker_stage/` and `brief.md`), copy-isolated staging, Pareto non-regression (`--allow-tradeoffs` opts out), dead-end logging (`forbidden`), `--step-up-worker`, `--inspect-3d` multi-view/NaN/budget checks, read-only `<stem>.params.json` + `<stem>.feedback.md` steering sidecars, and `--resume`. For full git worktrees, `--wait-cmd` rest/wake, and clean-room `--salvage-patch`, compose `apiv-engine persist --verify "motion-forge verify ... --json"`.
 
 **Route multi-slice 3D fitting jobs through APIV; don't sweep serially.** A single-slice tweak stays APIV Lite in-session; a job decomposing into ≥2 substantial parallel slices (pose/geometry fit ∥ renderer features ∥ shading/light fit) or expecting >~50 search evaluations routes to **Standard APIV** (see [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md)): `.apiv/<slug>.md` plan, Clear, fresh no-code lead, DAG ready-queue over file-disjoint slices pinned on shared interfaces (read-only `stage/` frames+trace, `setParams` JSON schema, per-slice `BAR`), ordered merge train gated on `verify --require-pixels --check-loop` with held-out frames excluded from fitting objectives. On any route: fit in a fast local port first (`scripts/fit3d.py pose`) and keep Chromium `verify` as the gate (measured ~50× per-eval cost difference on the Mobius build); register mask misregistration before sweeping (`scripts/fit3d.py shifts`); quantize fitted rates to loop harmonics; depth-test lines on self-overlapping forms. Discipline, slice template, proof commands, evidence: [`references/video-to-js.md`](references/video-to-js.md).
+
+## Report what you ran
+
+When a design or look change is finished, report in this shape (short):
+
+- **Changed:** paths, look name, and what changed
+- **Gates run:** the exact `design-pack verify` and `design-pack check` commands with
+  their exit codes (or the one command still owed)
+- **Not run / not tested:** any skipped gate, viewport, theme or browser, and why —
+  a skipped layer is not a pass
+- **Taste sign-off:** what the operator still needs to decide; the gates do not judge taste
+- **Inventory:** closed counts that changed (`N` parts, `M` timings, `K` marks), if any
 
 ## What this skill does not do
 
