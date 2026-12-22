@@ -107,7 +107,7 @@ outcome column portable: a skill says "isolate this edit", never
 | Inspect a PR diff | `read_pull_request_guide` — temp checkout, per-stop code excerpts and line notes; `write_pull_request_guides` to generate | `gh pr diff` or `git diff base..head` redirected to a file; cite line ranges, never paste the diff into chat |
 | Triage issues | `read_issue` / `create_issue` / `comment_on_issue` | `gh issue view/create/comment` |
 | Fresh-context review | `delegate_task(role: "review")`, or a new native subagent with only the diff and scorecard | native subagent / `review-hub` with a lean prompt |
-| Launch a fresh session (handoff) | `t3_thread_launch` — new top-level thread in the same project; report its verbatim link | new agent process in repo with the handoff prompt, or print the prompt for the user if the host has no new-session primitive |
+| Launch a fresh session (handoff) | `t3_thread_launch` — new top-level thread in the same project; report its verbatim link, then stop the launching session | new agent process in repo with the handoff prompt (then stop), or print the prompt for the user if the host has no new-session primitive |
 | Enforce at the execution boundary | the harness plugin behind T3 (OpenCode `execute.before` via `omnicli-route`) — verify with the route log, do not assume | `guard-hooks check` in CLI plus a git pre-push hook |
 
 Two rules keep this table honest:

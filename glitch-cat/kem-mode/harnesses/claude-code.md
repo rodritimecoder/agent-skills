@@ -15,7 +15,7 @@ Anthropic's Claude Code CLI is a terminal agent environment built around `CLAUDE
    - `subagent_type: "Explore"` (Read-only, cannot edit files; ideal for research and initial code surveys).
    - `subagent_type: "general-purpose"` (Full read/write permissions for building vertical slices).
 4. **Prompt Caching Discipline:** Put static rules, invariants, and schemas at the very beginning of briefs and instructions so Claude Code caches them across turns.
-5. **New-Session Handoff:** start a new agent process in the repo with the handoff prompt (e.g. `claude -p "<prompt>"`) as a background task; if unavailable, print the prompt for the user.
+5. **New-Session Handoff:** start a new agent process in the repo with the handoff prompt (e.g. `claude -p "<prompt>"`) as a background task, report its task/session ID, and stop the launching session; if unavailable, print the prompt for the user.
 6. **Worktree Support:** Claude Code supports `isolation: "worktree"` for parallel subagents.
 
 ---
