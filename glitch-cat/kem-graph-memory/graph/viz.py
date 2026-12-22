@@ -17,17 +17,7 @@ TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <title>__TITLE__</title>
 <style>
-:root {
-  --bg: #1e1e1e;
-  --panel: #262626;
-  --panel-alt: #2e2e2e;
-  --border: #3d3d3d;
-  --text: #dcddde;
-  --muted: #a6a6a6;
-  --accent: #a882ff;
-  --accent-dim: rgba(168, 130, 255, .22);
-  --stale: #d9a441;
-}
+:root { --bg: #1e1e1e; --panel: #262626; --panel-alt: #2e2e2e; --border: #3d3d3d; --text: #dcddde; --muted: #a6a6a6; --accent: #a882ff; --accent-dim: rgba(168, 130, 255, .22); --stale: #d9a441; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
