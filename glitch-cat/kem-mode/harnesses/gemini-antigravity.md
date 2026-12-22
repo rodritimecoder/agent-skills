@@ -22,6 +22,18 @@ Antigravity (Google DeepMind's agentic CLI engine powering Gemini agents) provid
 
 ---
 
+## APIV Implement → Native `swarm` Binding
+
+Scoped **strictly** to executing a reviewed `kem-apiv-loop` `.apiv/<slug>.md` plan whose `How it runs:` dispatches parallel slices (≥ 2 disjoint, self-verifiable slices per `swarm-when-it-splits`). **Standalone `/swarm` stays untouched** for non-APIV Antigravity work; this binding authorizes calling `swarm` **only** during the Implement phase of a reviewed `kem-apiv-loop` plan.
+
+- **Size the swarm from the plan** (no hardcoded cap of 4): 1 builder per disjoint slice (`workspace: "share"` or `"branch"`), plus **~1 independent Verifier per 2–4 builders** (`workspace: "inherit"`). Split into channels past ~8 workers or 2+ independent areas when the tool offers `channel`.
+- **Keep teams flat (Artefact 17 §5):** builders must **not** nest sub-sub-agents or run `git`. Each brief is public and self-contained: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
+- **Handoff & verification:** Builder finishes in `share`/`branch` and posts `@coordinator [done] <summary>` → Lead writes no production code and integrates one slice uncommitted into the Lead checkout → `inherit` Verifier reads the real disk diff, runs the `BAR`, applies a 1-line breaking mutation + exact reverse edit, and posts pass/fail (never edits product files; 3-round cap then escalate) → Lead alone commits with `Verified-by: <cmd|skill>`.
+- **Board & wake etiquette:** idle workers stay `waiting` (free sleep — never `kill` just to pause; `kill` is permanent and deletes `share`/`branch` workspaces). Cite earlier posts by `#seq` (never copy-paste diffs). Treat `@name` as a wakeup doorbell, never a CC. Start final completion posts with `[done]`. On quota exhaustion (`status` still shows `waiting`), switch the worker's model in-place with `swarm{action:"model"}` instead of killing and re-adding it.
+- **Optional Overview / stall safety:** add a `monitor` only if the whole team risks going quiet; write `.system_generated/swarm/plan.json` if the Swarm UI Overview is in use. No `kem-team-board` `board.py` boilerplate is required on Antigravity unless you want a portable `.apiv/<slug>/board.jsonl` or `viz.py` artifact.
+
+---
+
 ## 🪝 Deterministic `[kem mode]` Hook
 
 `glitch-cat/kem-mode/hooks/agy_kem_mode_hook.py` is wired into `~/.gemini/config/hooks.json` under `"kem-mode"` (`PreInvocation` and `PreToolUse`):

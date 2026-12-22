@@ -15,6 +15,7 @@ Single home for vault citations and the boundary between source concepts and wha
 | Reel — The Verification Stack (`3 ROUNDS, THEN A PERSON`, never mark own work) | `DgXrTEBAGWv` | 2026-11-30 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv/notes.md` |
 | Reel — Demystifying orchestration (sequential / parallel / conditional; worktrees, claims, simplest control) | `DerYoQDt8nI` | 2026-10-21 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-19_demystifying_orchestration_DerYoQDt8nI/notes.md` |
 | Video — Agent Teams vs Software Factories: What Comes Next *(Ray Amjad — non-Kem source)* | `CmmrdJwji-Y` | 2026-11-25 | `/run/media/rodri/AI/creator-vault/ray_amjad/2026-11-25_agent_teams_vs_software_factories_what_comes_next_CmmrdJwji-Y/notes.md` |
+| Reel — Swarm the Planet (split test, team readiness, trust ladder) | `DhNvRPGt7Aq` | 2026-12-21 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq/notes.md` |
 
 ---
 
@@ -29,6 +30,7 @@ Single home for vault citations and the boundary between source concepts and wha
 | Independent verification, never marking own work, mutation proof, `3 ROUNDS, THEN A PERSON` cap | `DgXrTEBAGWv` |
 | Parallel disjoint worktrees and running the simplest orchestration shape as the control | `DerYoQDt8nI` |
 | Agent teams (coordinated sessions) vs code-defined, continuously measured software factories | `ray_amjad/.../CmmrdJwji-Y` |
+| Swarm readiness: job splits into small independent pieces of unknown count; CPU/memory/tokens/sandbox/test cost per agent; agents verify their own work up the trust ladder | `DhNvRPGt7Aq` [00:45], [01:30], [01:56] |
 
 ---
 
@@ -40,3 +42,4 @@ Single home for vault citations and the boundary between source concepts and wha
 | **Pinned JSON schemas (`read --json`, `status --json`) and exit `2` on missing file** | Operator-directed contract pinned during §7 plan review so parallel builders agree on the first run. |
 | **Per-harness wake bindings table** (Antigravity `/swarm` + `swarm_wait`, T3 Code `delegate_task` + `isolation:"worktree"` + `t3_thread_send`, OpenCode / Claude Code background/resumable sessions) | Modeled/operator-directed honesty mapping describing real host primitives as of 2026-12-22; no closed host internals copied. |
 | **Deterministic gates under the board** (`guard-hooks check-comments`, `comment_census`, `ci_gate`) | Local repo governance hooks layered under the team board protocol. |
+| **Team-board readiness in `## When to use`** (`SKILL.md`) | **Modeled here** from `DhNvRPGt7Aq` [00:45], [01:30], [01:56]: use the board only when the work splits into small independent pieces and each worker can verify its own work; otherwise stay Solo/serial. |

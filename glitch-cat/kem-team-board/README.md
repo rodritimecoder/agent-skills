@@ -1,6 +1,6 @@
 # `kem-team-board`
 
-Portable append-only team board and standby-teammate protocol layered on top of [`kem-apiv-loop`](../kem-apiv-loop/SKILL.md). Solo APIV stays the default; escalate here only when a reviewed `.apiv/<slug>.md` plan hits a parallel limit.
+Portable append-only team board and standby-teammate protocol layered on top of [`kem-apiv-loop`](../kem-apiv-loop/SKILL.md). Serial APIV stays the default; escalate here only when a reviewed `.apiv/<slug>.md` plan dispatches parallel slices and the harness lacks a native board (or you want portable `board.jsonl`/`viz.py`).
 
 ## Files
 

@@ -1,20 +1,21 @@
 ---
 name: kem-team-board
-description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; Solo APIV stays default."
+description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; serial APIV stays default."
 compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py."
 ---
 
 # Kem Team Board (`kem-team-board`)
 
-Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Only at a limit (Parallel / Fresh-lead escalation)`) and Artefact 17 §5 (`How it runs`).
+Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Implement dispatch & limits (Artefact 17 §5 + Fresh-lead handoff)`) and Artefact 17 §5 (`How it runs`).
 
-**Solo APIV stays the default.** Escalate to a team board only when a hard limit fires; every extra seat pays cold-context, briefing, and inspection tax.
+**Serial APIV stays the default.** Escalate to a team board only when a hard limit fires; every extra seat pays cold-context, briefing, and inspection tax.
 
 ## When to use
 
 - You have a reviewed `.apiv/<slug>.md` plan (fresh four-question review resolved, checked with `python3 glitch-cat/kem-apiv-loop/scripts/plan_check.py <plan.md>`).
 - The work hits a concrete parallel limit: **≥ 2 disjoint slices** (typically ~200+ lines each) or a giant multi-module project whose slices own non-overlapping files.
-- If slices share files, collide on imports, or fit comfortably in one session, stay in **Solo APIV**.
+- `swarm-when-it-splits` readiness holds: each worker can verify its own work; otherwise stay Solo/serial.
+- If slices share files, collide on imports, or fit comfortably in one session, stay serial in **APIV**.
 
 ## Explicit NOT building
 
@@ -80,7 +81,7 @@ Be honest about what each host provides — do not fake zero-cost waits where no
 
 | Situation | Action |
 | :--- | :--- |
-| Slices share files or collide on imports | Stop; pin interfaces in `Read first`, merge slices, or fall back to **Solo APIV**. |
+| Slices share files or collide on imports | Stop; pin interfaces in `Read first`, merge slices, or fall back to serial **APIV**. |
 | Worker claims pass, diff drifts or test weakened | Reject from actual disk diff, restore test, return exact mismatch by `#seq`. |
 | Missing `board.jsonl` on `read`/`status` (exit `2`) | Run `scripts/board.py init .apiv/<slug>/board.jsonl` before dispatching. |
 | Still red after 3 repair rounds | Stop uncommitted; log failing command + `#seq` in `Progress`; escalate to human. |

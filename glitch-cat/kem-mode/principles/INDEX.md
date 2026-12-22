@@ -38,6 +38,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `start-low-step-up` | Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails. | `De4PXaltWfP` |
 | `start-with-a-workflow` | Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks. | `DerYoQDt8nI` |
 | `state-the-invariant-first` | Writing tests for a business rule — state the invariant as one falsifiable sentence before picking examples, then let a property generator attack it. | `DgXrTEBAGWv` |
+| `swarm-when-it-splits` | Tempted to fan work out to multiple agents — only when the job splits into small independent pieces of unknown count and each worker can verify its own work. | `DhNvRPGt7Aq` |
 | `tag-every-step` | Mapping work before you build — tag every step deterministic, probabilistic, or human-in-the-loop. | `DeHK65INHqh` |
 | `the-old-system-is-the-oracle` | Rewriting or migrating a system that must keep existing behaviour — run old and new side by side on identical inputs and treat any unexplained difference as a bug. | `DgXrTEBAGWv` |
 | `the-poison-sits-upstream` | Output is wrong — find the earliest step that was already wrong instead of debugging the output. | `DeHK65INHqh` |

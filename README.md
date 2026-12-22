@@ -45,7 +45,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing.
-- [`kem-team-board`](glitch-cat/kem-team-board/SKILL.md) — Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; Solo APIV stays default.
+- [`kem-team-board`](glitch-cat/kem-team-board/SKILL.md) — Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; serial APIV stays default.
 - [`verification`](glitch-cat/verification/SKILL.md) — Verification runner and repo harness generator: CDP UI checks, pixel diffs, CLI/HTTP probes, flake checks, mutation controls, and replay. Use to prove changes work like a user.
 
 ### `hardware/` (8)

@@ -8,7 +8,7 @@ description: "Kem operating front door: steering principles, Kem-skill triggers,
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 37 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 38 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style).
