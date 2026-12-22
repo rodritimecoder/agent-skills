@@ -285,7 +285,9 @@ def check_contract_and_hygiene(root: Path) -> List[Finding]:
 
 
 def load_ignores(root: Path) -> set[str]:
-    path = root / "repo-fixup.json"
+    path = root / "kem-icm.json"
+    if not path.is_file():
+        path = root / "repo-fixup.json"
     if not path.is_file():
         return set()
     try:

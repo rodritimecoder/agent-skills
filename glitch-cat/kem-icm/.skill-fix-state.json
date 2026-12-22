@@ -1,0 +1,97 @@
+{
+  "created_at": "2026-12-22T06:42:04Z",
+  "decisions": [],
+  "facts": {
+    "check_packet": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": {
+        "builder_session": "",
+        "sha256": "68078ae178cf35338c4cd794e3f97c87150c9ccf7c6a84a31075692e523dca54",
+        "spec": "glitch-cat/kem-icm/SKILL.md"
+      }
+    },
+    "pass1.candidates": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": 0
+    },
+    "pass1.errors": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": 1
+    },
+    "pass1.steps": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": 8
+    },
+    "pass1.untagged": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": 0
+    },
+    "pass2.failing": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": "not-run"
+    },
+    "pass3.stale": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": 0
+    },
+    "scripts.unreferenced": {
+      "round": 2,
+      "updated_at": "2026-12-22T06:43:34Z",
+      "value": [
+        "scripts/skill_fix_hooks.py",
+        "scripts/skill_fix_trace.py",
+        "scripts/skill_fix_verify.py"
+      ]
+    }
+  },
+  "failure_log": [],
+  "next_round": 3,
+  "rounds": [
+    {
+      "candidates": 0,
+      "errors": 1,
+      "fingerprint": "32c5268ce2ff",
+      "round": 1,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-22T06:42:04Z",
+      "untagged": 1,
+      "verify_failing": "not-run"
+    },
+    {
+      "candidates": 0,
+      "errors": 1,
+      "fingerprint": "5f2e957ae83e",
+      "round": 2,
+      "stale": 0,
+      "trigger": "audit",
+      "ts": "2026-12-22T06:43:34Z",
+      "untagged": 0,
+      "verify_failing": "not-run"
+    }
+  ],
+  "skill": "glitch-cat/kem-icm/SKILL.md",
+  "tasks_completed": [
+    {
+      "completed_at": "2026-12-22T06:43:34Z",
+      "completed_round": 2,
+      "key": "untagged:23",
+      "text": "line 23 untagged: - [D]/[P] Default loop when the operator says \"kem-icm this repo\": audit \u2192 `appl"
+    }
+  ],
+  "tasks_open": [
+    {
+      "key": "tag-error:23",
+      "text": "glitch-cat/kem-icm/SKILL.md:23: [D] step has no script token (expected a path ending .py/.sh/.js/.mjs/.rs or containing scripts/ or bin/)"
+    }
+  ],
+  "updated_at": "2026-12-22T06:43:34Z",
+  "version": "1.0"
+}

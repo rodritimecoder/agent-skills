@@ -183,7 +183,7 @@ class AuditTests(unittest.TestCase):
     def test_profile_ignore_suppresses_only_named_checks(self) -> None:
         user = getpass.getuser()
         write(self.root / "README.md", f"# Demo\n\nClone from /home/{user}/demo. See [gone](./nope.md).\n")
-        write(self.root / "repo-fixup.json", json.dumps({
+        write(self.root / "kem-icm.json", json.dumps({
             "ignore": [{"check": "abs-path", "reason": "machine-specific checkout"}],
         }))
         code, found = self.findings()
@@ -191,10 +191,28 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn(("abs-path", "error"), found)
         self.assertIn(("readme-link", "error"), found)
 
+    def test_profile_ignore_legacy_fallback_and_precedence(self) -> None:
+        user = getpass.getuser()
+        write(self.root / "README.md", f"# Demo\n\nClone from /home/{user}/demo. See [gone](./nope.md).\n")
+        write(self.root / "repo-fixup.json", json.dumps({
+            "ignore": [{"check": "abs-path", "reason": "legacy config"}],
+        }))
+        code, found = self.findings()
+        self.assertEqual(code, 1)
+        self.assertNotIn(("abs-path", "error"), found)
+        self.assertIn(("readme-link", "error"), found)
+        write(self.root / "kem-icm.json", json.dumps({
+            "ignore": [{"check": "readme-link", "reason": "preferred config"}],
+        }))
+        code, found = self.findings()
+        self.assertEqual(code, 1)
+        self.assertIn(("abs-path", "error"), found)
+        self.assertNotIn(("readme-link", "error"), found)
+
     def test_profile_ignore_requires_a_reason(self) -> None:
         user = getpass.getuser()
         write(self.root / "README.md", f"# Demo\n\nClone from /home/{user}/demo.\n")
-        write(self.root / "repo-fixup.json", json.dumps({
+        write(self.root / "kem-icm.json", json.dumps({
             "ignore": [{"check": "abs-path"}],
         }))
         code, found = self.findings()

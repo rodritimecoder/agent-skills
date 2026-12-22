@@ -20,7 +20,8 @@ Your repo health, routing, and README-drift doctor (unifies `repo-fixup` + `kem-
 - [D] Underlying 6-tier SKILL.md audit/apply/state — `scripts/skill_fix.py`
 - [D] Safe-auto mechanical apply (dry-run default; pass `--write` to install missing gates/hooks) — `scripts/kem_icm.py apply <repo> --write`
 - [P] Audit and patch stale `README.md` / `AGENTS.md` prose (counts, directory trees, frontline/workflow claims) against live disk state, or delegate comment cleanup to `kem-no-comments`
-- [D]/[P] Default loop when the operator says "kem-icm this repo": audit → `apply --write` → patch stale prose against disk → run control proof → commit via `git-sync guarded-commit` (auto-push only in this repo or when asked; other repos stay local unless push requested)
+- [D] Default loop mechanical steps ("kem-icm this repo"): `scripts/kem_icm.py audit` → `scripts/kem_icm.py apply --write` → run control proof → commit via `git-sync guarded-commit` (auto-push only in this repo or when asked; other repos stay local unless push requested)
+- [P] Default loop prose step: patch stale prose against disk before running the control proof
 - [H] Operator sign-off only for folder moves, source edits, or deleting comments
 
 ## Run it
