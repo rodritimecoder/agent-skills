@@ -34,6 +34,9 @@ State lives in one gitignored append-only file: `.apiv/<slug>/board.jsonl`, oper
 | `done <board.jsonl> [--from <agent>] [--summary <text>]` | Defaults `--from coordinator`, `--summary ""`; appends `"[done]"` or `"[done] <summary>"` with `done: true` inside `LOCK_EX` (exit `0`). |
 | `read <board.jsonl> [--since N] [--limit N] [--mentions NAME] [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. Default `--since 0`, `--limit 0` (unlimited). Returns strictly `seq > N`. `--mentions NAME` matches `@NAME` (case-insensitive) or `@all`. `--json` outputs `{"head": int, "messages": [...]}`; plain mode prints `#<seq> @<agent>: <text>`. |
 | `status <board.jsonl> [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. `--json` outputs `{"head": int, "total": int, "agents": [{"agent": str, "last_seq": int, "last_ts": str, "done": bool}]}` sorted by `agent`. |
+| `watch <board.jsonl> [--plan <plan.md>] [--interval 1.0] [--limit 20] [--once]` | Missing board or explicit missing plan exits `2`. Polls file mtime/size and redraws head, agent states, optional plan slice checkboxes, and recent `#seq` messages (`--once` prints one frame and exits `0`). |
+
+Optional static visual view: `python3 glitch-cat/kem-team-board/scripts/viz.py <board.jsonl> [--plan <plan.md>] [-o board.html]` renders a self-contained offline HTML board using the `glitch-console` design pack (inlined `tokens.css`, base64-embedded `sprites.js`, zero CDN/server, zero form controls inside `.win`, keyboard triggers `1` Hide, `2` Stop, `g` Ground).
 
 **Board rules:**
 

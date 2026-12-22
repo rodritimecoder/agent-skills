@@ -246,6 +246,38 @@ class TestBoardCLI(unittest.TestCase):
         self.assertEqual(status_data["head"], count)
         self.assertEqual(status_data["total"], count)
 
+    def test_watch_once_with_and_without_plan_and_missing_files(self):
+        missing = Path(self.tmpdir.name) / "missing.jsonl"
+        res_missing = run_board("watch", str(missing), "--once")
+        self.assertEqual(res_missing.returncode, 2)
+
+        run_board("init", str(self.board))
+        run_board("post", str(self.board), "--from", "lead", "--text", "@dev start")
+        run_board("done", str(self.board), "--from", "dev", "--summary", "ok")
+
+        res_plain = run_board("watch", str(self.board), "--once")
+        self.assertEqual(res_plain.returncode, 0, res_plain.stderr)
+        self.assertIn("head: 2", res_plain.stdout)
+        self.assertIn("@dev[done:2]", res_plain.stdout)
+        self.assertIn("@lead[active:1]", res_plain.stdout)
+        self.assertNotIn("slices:", res_plain.stdout)
+
+        plan_missing = Path(self.tmpdir.name) / "missing.md"
+        res_plan_missing = run_board("watch", str(self.board), "--plan", str(plan_missing), "--once")
+        self.assertEqual(res_plan_missing.returncode, 2)
+
+        h2 = chr(35) * 2
+        plan = Path(self.tmpdir.name) / "plan.md"
+        plan.write_text(
+            f"{h2} Slices\n- [x] 1. a.py — done\n- [ ] 2. b.py — next\n{h2} Progress\n- note\n",
+            encoding="utf-8",
+        )
+        res_with_plan = run_board("watch", str(self.board), "--plan", str(plan), "--once")
+        self.assertEqual(res_with_plan.returncode, 0, res_with_plan.stderr)
+        self.assertIn("slices: 1/2 done", res_with_plan.stdout)
+        self.assertIn("[x] 1. a.py — done", res_with_plan.stdout)
+        self.assertIn("[ ] 2. b.py — next", res_with_plan.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

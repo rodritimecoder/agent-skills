@@ -1,0 +1,96 @@
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
+BOARD_SCRIPT = SCRIPTS_DIR / "board.py"
+VIZ_SCRIPT = SCRIPTS_DIR / "viz.py"
+
+
+def run_script(script: Path, *args):
+    return subprocess.run(
+        [sys.executable, str(script), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+class TestVizCLI(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmpdir.name)
+        self.board = self.root / "demo" / "board.jsonl"
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def test_renders_self_contained_glitch_console_html_with_plan(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "lead", "--text", "@builder-a start slice 1")
+        run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "builder-a", "--summary", "slice 1 green")
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "blocked on edge case")
+
+        h2 = chr(35) * 2
+        plan = self.root / "demo.md"
+        plan.write_text(
+            f"{h2} Slices\n- [x] 1. src/a.py — done\n- [ ] 2. src/b.py — todo\n{h2} Progress\n- ok\n",
+            encoding="utf-8",
+        )
+
+        res = run_script(VIZ_SCRIPT, str(self.board), "--plan", str(plan))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = self.board.parent / "board.html"
+        self.assertTrue(out.is_file())
+        content = out.read_text(encoding="utf-8")
+
+        self.assertIn("--ink-900", content)
+        self.assertIn("Pixels", content)
+        self.assertIn("Board · 1 of 2 done", content)
+        self.assertIn("Plan slices", content)
+        self.assertIn("1. src/a.py — done", content)
+        self.assertIn("2. src/b.py — todo", content)
+        self.assertIn("@builder-a", content)
+        self.assertIn("slice 1 green", content)
+        self.assertNotIn("cdn.jsdelivr", content)
+        for tag in ("<button", "<input", "<select", "<textarea"):
+            self.assertNotIn(tag, content.lower())
+
+    def test_escapes_html_payloads_and_supports_custom_output(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        payload = "<script>alert(1)</script>"
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "bad<b>guy", "--text", payload)
+        out = self.root / "custom.html"
+
+        res = run_script(VIZ_SCRIPT, str(self.board), "-o", str(out))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        content = out.read_text(encoding="utf-8")
+
+        self.assertNotIn(payload, content)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", content)
+        self.assertIn("bad&lt;b&gt;guy", content)
+
+    def test_renders_empty_board(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        res = run_script(VIZ_SCRIPT, str(self.board))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        content = (self.board.parent / "board.html").read_text(encoding="utf-8")
+        self.assertIn("No board messages yet.", content)
+        self.assertIn("waiting for posts", content)
+
+    def test_missing_board_or_plan_exits_two(self):
+        missing_board = self.root / "nope.jsonl"
+        res_b = run_script(VIZ_SCRIPT, str(missing_board))
+        self.assertEqual(res_b.returncode, 2)
+
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        missing_plan = self.root / "nope.md"
+        res_p = run_script(VIZ_SCRIPT, str(self.board), "--plan", str(missing_plan))
+        self.assertEqual(res_p.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

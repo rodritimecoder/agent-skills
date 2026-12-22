@@ -6,8 +6,10 @@ Portable append-only team board and standby-teammate protocol layered on top of 
 
 - [`SKILL.md`](./SKILL.md) — protocol for `#seq` pointers, `@name`/`@all` mentions, `[done]` exits, standby roles (Lead, Builders, Verifier, optional Monitor), deterministic gates, and honest per-harness wake bindings.
 - [`SOURCES.md`](./SOURCES.md) — vault provenance and explicit distinction between source concepts and modeled/operator-directed components.
-- [`scripts/board.py`](./scripts/board.py) — zero-dependency Python 3 stdlib CLI (`init`, `post`, `read`, `status`, `done`) using `fcntl.flock` + `os.fsync` on a local JSONL file.
-- [`tests/test_board.py`](./tests/test_board.py) — stdlib `unittest` suite covering monotonic `seq`, `--since`, `--mentions` (incl. `@all`), `--limit`, `done`/`status`, missing-file exit `2`, and concurrent writes.
+- [`scripts/board.py`](./scripts/board.py) — zero-dependency Python 3 stdlib CLI (`init`, `post`, `read`, `status`, `done`, `watch`) using `fcntl.flock` + `os.fsync` on a local JSONL file.
+- [`scripts/viz.py`](./scripts/viz.py) — zero-dependency renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained offline `glitch-console` `board.html` (passes `design-pack verify --look glitch-console`).
+- [`tests/test_board.py`](./tests/test_board.py) — stdlib `unittest` suite covering monotonic `seq`, `--since`, `--mentions` (incl. `@all`), `--limit`, `done`/`status`, `watch --once`, missing-file exit `2`, and concurrent writes.
+- [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suite covering `glitch-console` HTML rendering, plan slices, HTML escaping, empty board, and missing-file exit `2`.
 
 ## Usage
 
@@ -18,6 +20,8 @@ python3 glitch-cat/kem-team-board/scripts/board.py post "$BOARD" --from lead --t
 python3 glitch-cat/kem-team-board/scripts/board.py read "$BOARD" --since 0 --mentions builder-a --json
 python3 glitch-cat/kem-team-board/scripts/board.py done "$BOARD" --from builder-a --summary "slice 1 green"
 python3 glitch-cat/kem-team-board/scripts/board.py status "$BOARD" --json
+python3 glitch-cat/kem-team-board/scripts/board.py watch "$BOARD" --plan .apiv/my-task.md
+python3 glitch-cat/kem-team-board/scripts/viz.py "$BOARD" --plan .apiv/my-task.md -o .apiv/my-task/board.html
 ```
 
-No daemon, no database, no custom UI.
+No daemon, no database, no server.

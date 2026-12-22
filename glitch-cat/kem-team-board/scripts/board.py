@@ -4,10 +4,12 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 MENTION_RE = re.compile(r"@([a-zA-Z0-9][a-zA-Z0-9_-]*)")
+SLICE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s+(.+)$")
 
 
 def parse_mentions(text: str) -> list[str]:
@@ -160,6 +162,137 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def parse_plan_slices(plan_path: str | None) -> list[dict]:
+    if not plan_path:
+        return []
+    path = Path(plan_path)
+    if not path.is_file():
+        return []
+    in_slices = False
+    slices: list[dict] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            in_slices = stripped.lower() == "## slices"
+            continue
+        if in_slices:
+            match = SLICE_RE.match(line)
+            if match:
+                slices.append(
+                    {
+                        "done": match.group(1).lower() == "x",
+                        "text": match.group(2).strip(),
+                    }
+                )
+    return slices
+
+
+def read_snapshot(board_path: str) -> tuple[int, list[dict], list[dict]]:
+    with open(board_path, "r", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_SH)
+        try:
+            entries = load_entries(handle)
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    head = max((entry.get("seq", 0) for entry in entries), default=0)
+    by_agent: dict[str, dict] = {}
+    for entry in entries:
+        agent = entry["agent"]
+        seq = entry.get("seq", 0)
+        ts = entry.get("ts", "")
+        done = bool(entry.get("done", False))
+        current = by_agent.get(agent)
+        if current is None:
+            by_agent[agent] = {
+                "agent": agent,
+                "last_seq": seq,
+                "last_ts": ts,
+                "done": done,
+            }
+        else:
+            if seq >= current["last_seq"]:
+                current["last_seq"] = seq
+                current["last_ts"] = ts
+            if done:
+                current["done"] = True
+    agents = [by_agent[name] for name in sorted(by_agent)]
+    return head, entries, agents
+
+
+def format_watch_frame(
+    board_path: str,
+    head: int,
+    entries: list[dict],
+    agents: list[dict],
+    slices: list[dict],
+    limit: int,
+) -> str:
+    lines: list[str] = [f"board: {board_path}  head: {head}  total: {len(entries)}"]
+    if agents:
+        summary = "  ".join(
+            f"@{info['agent']}[{'done' if info['done'] else 'active'}:{info['last_seq']}]"
+            for info in agents
+        )
+        lines.append(f"agents: {summary}")
+    else:
+        lines.append("agents: (none)")
+    if slices:
+        done_count = sum(1 for item in slices if item["done"])
+        lines.append(f"slices: {done_count}/{len(slices)} done")
+        for item in slices:
+            mark = "x" if item["done"] else " "
+            lines.append(f"  [{mark}] {item['text']}")
+    lines.append("messages:")
+    recent = entries[-limit:] if limit > 0 else entries
+    if recent:
+        for entry in recent:
+            lines.append(f"  #{entry['seq']} @{entry['agent']}: {entry['text']}")
+    else:
+        lines.append("  (none)")
+    return "\n".join(lines)
+
+
+def stat_sig(path: str | None) -> tuple[int, int] | None:
+    if not path:
+        return None
+    target = Path(path)
+    if not target.is_file():
+        return None
+    st = target.stat()
+    return (st.st_mtime_ns, st.st_size)
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    board = Path(args.board)
+    if not board.is_file():
+        print(f"error: board file not found: {args.board}", file=sys.stderr)
+        return 2
+    if args.plan and not Path(args.plan).is_file():
+        print(f"error: plan file not found: {args.plan}", file=sys.stderr)
+        return 2
+    interval = max(0.1, float(args.interval))
+    last_sig = None
+    try:
+        while True:
+            sig = (stat_sig(args.board), stat_sig(args.plan))
+            if sig != last_sig:
+                head, entries, agents = read_snapshot(args.board)
+                slices = parse_plan_slices(args.plan)
+                frame = format_watch_frame(
+                    args.board, head, entries, agents, slices, args.limit
+                )
+                if not args.once:
+                    sys.stdout.write("\033[2J\033[H")
+                sys.stdout.write(frame + "\n")
+                sys.stdout.flush()
+                last_sig = sig
+            if args.once:
+                return 0
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="board.py")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -192,6 +325,14 @@ def build_parser() -> argparse.ArgumentParser:
     status_p.add_argument("board")
     status_p.add_argument("--json", action="store_true")
     status_p.set_defaults(func=cmd_status)
+
+    watch_p = subparsers.add_parser("watch")
+    watch_p.add_argument("board")
+    watch_p.add_argument("--plan", default=None)
+    watch_p.add_argument("--interval", type=float, default=1.0)
+    watch_p.add_argument("--limit", type=int, default=20)
+    watch_p.add_argument("--once", action="store_true")
+    watch_p.set_defaults(func=cmd_watch)
 
     return parser
 
