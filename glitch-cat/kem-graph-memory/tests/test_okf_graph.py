@@ -162,6 +162,14 @@ class OkfGraphTest(unittest.TestCase):
         self.assertIn("approved_by", html)
         self.assertNotIn("Refund approvals (2024)", html)
         self.assertNotIn("legacy policy", html)
+        self.assertIn("--bg: #1e1e1e", html)
+        self.assertIn("--accent: #a882ff", html)
+        self.assertIn('id="search"', html)
+        self.assertIn('id="filter-type"', html)
+        self.assertIn('id="detail-relations"', html)
+        self.assertIn('"stale": true', html)
+        self.assertIn("stale — check again", html)
+        self.assertIn('"aliases": ["alex"]', html)
 
     def test_rag_index_and_search_poison_gate(self):
         rag_db = Path(self.tmp.name) / "rag.db"

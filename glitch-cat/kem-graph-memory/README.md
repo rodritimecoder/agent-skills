@@ -1,6 +1,6 @@
 # kem-graph-memory — OKF v0.3 graph memory, push recall, optional RAG
 
-Project an OKF v0.3 bundle into a deterministic SQLite knowledge graph (entities, typed relations, aliases, UUID5 identity), gate `deprecated`/`superseded_by` in code before injection, label `stale_after`, and inject compact k-hop facts before the model runs. Optional BM25 + bge-small RAG and a self-contained graph HTML view are included.
+Project an OKF v0.3 bundle into a deterministic SQLite knowledge graph (entities, typed relations, aliases, UUID5 identity), gate `deprecated`/`superseded_by` in code before injection, label `stale_after`, and inject compact k-hop facts before the model runs. Optional BM25 + bge-small RAG and a self-contained Obsidian-dark graph HTML view are included.
 
 ## Use
 

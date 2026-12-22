@@ -81,7 +81,7 @@ Register manually in the host harness (this skill does not edit host config):
 
 ## Visualization
 
-`graph_memory.py viz` reads `graph.db` and writes one self-contained HTML file (no network): force layout, node colour by type, stale nodes marked, predicate labels on edges. OKF's own `okf viz <bundle>` still works unchanged on the source bundle; the graph view shows typed relations and excludes inactive concepts.
+`graph_memory.py viz` reads `graph.db` and writes one self-contained HTML file (no network) using the Obsidian-dark palette (`#1e1e1e` bg, `#a882ff` accent): search, type filter, clickable force graph, detail panel with description/aliases/relations, stale nodes ringed amber and badged `stale — check again`. OKF's own `okf viz <bundle>` still works unchanged on the source bundle; the graph view shows typed relations and excludes inactive concepts.
 
 ## Files
 
@@ -92,7 +92,7 @@ Register manually in the host harness (this skill does not edit host config):
 | `graph/build_graph.py` | Legacy extraction-JSON builder plus `--okf` entry |
 | `graph/recall.py` | Deterministic k-hop SQL walk, stale labelling, text formatting |
 | `graph/recall_hook.py` | `UserPromptSubmit` injection (`additionalContext`) |
-| `graph/viz.py` | Self-contained HTML graph view |
+| `graph/viz.py` | Self-contained Obsidian-dark HTML graph view |
 | `hooks/agy_graph_memory_hook.py` | Antigravity PreInvocation/SessionStart recall adapter |
 | `rag/build_index.py`, `rag/search.py`, `rag/recall_hook.py` | Optional keyword + embedding RAG leg |
 | `extraction/` | Legacy extraction JSONs used by the preserved recall cases |
