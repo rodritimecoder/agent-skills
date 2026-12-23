@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -100,6 +100,29 @@ test("execute({code}) smoke via repo omnicli.mjs returns Script completed", asyn
   assert.equal(typeof result.content, "string");
   assert.match(result.content, /Script completed/);
   assert.match(result.content, /42/);
+});
+
+async function planFiles() {
+  try {
+    return await readdir(join(root, ".local/share/omnicli/plans"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+test("removes temp plan after success", async () => {
+  const ctx = await setup();
+  const result = await ctx._tools.get("codemode").execute({ code: "return 'clean-success'" });
+  assert.match(result.content, /clean-success/);
+  assert.deepEqual(await planFiles(), []);
+});
+
+test("removes temp plan after failure", async () => {
+  const ctx = await setup();
+  const result = await ctx._tools.get("codemode").execute({ code: "throw new Error('clean-failure')" });
+  assert.match(result.content, /Script failed/);
+  assert.deepEqual(await planFiles(), []);
 });
 
 test("execute({script}) legacy alias also returns Script completed", async () => {

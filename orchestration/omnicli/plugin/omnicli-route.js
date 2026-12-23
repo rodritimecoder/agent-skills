@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -103,7 +103,7 @@ async function execute(input) {
     : input.timeout != null && Number.isFinite(Number(input.timeout))
       ? Number(input.timeout) * 1000 + 10_000
       : 310_000;
-  const result = await run(argv, runTimeout);
+  const result = await run(argv, runTimeout).finally(() => unlink(file).catch(() => {}));
   try {
     const parsed = JSON.parse(result.stdout);
     if (parsed && typeof parsed.text === "string") return { content: cap(parsed.text, capLimit) };
