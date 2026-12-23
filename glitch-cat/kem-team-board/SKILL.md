@@ -6,7 +6,7 @@ compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py
 
 # Kem Team Board (`kem-team-board`)
 
-Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Implement dispatch & limits (Artefact 17 §5 + Fresh-lead handoff)`) and Artefact 17 §5 (`How it runs`).
+Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Implement dispatch & limits (fast parallel slices + Artefact 17 §5)`) and Artefact 17 §5 (`How it runs`).
 
 **APIV defaults to parallel disjoint slices.** Layer this board only when a reviewed plan dispatches parallel slices and the harness lacks a native board; every extra seat pays cold-context, briefing, and inspection tax.
 
