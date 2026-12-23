@@ -20,12 +20,15 @@ Write no production code in Plan. Keep the plan small enough to scan in one scre
 
 ```markdown
 # <slug>
-Goal: <user story + explicit NOT building>
+## Goal
+<user story + explicit NOT building>
 Ambition (10×): <impossible-sounding target — or N/A>
 Metric: <what we actually measure + exact command>
 Read first: <exact file:line list + existing code to copy>
 Pitfalls: <known repo/runtime gotchas>
-How it runs: <serial/parallel-disjoint, ~50% context handoff, stop on red/off-intent>
+
+## How it runs
+<serial/parallel-disjoint, ~50% context handoff, stop on red/off-intent>
 
 ## Slices
 - [ ] 1. <files> — <one vertical outcome + acceptance criterion> | <bar cmd> (parallel: no)
@@ -33,6 +36,9 @@ How it runs: <serial/parallel-disjoint, ~50% context handoff, stop on red/off-in
 
 ## Proof (mutations)
 - <1-line break> -> must fail <test>
+
+## Review
+- <4 questions: serves goal, complete, safe, buildable first time + slice contract — Resolved: yes>
 
 ## Progress
 - <CP | SHA | cmd | result>
