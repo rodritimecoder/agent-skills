@@ -4,8 +4,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { executeCodemode, renderCodemodeDescription } from "../lib/codemode.mjs";
-import { rankDocuments, tokenize, toolSearchText } from "../lib/pi-discovery.mjs";
+import { executeCodemode, rankDocuments, renderCodemodeDescription, tokenize, toolSearchText } from "../lib/codemode.mjs";
 import { createModelRuntime } from "../lib/models.mjs";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
@@ -437,7 +436,7 @@ test("unparseable source fails without starting the sandbox", async () => {
   assert.match(bad.error, /max_output_tokens/);
 });
 
-test("vendored tokenize and rankDocuments follow the Pi ranking contract", () => {
+test("slim tokenize and rankDocuments follow the Pi ranking contract", () => {
   assert.deepEqual(tokenize("Searching the issues"), ["searching", "issue"]);
   assert.deepEqual(tokenize("Searches issues"), ["search", "issue"]);
   const documents = [

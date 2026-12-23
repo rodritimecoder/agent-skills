@@ -9,15 +9,14 @@ const ROOT = path.resolve(HERE, "..");
 const SKILL_MD = path.join(ROOT, "SKILL.md");
 const PLUGIN_JS = path.join(ROOT, "plugin", "omnicli-route.js");
 const HOOK_PY = path.join(ROOT, "hooks", "agy_omnicli_hook.py");
-const MAX_TOTAL_LOC = 1800;
+const MAX_TOTAL_LOC = 1850;
 const MAX_FILE_LOC = 1000;
 const MAX_TURN0_TOKENS = 600;
 const CHARS_PER_TOKEN = 4;
 
 const TOTAL_LOC_SKIP_DIRS = new Set(["node_modules", ".venv", ".local", "tests", "__pycache__", ".git"]);
 const FILE_LOC_SKIP_DIRS = new Set(["node_modules", ".venv", ".local", "__pycache__", ".git"]);
-// License note: pi-discovery.mjs is a vendored upstream port, excluded from the hand-written LOC budget.
-const TOTAL_LOC_SKIP_FILES = new Set(["package-lock.json", ".omnicli_trace.jsonl", "pi-discovery.mjs", "REVIEW.md"]);
+const TOTAL_LOC_SKIP_FILES = new Set(["package-lock.json", ".omnicli_trace.jsonl", "REVIEW.md"]);
 const SOURCE_SUFFIXES = new Set([".mjs", ".js", ".py"]);
 
 function walk(dir, skipDirs, files = []) {
