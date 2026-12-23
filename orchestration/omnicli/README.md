@@ -38,6 +38,21 @@ omnicli status [--json]
 | OpenCode plugin (`plugin/omnicli-route.js`) | `codemode` tool + route system line | `bash`/`shell` commands checked by `guard-hooks`; reply capped at 16,000 B |
 | Antigravity hook (`hooks/agy_omnicli_hook.py`) | route system line | injected at session start/first call and every 25th invocation |
 
+## MCP via mcpfs
+
+MCP servers reach the workspace through `openai/mcpfs` (read-only FUSE mount), not an `omnicli` MCP server. Prerequisites: `/dev/fuse`, `fusermount3`, `mountpoint`, and `mcpfs-fusefs` (`MCPFS_FUSE_BIN`, default `~/src/mcpfs/target/release/mcpfs-fusefs`). Mounts live under `~/.local/share/omnicli/mcpfs/<name>` (`OMNICLI_MCPFS_ROOT` overrides the root).
+
+```bash
+orchestration/omnicli/scripts/mcpfs-mount.sh up --trusted docs https://host.example/mcp
+orchestration/omnicli/scripts/mcpfs-mount.sh up --trusted local stdio:// -- python3 server.py
+~/.local/share/omnicli/mcpfs/docs/search --tools 'query'
+~/.local/share/omnicli/mcpfs/docs/tools/<tool> --flag value
+orchestration/omnicli/scripts/mcpfs-mount.sh down docs
+orchestration/omnicli/scripts/mcpfs-mount.sh probe
+```
+
+Mounted tools are executable Bash scripts run directly with the user's permissions: **omnicli policy does not gate them**. Mount only trusted MCP servers; use `isolate-run`/`subagent-spaces` for untrusted servers. The helper refuses an unacknowledged mount (`--trusted` or `OMNICLI_MCPFS_TRUSTED=1`), checks FUSE prerequisites, and `down`/`probe` unmount with `fusermount3` and remove the mount root.
+
 ## Layout
 
 ```
