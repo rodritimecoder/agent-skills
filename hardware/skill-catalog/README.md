@@ -4,9 +4,8 @@ Skill contract: [SKILL.md](./SKILL.md).
 
 A static-frontmatter catalog of the ~50 installed skills, retrieved with
 ripgrep and steered by a local LLM in the loop. No embeddings, no index
-rebuild, no score gate to calibrate. This is the search harness that sits
-**outside** omnicli's exec-only discovery gate — it reads skill metadata, it
-does not decide which skills are enabled.
+rebuild, no score gate to calibrate. This is a read-only search harness over
+skill metadata; it does not decide which skills are enabled.
 
 ## Layout
 
@@ -66,9 +65,9 @@ endpoint was unreachable (run `llama-rig ensure llm-aux`).
 - **Comparison baselines** (same eval set): MaxSim 0.625 top-1 / 0
   abstentions, retired BM25 60/61 tuned. Do not claim superiority without
   measured output from `eval_agent.py`.
-- **Outside omnicli's gate.** omnicli's exec-only discovery gate and the
-  `:8084` embed slot are intentionally untouched; this catalog is a read-only
-  search index over `SKILL.md` frontmatter, not an enable/disable authority.
+- **Read-only search.** The `:8084` embed slot is intentionally untouched;
+  this catalog is a read-only search index over `SKILL.md` frontmatter, not an
+  enable/disable authority.
 
 ## Measured results (16 named + 4 controls, :8091 LFM3-1.7B-Uncensored-AD)
 

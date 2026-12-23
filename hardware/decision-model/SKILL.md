@@ -29,12 +29,6 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/decision_model.py` — decision-model client — Calibrated Decision & Visual Grounding engine.
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## ⚡ Primitives & Capabilities
 
 | Primitive | Output | Best Used For |

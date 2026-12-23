@@ -36,12 +36,6 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 - `scripts/run-diarization.sh` — Run speaker diarization against the local audio.cpp server.
 - `scripts/switch-version.sh` — Validate and flip the audio.cpp install symlink, with status and rollback.
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## 🏛️ The Models
 
 | Model | Task | Reach for it when |

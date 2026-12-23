@@ -4,7 +4,7 @@ The model layer of this machine: every local model server — llm (:8080), audio
 
 ## Use
 
-Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here. Liveness is `omnicli status` (never infer it from an open port). The slot roster is generated from `ports.json`: a model swap edits the manifest and re-renders — never edit the roster in `SKILL.md`.
+Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here. Liveness is `llama-rig status`, with a loopback health probe `curl -s http://127.0.0.1:<port>/health` (never infer it from an open port). The slot roster is generated from `ports.json`: a model swap edits the manifest and re-renders — never edit the roster in `SKILL.md`.
 
 Entry points:
 - `scripts/llama_rig.py`

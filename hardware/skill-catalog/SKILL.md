@@ -84,7 +84,7 @@ The search arm narrows ripgrep candidates with the `:8091` llm-aux slot:
 
 ## Untouched
 
-- **omnicli's exec-only gate** is never used for search; discovery and re-rank run
+- **No gateway discovery gate is used for search**; discovery and re-rank run
   through `rg` + `:8091` directly.
 - **`:8084` embed** is never touched — no embeddings, no vector index, no new port,
   and no `ports.json` edit.

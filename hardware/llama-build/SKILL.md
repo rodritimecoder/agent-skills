@@ -29,12 +29,6 @@ progress and errors always go to stderr. Exit codes are distinct — see below.
   llama.cpp checkout and its build trees (`status`, `map`, `update`, `patch`).
   Run from this skill directory: `python3 scripts/llama_build.py --json status`.
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## Exit codes
 
 The script uses distinct codes for different failure types so an agent can react

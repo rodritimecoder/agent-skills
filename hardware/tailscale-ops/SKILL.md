@@ -26,12 +26,6 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/ts_ops.sh` — Reconcile, inspect and repair the exposed tailnet surface.
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## Policy: the manifest owns the tailnet
 
 `ports.json` declares the entire tailnet surface, and `tailscale-ops sync`

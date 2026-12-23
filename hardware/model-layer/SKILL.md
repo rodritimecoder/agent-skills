@@ -41,12 +41,6 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/llama_rig.py` — llama_rig.py — Smart GPU VRAM, Port Switcher & llama-swap Controller.
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## How to use this skill
 
 - **Find your server** in the roster table, then read its per-slot section:
@@ -54,8 +48,8 @@ See `orchestration/omnicli/SKILL.md`.
 - **Start it** with the launcher shown (volume `sh/`, in-repo copy
   `launchers/`), or prefer the owning skill's CLI where one exists
   (`ocr server start --engine lighton`, `audiocpp-asr`, …).
-- **Health:** trust `omnicli status` over an open port — `tailscale serve`
-  holds a listener even when the backend is dead.
+- **Health:** trust `llama-rig status` over an open port — `tailscale serve`
+  holds a listener even when the backend is dead; probe `curl -s http://127.0.0.1:<port>/health`.
 - **Read the quirks line before integrating.** Some models answer in
   `reasoning_content` instead of `content`; the embed slot's dimension must
   match the index; decision models are not chat models.
@@ -108,8 +102,8 @@ Beyond the slots sits the swapping rig, operated by `llama-rig`
   unresolvable target also exits 1 and still emits the JSON shape, with
   `port: null`). Without `--json`, output is one short human line. `ensure` is
   registered in `llama-rig --omni-schema`.
-  **omnicli and the vault's `vault_mine.py` now call `llama-rig ensure`** as their bring-up
-  primitive, so consumers stop duplicating probe/start/wait logic — point new
+  **Consumers such as the vault's `vault_mine.py` call `llama-rig ensure`** as their
+  bring-up primitive, so callers stop duplicating probe/start/wait logic — point new
   callers here instead of reimplementing it.
 - **Manifest first:** the tool reads `ports.json` (every candidate) and treats
   `port_registry.json` as a rendered cache. Starting a non-default candidate never
@@ -136,10 +130,10 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 <!-- ports:begin -->
 | Slot | Port | Alias | Default launcher | Model | Weights | Used by |
 |---|---|---|---|---|---|---|
-| `llm` | `:8080` | `inkling-unbound` | `inkling-2-mini-gsq-iq3s.sh` | Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored) (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate)) | `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf` | local-llm, omnicli |
+| `llm` | `:8080` | `inkling-unbound` | `inkling-2-mini-gsq-iq3s.sh` | Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored) (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate)) | `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf`<br>`/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf` | local-llm |
 | `audio` | `:8081` | `local-audio-audiocpp` | `run-audiocpp.sh` | nemotron-asr | — | audiocpp |
 | `audio-cpu` | `:8087` | `local-audio-kitten2` | `run-audiocpp-kitten2-cpu.sh` | cohere-asr (Q8_0 (Nano 450M)) | — | — |
-| `decision` | `:8083` | `local-decide` | `h2o.sh` | h2o-lightning-4b (Q5_K_M (stock) + mmproj F16) | — | jev-decision, decision-model, frontend-uat, omnicli |
+| `decision` | `:8083` | `local-decide` | `h2o.sh` | h2o-lightning-4b (Q5_K_M (stock) + mmproj F16) | — | jev-decision, decision-model, frontend-uat |
 | `decision-aux` | `:8089` | `local-decide-aux` | `imajev-decider.sh` | Imajev-4B (Q4_K_M + mmproj f16) | `models/mindchain/imajev-4b-GGUF/imajev-4b-Q4_K_M.gguf`<br>`models/mindchain/imajev-4b-GGUF/imajev-4b-mmproj-f16.gguf` | jev-decision |
 | `ocr` | `:8082` | `local-ocr` | `lighton-ocr.sh` | LightOnOCR-3-0.8B (Q4_K_M + mmproj q8_0) | `models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.Q4_K_M.gguf`<br>`models/prithivMLmods/LightOnOCR-3-0.8B-GGUF/LightOnOCR-3-0.8B.mmproj-q8_0.gguf` | ocr-cli, doc-layout, canvas-cli |
 | `embed` | `:8084` | `local-embed-bge` | `bge-small.sh` | bge-small-en-v1.5 (f16) | `models/unsloth/bge-small-en-v1.5-GGUF/bge-small-en-v1.5-f16.gguf` | embed-rerank |
@@ -155,7 +149,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Start:** `inkling-2-mini-gsq-iq3s.sh` (volume `sh/`; in-repo copy `launchers/inkling-2-mini-gsq-iq3s.sh`)
 - **Health:** `curl -s http://127.0.0.1:8080/health`
 - **API:** `/v1/chat/completions`
-- **Owner:** `local-llm` · **Used by:** local-llm, omnicli
+- **Owner:** `local-llm` · **Used by:** local-llm
 - **Weights:** `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/dspark-Inkling-2-Mini-Q8_0.gguf` · `/home/rodri/models/alesha-pro/Inkling-2-Mini-GSQ-RCO/mmproj-Inkling-2-Mini-BF16.gguf`
 - **Quirks:** maya-ik2 v1.1.84 on ONE RX 9060 XT: experts stay RESIDENT in VRAM (path=resident, no pinned host pool), so the box's 30 GB RAM is no longer the limit and the DSpark drafter can run.
 - **Candidates:** `Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-MTP` (MXFP4 experts (FFN 1-38) + Q8_0, MTP draft, retired) · `Clover-35B-A3B-Preview` (Q4_K_M, retired) · `SenseNova-Loop-9B-abliterated` (Q4_K_M + DFlash drafter-2 Q4_K_M, retired) · `Qwen3.8-27B-GSQ-RCO + DFlash2 draft` (IQ3_XXS target, Q4_K_M draft, candidate) · `Swift-1.5-Qwen3.8-27B-heretic` (IQ3_XXS + MTP draft, retired) · `Qwen3.8-27B-Uncensored-HauhauCS-Aggressive` (Q4_K_P, candidate) · `Qwen3.8-27B-Aggressive + Pi LoRA` (Q4_K_P + F16 adapter (alpha 64), candidate) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced [gemma4-26b-a4b-qat-uncensored-hauhaucs-balanced]` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced [gemma-nothink-official]` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced [gemma-rocm-split]` (Q4_K_M, legacy) · `Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced [gemma-vulkan-layer]` (Q4_K_M, legacy) · `Vesper-26B-A4B-Nocturne` (i1-Q4_K_M_hb16, candidate) · `Qwen3.6-35B-A3B-MTP` (UD-Q3_K_M, retired) · `ThinkingCap-Qwen3.6-27B` (Q4_K_M + f16 mmproj, retired) · `Inkling-2-Mini` (UD-Q3_K_XL (no draft, no mmproj), candidate) · `llama-router (multi-model multiplexer)` (n/a — presets live in hardware/model-layer/config/llama-router.ini, candidate) · `Inkling-2-Mini-Unbound-v2` (UD-Q4_K_XL (NVFP4 experts, Unbound v2 finetune), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S (Uncensored)` (IQ3_S, GSQ-RCO experts + runtime refusal ablation (--ablate), current) · `Inkling-2-Mini-GSQ-RCO-IQ3_S 262K (two-GPU split)` (IQ3_S, experts on GPU 1, dense + FP8 KV on GPU 0, candidate) · `Inkling-2-Mini IQ3_S + Pi adapter` (GSQ-RCO IQ3_S (3.50 bpw, 11.43 GB) + harness-hub pi-adapted LoRA (rank 32, 26.8 MB), candidate) · `Qwen4-35B-A3B-UD-Q4_K_XL` (UD-Q4_K_XL, split 1/2 weights 24.7 GB + engram 11.5 GB, candidate) · `Qwen4-35B-A3B + Pi-Agent LoRA` (GSQ-RCO IQ3_XXS (3.25 bpw, 15.54 GB) + F16 GGUF adapter (r=32, alpha=64, 108 MB), candidate) · `clairic-flash` (Q4_K_M + BF16 mmproj, candidate) · `qwen4-35b-a3b-gsq-rco-iq3_xxs (Strata)` (IQ3_XXS + MTP draft (Strata HIP engine), candidate) · `Strata Compact Qwen4-35B-A3B (packaged Strata, pi local-rp-big)` (Strata packaged engine + MTP spec, 131k ctx, candidate) · `Qwen4-35B-A3B QUASAR Q4_K_M (Strata)` (QUASAR-QAT Q4_K_M GGUF + Q8_0 patch for 3 mixed gate/up layers + in-file MTP blk.40, candidate) · `Muse-Glimmer-1.5-30B` (UD-Q4_K_XL (INT4 QAT) + DFlash2 Q4_K_M drafter + BF16 mmproj, candidate)
@@ -189,7 +183,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Start:** `h2o.sh` (volume `sh/`; in-repo copy `launchers/h2o.sh`)
 - **Health:** `curl -s http://127.0.0.1:8083/health`
 - **API:** `/v1/systemone (calibrated; box via v2 shim); vision via mmproj`
-- **Owner:** `jev-decision` · **Used by:** jev-decision, decision-model, frontend-uat, omnicli
+- **Owner:** `jev-decision` · **Used by:** jev-decision, decision-model, frontend-uat
 - **Quirks:** v2.0 stock Q5_K_M + mmproj F16 served by the v2 h2o-serve shim on pinned llama.cpp 7e3eeee0 (build b11773, Vulkan). vision projector attached
 - **Candidates:** `h2o-lightning-4b` (Q5_K_M (stock) + mmproj F16, current) · `Valen-Decision-1.5-0.8B` (Q5_K_M + vision Q8_0, candidate) · `Valen-Decision-1.5-0.8B-int4` (Q4_K_M (stock llama.cpp) + fp32 MixerHead, candidate) · `gliclass-v4-edge` (Q8_ONNX (617 MB) / FP32_ONNX (1.68 GB), candidate) · `GLiDE-0.4B` (Q8_0 (421 MB) + readout bf16 (522 KB), candidate) · `pplx-decider-flash-v1.2` (Q4_K_M + mmproj F16, retired) · `vllm-d3-mini` (Q4_K_M + mmproj Q8_0, candidate)
 
@@ -234,7 +228,7 @@ the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weigh
 - **Start:** `bge-reranker-v2-m3.sh` (volume `sh/`; in-repo copy `launchers/bge-reranker-v2-m3.sh`)
 - **Health:** `curl -s http://127.0.0.1:8086/health`
 - **API:** `/v1/rerank`
-- **Owner:** `omnicli` · **Used by:** —
+- **Owner:** `embed-rerank` · **Used by:** —
 - **Weights:** `models/sabafallah/bge-reranker-v2-m3-Q4_K_M-GGUF/bge-reranker-v2-m3-q4_k_m.gguf`
 - **Quirks:** All candidates except nemotron-rerank are native /v1/rerank. nemotron needs the Python scorer. ettin-reranker-32m excluded (GGUF missing bert.context_length). DEFAULT.
 - **Candidates:** `bge-reranker-v2-m3` (Q4_K_M, current) · `jina-reranker-v2-base-multilingual` (Q8_0, alternate) · `jina-reranker-v1-tiny-en` (FP16, alternate) · `qwen3-reranker-0.6b` (Q8_0, alternate) · `nemotron-rerank-8b-embed` (Q4_K_M, alternate)

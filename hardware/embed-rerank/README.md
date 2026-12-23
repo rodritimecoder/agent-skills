@@ -22,10 +22,9 @@ VRAM budgets, and swaps, see `ports.json` and `hardware/model-layer/SKILL.md`.
 - **:8084 (the `embed` slot) is untouched.** The ColBERT router runs its own ONNX
   checkpoint; it does not call, share, or depend on the `llama-server`
   vector-embedding slot or the `graph-memory`/`semantic-cache` indexes built against it.
-- **omnicli's gate is untouched.** No `catalog/policy.py` change, no
-  `omnicli enable` edit, no permission surface change. The router is an
-  infra service; its port is declared in `ports.json` (`infra`, `expose:
-  loopback`) and nothing else.
+- **The router is an infra service only.** Its port is declared in
+  `ports.json` (`infra`, `expose: loopback`) and nothing else; it does not
+  alter the embed slot or any enable/disable gate.
 - **Local GGUFs are not used by `:8791`.** ColBERT runs from its own ONNX weights, not
   any `.gguf` on the AI volume.
 

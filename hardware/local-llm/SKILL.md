@@ -44,12 +44,6 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
 - `scripts/llm_client.py` — local-llm — local LLM client (:8080).
 
-## Discovery & workflow (omnicli codemode)
-
-Drive this skill via omnicli Code Mode: one `codemode{code}` plan (QuickJS-WASM) calling known tools as `await tools.*`.
-Discover in-plan with `searchTools(q)` / `api(...)` and read contracts with `describeTool(name)` / `describeNamespace(name)`.
-See `orchestration/omnicli/SKILL.md`.
-
 ## Quickstart
 
 ```bash

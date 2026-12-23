@@ -101,8 +101,8 @@ opencli xiaohongshu search "query" -f json | python3 $FILTER xhs -p title,author
 curl -s "https://www.v2ex.com/api/topics/hot.json" | python3 $FILTER v2ex -o /tmp/v2ex_hot.json -n 10
 ```
 
-### Omnicli Code Mode (`omnicli exec` Python API) — RETIRED
-Python plans in `omnicli exec` are retired (exit 2); `exec` runs JavaScript plans only. The Python API below is for direct/programmatic use and is NOT callable inside `omnicli exec`.
+### Direct Python API
+Call the filter module directly from a Python script or shell pipeline:
 ```python
 import sys
 sys.path.insert(0, "scripts")
