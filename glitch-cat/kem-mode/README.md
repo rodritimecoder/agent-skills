@@ -18,7 +18,7 @@ kem-mode/
 ├── SKILL.md                  # /kem-mode — 6-move contract, Kem-skill trigger table, 6-bucket router
 ├── SOURCES.md                # principle → reel → timestamp → vault entry (skill root: not indexed)
 ├── commands/
-│   └── kem-mode.md           # OpenCode /kem-mode slash command (routed via omnicli)
+│   └── kem-mode.md           # OpenCode /kem-mode slash command (native skill loading)
 ├── hooks/
 │   └── agy_kem_mode_hook.py  # Antigravity PreInvocation (preamble, /kem-mode, JIT) + PreToolUse guard
 ├── opencode-plugin/
