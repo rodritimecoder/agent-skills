@@ -27,10 +27,10 @@ Single home for vault sources, verbatim quotes, and the distinction between what
 | Reel — Demystifying orchestration (sequential / parallel / conditional; worktree + claims + merge) | `DerYoQDt8nI` | 2026-10-21 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-19_demystifying_orchestration_DerYoQDt8nI/notes.md` |
 | Reel — Agentic engineering 7-step loop (blocks in parallel, each in its own worktree) | `DehIT3lNgHC` | 2026-10-16 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-10-15_agentic_engineering_7_step_loop_DehIT3lNgHC/notes.md` |
 | Reel — Stop Using Your Model as a For Loop (relocate deterministic loops out of context) | `DfChx__IAFC` | 2026-10-28 | `/run/media/rodri/AI/creator-vault/rollins_io/2026-10-28_stop_using_your_model_as_a_for_loop_DfChx__IAFC/notes.md` |
-| Reel — Agent Observability: Traces, Debugging, and Evaluation | `DgIQsbqNxdf` | 2026-11-24 | `kem_glitch/2026-11-24_video_by_kem_glitch_DgIQsbqNxdf/notes.md` |
-| Reel — Three Things Today: Tag the Skill, Verify It for Real, Move Rules into Hooks | `DguyuIaA-hN` | 2026-12-09 | `kem_glitch/2026-12-09_video_by_kem_glitch_DguyuIaA-hN/notes.md` |
-| Reel — Reviewing Anthropic's Claude Code article (order/completeness, checks, trust) | `Dg5J76ytJ6S` | 2026-12-13 | `kem_glitch/2026-12-13_video_by_kem_glitch_Dg5J76ytJ6S/notes.md` |
-| Reel — Your Code Comments Are Teaching Your Agent to Cheat (no-code-comments) | `Dgz-LxpIbaK` | 2026-12-11 | `kem_glitch/2026-12-11_video_by_kem_glitch_Dgz-LxpIbaK/notes.md` |
+| Reel — Agent Observability: Traces, Debugging, and Evaluation | `DgIQsbqNxdf` | 2026-11-24 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-11-24_video_by_kem_glitch_DgIQsbqNxdf/notes.md` |
+| Reel — Three Things Today: Tag the Skill, Verify It for Real, Move Rules into Hooks | `DguyuIaA-hN` | 2026-12-09 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-09_video_by_kem_glitch_DguyuIaA-hN/notes.md` |
+| Reel — Reviewing Anthropic's Claude Code article (order/completeness, checks, trust) | `Dg5J76ytJ6S` | 2026-12-13 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-13_video_by_kem_glitch_Dg5J76ytJ6S/notes.md` |
+| Reel — Your Code Comments Are Teaching Your Agent to Cheat (no-code-comments) | `Dgz-LxpIbaK` | 2026-12-11 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-11_video_by_kem_glitch_Dgz-LxpIbaK/notes.md` |
 | Roundtable — AI Avengers — Unite! (flat plan state vs recursive subagents, cache hit rate) | `r-uKhp1a9II` | 2026-12-16 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-16_ai_avengers_unite_r-uKhp1a9II/notes.md` |
 | Reel — Swarm the Planet (split test, CPU/memory/tokens cost, trust ladder) | `DhNvRPGt7Aq` | 2026-12-21 | `/run/media/rodri/AI/creator-vault/kem_glitch/2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq/notes.md` |
 
