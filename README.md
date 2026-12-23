@@ -39,7 +39,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 ### `glitch-cat/` (9)
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts.
-- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit.
+- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; serial by default, parallel inside Implement when disjoint slices exist.
 - [`kem-graph-memory`](glitch-cat/kem-graph-memory/SKILL.md) — Use when an OKF v0.3 bundle or notes corpus needs deterministic graph memory: project concepts into a SQLite knowledge graph (typed relations, UUID5 identity, aliases), enforce deprecated/superseded and stale gates in code, recall k-hop facts or inject them via a prompt hook, optionally run BM25 + bge-small RAG, or render the graph to HTML.
 - [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and fix code repos or skills for ICM routing, README/bundle drift, and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.

@@ -1,6 +1,6 @@
 ---
 name: kem-apiv-loop
-description: "Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; solo by default, escalates only at a concrete limit."
+description: "Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; serial by default, parallel inside Implement when disjoint slices exist."
 compatibility: "Pure Markdown procedure (no engine script required)."
 ---
 
@@ -25,7 +25,7 @@ Ambition (10×): <impossible-sounding target — or N/A>
 Metric: <what we actually measure + exact command>
 Read first: <exact file:line list + existing code to copy>
 Pitfalls: <known repo/runtime gotchas>
-How it runs: <solo/staged, ~50% context handoff, stop on red/off-intent>
+How it runs: <serial/parallel-disjoint, ~50% context handoff, stop on red/off-intent>
 
 ## Slices
 - [ ] 1. <files> — <one vertical outcome + acceptance criterion> | <bar cmd> (parallel: no)
@@ -44,7 +44,7 @@ How it runs: <solo/staged, ~50% context handoff, stop on red/off-intent>
 
 1. **Align before planning (with 10× prompt):** pin what you are building, what you are **NOT** building, and the `Metric` you will measure first. Ask once: *"What is the 10× / delete-90% version of this?"* (mark `N/A` if genuinely a small fix). If you run a 10× spike, treat it as ore: distil only the high-leverage clean changes into the deliverable. Probe external runtime contracts from real source or a bounded ≤ 30 s command. Exit Align only on an own-words restatement + human sign-off. Finish Plan with a fresh-context review before any code: the reviewer reads `.apiv/<slug>.md` itself and returns findings on four questions — serves the goal, complete, safe, buildable first time — plus the slice contract. Write every finding into the plan and resolve it before Implement. Optionally run `python3 glitch-cat/kem-apiv-loop/scripts/plan_check.py <plan.md>` (defaults to `observe` mode; pass `--enforce` to block) to check required sections, resolved review section, and >2 source-module slices. Once the review is clean, automatically open a **fresh top-level thread/session** via the active harness binding (not a child subagent, unless no top-level primitive exists) in the same project checkout (do not ask the user to copy-paste it). Pass a short plan-only prompt (no second spec inline): read `.apiv/<slug>.md`, follow `How it runs:` (serial by default; parallel inside Implement when slices are disjoint and self-verifiable), and after each slice run its bar (plus independent Verifier check when dispatching builders), commit with `Verified-by:`, append the evidence to `Progress`, continue only from a green commit, and hand off at ~50% context after a green checkpoint. Record the new thread link in `Progress`, **and stop** — do not continue working in the planning context.
 2. **Real entry first:** when integrating with an external runtime, CLI, API, or UI, Slice 1 is a bounded walking skeleton against the real entry point (`timeout -k`, full log on disk). Never rely on mocks alone.
-3. **Proof that can fail:** prefer E2E, property, or differential checks; never weaken a test to make it pass. Before calling a test good, apply a 1-line breaking change to verify the test goes red, then undo with the exact reverse edit (never reset files; use a throwaway copy only if the tree is dirty/huge). Inspect actual files on disk — never trust a worker report. Every commit carries `Verified-by: <cmd|skill>`.
+3. **Proof that can fail:** prefer E2E, property, or differential checks; never weaken a test to make it pass. Before calling a test good, apply a 1-line breaking change to verify the test goes red, then undo with the exact reverse edit (never reset files; use a throwaway copy only if the tree is dirty/huge). Inspect actual files on disk — never trust a worker report. Every commit carries `Verified-by: <cmd|skill>`. Before calling the build done, use it through its real entry point the way a user would and confirm normal use still works.
 4. **3-round repair cap (off-intent goes back to Align):** fix a failing check at most 3 rounds; still red → stop uncommitted, record the failing output in `Progress`, and escalate. If verified output misses intent or nudges add slop, keep the attempt as reference, reopen Align, and rebuild cleanly.
 
 ## Implement dispatch & limits (Artefact 17 §5 + Fresh-lead handoff)
@@ -57,7 +57,7 @@ Keep teams **flat** — never nest sub-sub-agents. Run serial by default; dispat
   - **Builders:** flat siblings on isolated workspaces (`share`/`branch`), one public brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
   - **Independent Verifier:** never edits product files; inspects the real disk diff, runs the `BAR`, applies a 1-line breaking mutation + exact reverse edit, and reports pass/fail to the owning builder or Lead (3-round cap, then escalate).
 - **Swarm-aligned coordination & wake:** no lead polling. Idle workers stay `waiting` (free sleep — never kill just to pause; `kill` is permanent). Reference earlier updates by `#seq` pointers (never copy-paste diffs/summaries). Treat `@name` as a wakeup doorbell, never a CC. Start final completion posts with `[done]`. On quota exhaustion, switch the worker's model in-place instead of killing and re-adding it. Use a lightweight stall check only if the whole team goes quiet.
-- **Revised plan:** if a material plan change lands before a fresh-lead or parallel dispatch, rerun the same fresh-context four-question review; write findings into `.apiv/<slug>.md`, never only in chat.
+- **Revised plan:** if something comes up that isn't in the plan, write it into `.apiv/<slug>.md` before anyone builds it; if it is a material plan change before a fresh-lead or parallel dispatch, rerun the fresh-context four-question review (never only in chat).
 
 ## Quick recovery
 
