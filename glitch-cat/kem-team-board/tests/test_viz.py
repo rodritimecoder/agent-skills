@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -24,6 +25,15 @@ def col_head(label: str, count: int) -> str:
         f'<span class="pc-col__title">[{label}]</span>'
         f'<span class="pc-col__count">{count}</span>'
     )
+
+
+def wait_for(predicate, timeout: float = 6.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.05)
+    return False
 
 
 class TestVizCLI(unittest.TestCase):
@@ -61,7 +71,7 @@ class TestVizCLI(unittest.TestCase):
         self.assertIn("resize: both", content)
         self.assertIn("@container (max-width: 600px)", content)
         self.assertIn("pi-console", content)
-        self.assertIn("kanban · 1 of 2 done", content)
+        self.assertIn("Kanban · 2 slices · 1 needs you", content)
         self.assertIn("src/a.py — done", content)
         self.assertIn("src/b.py — todo", content)
         self.assertIn(col_head("to do", 1), content)
@@ -72,11 +82,23 @@ class TestVizCLI(unittest.TestCase):
         self.assertIn("pc-mark--needs", content)
         self.assertIn("pc-mark--check", content)
         self.assertIn('style="--fill:50%"', content)
-        self.assertIn("@builder-a", content)
-        self.assertIn("slice 1 green", content)
-        self.assertIn('id="tile"', content)
-        self.assertIn('id="feed-body"', content)
-        self.assertIn("is-hidden", content)
+        self.assertIn("Roster</b>", content)
+        self.assertIn("roster-panel", content)
+        self.assertIn('class="pc-table pc-roster is-hidden"', content)
+        self.assertIn("builder-a", content)
+        self.assertIn("blocked on edge case", content)
+        self.assertIn('data-sender="reviewer"', content)
+        self.assertIn('data-blocked="1"', content)
+        self.assertIn('data-done="1"', content)
+        self.assertIn('id="message-panel"', content)
+        self.assertIn("Message · #3 reviewer → all", content)
+        self.assertIn("id=\"follow\">on</span>", content)
+        self.assertIn('id="age"', content)
+        self.assertIn("data-last-ts=", content)
+        self.assertIn(">o</b> roster", content)
+        self.assertIn(">f</b> follow", content)
+        self.assertIn(">p</b> filter", content)
+        self.assertIn("const LIVE_MS = 0;", content)
         self.assertNotIn("sprites.js", content)
         self.assertNotIn("Pixels", content)
         self.assertNotIn("<canvas", content)
@@ -105,12 +127,14 @@ class TestVizCLI(unittest.TestCase):
         content = (self.board.parent / "board.html").read_text(encoding="utf-8")
         self.assertIn("No board messages yet.", content)
         self.assertIn("waiting for posts", content)
-        self.assertIn("0 of 0 done", content)
+        self.assertIn("0/0 done", content)
+        self.assertIn("Roster</b> · 0 members", content)
         self.assertIn(col_head("to do", 0), content)
         self.assertIn(col_head("needs you", 0), content)
         self.assertIn(col_head("doing", 0), content)
         self.assertIn(col_head("check", 0), content)
         self.assertIn("pc-status__dot--idle", content)
+        self.assertNotIn('id="message-panel"', content)
 
     def test_kanban_moves_slice_cards_with_s_tags(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
@@ -149,6 +173,38 @@ class TestVizCLI(unittest.TestCase):
         self.assertIn(col_head("needs you", 0), done_html)
         self.assertIn(col_head("check", 1), done_html)
         self.assertIn("pc-status__dot--ok", done_html)
+
+    def test_watch_mode_rerenders_on_board_change(self):
+        run_script(BOARD_SCRIPT, "init", str(self.board))
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "lead", "--text", "first post")
+        out = self.root / "live.html"
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                str(VIZ_SCRIPT),
+                str(self.board),
+                "-o",
+                str(out),
+                "--watch",
+                "--interval",
+                "0.1",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            self.assertTrue(wait_for(lambda: out.is_file() and "first post" in out.read_text(encoding="utf-8")))
+            first = out.read_text(encoding="utf-8")
+            self.assertIn("const LIVE_MS = 100;", first)
+            run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "builder-a", "--text", "second post live")
+            self.assertTrue(wait_for(lambda: "second post live" in out.read_text(encoding="utf-8")))
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
 
     def test_missing_board_or_plan_exits_two(self):
         missing_board = self.root / "nope.jsonl"
