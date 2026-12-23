@@ -309,7 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     done_p = subparsers.add_parser("done")
     done_p.add_argument("board")
-    done_p.add_argument("--from", dest="sender", default="coordinator")
+    done_p.add_argument("--from", dest="sender", default="lead")
     done_p.add_argument("--summary", default="")
     done_p.set_defaults(func=cmd_done)
 

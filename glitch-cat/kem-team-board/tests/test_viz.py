@@ -32,7 +32,7 @@ class TestVizCLI(unittest.TestCase):
         run_script(BOARD_SCRIPT, "init", str(self.board))
         run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "lead", "--text", "@builder-a start slice 1")
         run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "builder-a", "--summary", "slice 1 green")
-        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "blocked on edge case")
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "reviewer", "--text", "blocked on edge case")
 
         h2 = chr(35) * 2
         plan = self.root / "demo.md"
@@ -88,7 +88,7 @@ class TestVizCLI(unittest.TestCase):
     def test_kanban_moves_slice_cards_with_s_tags(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
         run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "api", "--text", "[S1] wiring auth")
-        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "[S2] blocked on missing test")
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "reviewer", "--text", "[S2] blocked on missing test")
         h2 = chr(35) * 2
         plan = self.root / "kanban.md"
         plan.write_text(
@@ -106,13 +106,13 @@ class TestVizCLI(unittest.TestCase):
 
     def test_needs_you_counts_only_unresolved_blockers(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
-        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "verifier", "--text", "blocked on #1")
+        run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "reviewer", "--text", "blocked on #1")
         res_open = run_script(VIZ_SCRIPT, str(self.board))
         self.assertEqual(res_open.returncode, 0, res_open.stderr)
         open_html = (self.board.parent / "board.html").read_text(encoding="utf-8")
         self.assertIn('<span class="col__name">needs you</span><span class="col__n">1</span>', open_html)
 
-        run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "verifier", "--summary", "resolved")
+        run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "reviewer", "--summary", "resolved")
         res_done = run_script(VIZ_SCRIPT, str(self.board))
         self.assertEqual(res_done.returncode, 0, res_done.stderr)
         done_html = (self.board.parent / "board.html").read_text(encoding="utf-8")

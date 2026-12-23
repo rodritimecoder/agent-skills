@@ -94,7 +94,7 @@ class TestBoardCLI(unittest.TestCase):
         self.assertEqual(res1.returncode, 0, res1.stderr)
         m1 = json.loads(res1.stdout)
         self.assertEqual(m1["seq"], 1)
-        self.assertEqual(m1["agent"], "coordinator")
+        self.assertEqual(m1["agent"], "lead")
         self.assertEqual(m1["text"], "[done]")
         self.assertIs(m1["done"], True)
 
@@ -220,7 +220,7 @@ class TestBoardCLI(unittest.TestCase):
                 "--from",
                 f"agent-{idx}",
                 "--text",
-                f"concurrent message {idx} @coordinator",
+                f"concurrent message {idx} @lead",
             )
 
         with ThreadPoolExecutor(max_workers=count) as pool:

@@ -32,7 +32,7 @@ State lives in one gitignored append-only file: `.apiv/<slug>/board.jsonl`, oper
 | :--- | :--- |
 | `init <board.jsonl>` | Idempotent; creates parent dirs and file, prints `{"ok": true, "path": "<board.jsonl>"}` (exit `0`). |
 | `post <board.jsonl> --from <agent> --text <msg>` | Opens `"a+"`, computes `seq = last_seq + 1` inside `LOCK_EX`, parses unique lowercase `@mentions`, sets `done = "[done]" in msg.lower()`, writes JSON line, `flush` + `os.fsync`, prints the line object (exit `0`). |
-| `done <board.jsonl> [--from <agent>] [--summary <text>]` | Defaults `--from coordinator`, `--summary ""`; appends `"[done]"` or `"[done] <summary>"` with `done: true` inside `LOCK_EX` (exit `0`). |
+| `done <board.jsonl> [--from <agent>] [--summary <text>]` | Defaults `--from lead`, `--summary ""`; appends `"[done]"` or `"[done] <summary>"` with `done: true` inside `LOCK_EX` (exit `0`). |
 | `read <board.jsonl> [--since N] [--limit N] [--mentions NAME] [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. Default `--since 0`, `--limit 0` (unlimited). Returns strictly `seq > N`. `--mentions NAME` matches `@NAME` (case-insensitive) or `@all`. `--json` outputs `{"head": int, "messages": [...]}`; plain mode prints `#<seq> @<agent>: <text>`. |
 | `status <board.jsonl> [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. `--json` outputs `{"head": int, "total": int, "agents": [{"agent": str, "last_seq": int, "last_ts": str, "done": bool}]}` sorted by `agent`. |
 | `watch <board.jsonl> [--plan <plan.md>] [--interval 1.0] [--limit 20] [--once]` | Missing board or explicit missing plan exits `2`. Polls file mtime/size and redraws head, agent states, optional plan slice checkboxes, and recent `#seq` messages (`--once` prints one frame and exits `0`). |
@@ -54,7 +54,7 @@ Keep teams flat — never nest sub-sub-agents.
 | :--- | :--- | :--- |
 | **Lead** | Owns `.apiv/<slug>.md`, dispatches disjoint briefs, runs deterministic gates and slice checks, writes `Verified-by:` commits, updates `Progress`, publishes when verified. | Write production code or accept worker reports without inspecting disk. |
 | **Builders** | One isolated workspace (`worktree`/`share`) per builder. Brief specifies: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`. Report concise `#seq` + bar result. | Edit unlisted files, run `git`, push, or weaken tests. |
-| **Verifier** (independent) | Reads the actual diff on disk, runs the runnable `BAR`, applies a 1-line breaking mutation to confirm the test goes red, restores with the exact reverse edit, and posts verdict with evidence. | Edit source permanently, self-verify own changes, or trust summaries. |
+| **Reviewer** (independent) | Reads the actual diff on disk, runs the runnable `BAR`, applies a 1-line breaking mutation to confirm the test goes red, restores with the exact reverse edit, and posts verdict with evidence. | Edit source permanently, self-verify own changes, or trust summaries. |
 | **Monitor** (optional) | Lightweight stall check only when a whole run goes quiet; posts once to nudge the single member blocking progress. | Poll in a tight loop or reassign work. |
 
 ## Deterministic gates under the board

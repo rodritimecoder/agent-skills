@@ -347,7 +347,7 @@ def render_bots(agents: list[dict], blocked_agents: dict[str, dict]) -> str:
         return (
             '<figure class="bot">'
             '<canvas class="sprite" data-sprite="conductor" data-mood="thinking" style="--sprite-scale:5px"></canvas>'
-            '<figcaption><div class="bot__name">coordinator</div>'
+            '<figcaption><div class="bot__name">lead</div>'
             '<div class="bot__status">waiting for posts</div></figcaption></figure>'
         )
     parts: list[str] = []

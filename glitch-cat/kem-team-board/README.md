@@ -4,7 +4,7 @@ Portable append-only team board and standby-teammate protocol layered on top of 
 
 ## Files
 
-- [`SKILL.md`](./SKILL.md) — protocol for `#seq` pointers, `@name`/`@all` mentions, `[done]` exits, standby roles (Lead, Builders, Verifier, optional Monitor), deterministic gates, and honest per-harness wake bindings.
+- [`SKILL.md`](./SKILL.md) — protocol for `#seq` pointers, `@name`/`@all` mentions, `[done]` exits, standby roles (Lead, Builders, Reviewer, optional Monitor), deterministic gates, and honest per-harness wake bindings.
 - [`SOURCES.md`](./SOURCES.md) — vault provenance and explicit distinction between source concepts and modeled/operator-directed components.
 - [`scripts/board.py`](./scripts/board.py) — zero-dependency Python 3 stdlib CLI (`init`, `post`, `read`, `status`, `done`, `watch`) using `fcntl.flock` + `os.fsync` on a local JSONL file.
 - [`scripts/viz.py`](./scripts/viz.py) — zero-dependency renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained offline `glitch-console` hybrid Kanban `board.html` (`to do` / `needs you` / `doing` / `check`, `[S1]` / `Slice 1` tags, `.star` spinner, `attention`/`aligning` moods; passes `design-pack verify --look glitch-console`).
