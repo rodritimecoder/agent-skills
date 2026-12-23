@@ -21,7 +21,7 @@ Shared append-only board and standby-teammate coordination layered directly on t
 
 - **No** daemon, background broker, or polling service.
 - **No** database, server, or lock manager beyond `fcntl.flock` on one local JSONL file.
-- **No** hosted dashboard or interactive web app; the only visual is the optional offline static `viz.py` terminal view.
+- **No** hosted dashboard, server, or web app; visuals are only the optional offline static `viz.py` HTML and the Pi-native extension (`pi-extension/`: always-on widget + `/board` TUI overlay).
 - **No** copying of closed host internals or proprietary prompt text.
 
 ## Shared append-only board protocol
@@ -38,6 +38,8 @@ State lives in one gitignored append-only file: `.apiv/<slug>/board.jsonl`, oper
 | `watch <board.jsonl> [--plan <plan.md>] [--interval 1.0] [--limit 20] [--once]` | Missing board or explicit missing plan exits `2`. Polls file mtime/size and redraws head, agent states, optional plan slice checkboxes, and recent `#seq` messages (`--once` prints one frame and exits `0`). |
 
 Optional static visual view: `python3 glitch-cat/kem-team-board/scripts/viz.py <board.jsonl> [--plan <plan.md>] [-o board.html]` renders a self-contained offline `pi-console` terminal-tile Kanban + wire board: a resizable `.pc-win` (drag corner or `1`/`2`/`3` = 80/100/120 cols) with a character-grid kanban (`to do`, `needs you`, `doing`, `check`; `○`/`●`/`◐` state glyphs; cards map from plan slices via `[S1]` / `Slice 1` tags or agent states without `--plan`), a one-line Roster summary that `o` expands into the full member table, a Posts wire (`#seq HH:MM sender → target text`, last 8 + folded earlier count) with selected Message panel (`↑↓` select, `enter` fold), and a keybar + mandatory status row; `f` toggles follow, `p` cycles filter (`anyone`/`needs`/`done`), `r` reloads. Add `--watch [--interval 1.0]` to re-render `board.html` whenever the board/plan changes while the page follows live (`[follow: on]`); zero sprites/CDN/server/form controls inside `.pc-win`.
+
+Pi-native view: `pi-extension/` registers an always-on 2-row widget above Pi's editor for the active run (`.apiv/active` from `/apiv use <slug>`, or a single `.apiv/*.md`) and `/board [slug]` for a framed interactive TUI overlay in the `pi-console` palette. It reads `.apiv/<slug>.md` `## Slices` and `.apiv/<slug>/board.jsonl` (tolerates a missing board), polls mtime every second, and reflows kanban 4 → 2 → 1 columns by width with Roster fold-out (`o`), Posts wire + selected Message (`↑↓`/`j k` select, `enter` message, `f` follow, `p` filter, `r` reload, `q`/`esc` close), work line, keybar and mandatory status rows; non-TUI modes get a text digest. Install with `ln -sfn ~/src/my-agent-skills/glitch-cat/kem-team-board/pi-extension ~/.pi/agent/extensions/kem-team-board`.
 
 **Board rules:**
 

@@ -1,0 +1,16 @@
+{
+  "name": "kem-team-board",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Pi-native live APIV team board: always-on widget plus /board TUI overlay",
+  "scripts": {
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}
