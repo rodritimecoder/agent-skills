@@ -21,7 +21,7 @@ Shared append-only board and standby-teammate coordination layered directly on t
 
 - **No** daemon, background broker, or polling service.
 - **No** database, server, or lock manager beyond `fcntl.flock` on one local JSONL file.
-- **No** custom UI or dashboard.
+- **No** hosted dashboard or interactive web app; the only visual is the optional offline static `viz.py` terminal view.
 - **No** copying of closed host internals or proprietary prompt text.
 
 ## Shared append-only board protocol
@@ -37,7 +37,7 @@ State lives in one gitignored append-only file: `.apiv/<slug>/board.jsonl`, oper
 | `status <board.jsonl> [--json]` | Missing file exits `2`. Acquires `LOCK_SH`. `--json` outputs `{"head": int, "total": int, "agents": [{"agent": str, "last_seq": int, "last_ts": str, "done": bool}]}` sorted by `agent`. |
 | `watch <board.jsonl> [--plan <plan.md>] [--interval 1.0] [--limit 20] [--once]` | Missing board or explicit missing plan exits `2`. Polls file mtime/size and redraws head, agent states, optional plan slice checkboxes, and recent `#seq` messages (`--once` prints one frame and exits `0`). |
 
-Optional static visual view: `python3 glitch-cat/kem-team-board/scripts/viz.py <board.jsonl> [--plan <plan.md>] [-o board.html]` renders a self-contained offline hybrid Kanban + sprite-stage HTML board using the `glitch-console` design pack (columns: `to do`, `needs you`, `doing`, `check`; cards map from plan slices via `[S1]` / `Slice 1` tags or agent states without `--plan`; `.star` spinner, `attention`/`aligning` moods, inlined `tokens.css`, base64-embedded `sprites.js`, zero CDN/server, zero form controls inside `.win`, keyboard triggers `1` Hide, `2` Stop, `g` Ground).
+Optional static visual view: `python3 glitch-cat/kem-team-board/scripts/viz.py <board.jsonl> [--plan <plan.md>] [-o board.html]` renders a self-contained offline `pi-console` terminal-tile Kanban board: a resizable `.pc-win` (drag corner or `1`/`2`/`3` = 80/100/120 cols) with a character-grid kanban (columns `to do`, `needs you`, `doing`, `check`; `○`/`●`/`◐` state glyphs; cards map from plan slices via `[S1]` / `Slice 1` tags or agent states without `--plan`; `f` folds the feed, `r` reloads), inlined `tokens.css`, zero sprites/CDN/server, zero form controls inside `.pc-win`, mandatory keybar + status row.
 
 **Board rules:**
 

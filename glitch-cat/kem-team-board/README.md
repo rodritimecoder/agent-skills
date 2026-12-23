@@ -7,9 +7,9 @@ Portable append-only team board and standby-teammate protocol layered on top of 
 - [`SKILL.md`](./SKILL.md) — protocol for `#seq` pointers, `@name`/`@all` mentions, `[done]` exits, standby roles (Lead, Builders, Reviewer, optional Monitor), deterministic gates, and honest per-harness wake bindings.
 - [`SOURCES.md`](./SOURCES.md) — vault provenance and explicit distinction between source concepts and modeled/operator-directed components.
 - [`scripts/board.py`](./scripts/board.py) — zero-dependency Python 3 stdlib CLI (`init`, `post`, `read`, `status`, `done`, `watch`) using `fcntl.flock` + `os.fsync` on a local JSONL file.
-- [`scripts/viz.py`](./scripts/viz.py) — zero-dependency renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained offline `glitch-console` hybrid Kanban `board.html` (`to do` / `needs you` / `doing` / `check`, `[S1]` / `Slice 1` tags, `.star` spinner, `attention`/`aligning` moods; passes `design-pack verify --look glitch-console`).
+- [`scripts/viz.py`](./scripts/viz.py) — zero-dependency renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained offline `pi-console` terminal-tile Kanban `board.html`: resizable `.pc-win` tile (drag corner, or keys `1`/`2`/`3` = 80/100/120 cols) with a character-grid kanban (`to do` / `needs you` / `doing` / `check`, `○`/`●`/`◐` state glyphs, `[S1]` / `Slice 1` tags, `f` fold feed, `r` reload), inlined `tokens.css`, zero sprites/CDN/server; passes `design-pack verify/check --look pi-console`.
 - [`tests/test_board.py`](./tests/test_board.py) — stdlib `unittest` suite covering monotonic `seq`, `--since`, `--mentions` (incl. `@all`), `--limit`, `done`/`status`, `watch --once`, missing-file exit `2`, and concurrent writes.
-- [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suite covering `glitch-console` Kanban HTML rendering, `[S1]` tag moves, unresolved blocker clearing, HTML escaping, empty board, and missing-file exit `2`.
+- [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suite covering `pi-console` resizable terminal Kanban HTML rendering, `[S1]` tag moves, unresolved blocker clearing, HTML escaping, empty board, and missing-file exit `2`.
 
 ## Usage
 

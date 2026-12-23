@@ -19,6 +19,13 @@ def run_script(script: Path, *args):
     )
 
 
+def col_head(label: str, count: int) -> str:
+    return (
+        f'<span class="pc-col__title">[{label}]</span>'
+        f'<span class="pc-col__count">{count}</span>'
+    )
+
+
 class TestVizCLI(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
@@ -28,7 +35,7 @@ class TestVizCLI(unittest.TestCase):
     def tearDown(self):
         self.tmpdir.cleanup()
 
-    def test_renders_self_contained_glitch_console_html_with_plan(self):
+    def test_renders_self_contained_pi_console_terminal_kanban_with_plan(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
         run_script(BOARD_SCRIPT, "post", str(self.board), "--from", "lead", "--text", "@builder-a start slice 1")
         run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "builder-a", "--summary", "slice 1 green")
@@ -47,18 +54,32 @@ class TestVizCLI(unittest.TestCase):
         self.assertTrue(out.is_file())
         content = out.read_text(encoding="utf-8")
 
-        self.assertIn("--ink-900", content)
-        self.assertIn("Pixels", content)
-        self.assertIn("Board · 1 of 2 done", content)
-        self.assertIn("Kanban board", content)
+        self.assertIn("--palette-ink", content)
+        self.assertIn("--win-max-w", content)
+        self.assertNotIn("--ink-900", content)
+        self.assertIn('class="pc-win"', content)
+        self.assertIn("resize: both", content)
+        self.assertIn("@container (max-width: 600px)", content)
+        self.assertIn("pi-console", content)
+        self.assertIn("kanban · 1 of 2 done", content)
         self.assertIn("src/a.py — done", content)
         self.assertIn("src/b.py — todo", content)
-        self.assertIn("kcol--check", content)
-        self.assertIn("kcol--todo", content)
-        self.assertIn("kcol--needs", content)
-        self.assertIn("progress-row__note star", content)
+        self.assertIn(col_head("to do", 1), content)
+        self.assertIn(col_head("needs you", 1), content)
+        self.assertIn(col_head("doing", 0), content)
+        self.assertIn(col_head("check", 1), content)
+        self.assertIn("pc-mark--todo", content)
+        self.assertIn("pc-mark--needs", content)
+        self.assertIn("pc-mark--check", content)
+        self.assertIn('style="--fill:50%"', content)
         self.assertIn("@builder-a", content)
         self.assertIn("slice 1 green", content)
+        self.assertIn('id="tile"', content)
+        self.assertIn('id="feed-body"', content)
+        self.assertIn("is-hidden", content)
+        self.assertNotIn("sprites.js", content)
+        self.assertNotIn("Pixels", content)
+        self.assertNotIn("<canvas", content)
         self.assertNotIn("cdn.jsdelivr", content)
         for tag in ("<button", "<input", "<select", "<textarea"):
             self.assertNotIn(tag, content.lower())
@@ -84,6 +105,12 @@ class TestVizCLI(unittest.TestCase):
         content = (self.board.parent / "board.html").read_text(encoding="utf-8")
         self.assertIn("No board messages yet.", content)
         self.assertIn("waiting for posts", content)
+        self.assertIn("0 of 0 done", content)
+        self.assertIn(col_head("to do", 0), content)
+        self.assertIn(col_head("needs you", 0), content)
+        self.assertIn(col_head("doing", 0), content)
+        self.assertIn(col_head("check", 0), content)
+        self.assertIn("pc-status__dot--idle", content)
 
     def test_kanban_moves_slice_cards_with_s_tags(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
@@ -98,11 +125,13 @@ class TestVizCLI(unittest.TestCase):
         res = run_script(VIZ_SCRIPT, str(self.board), "--plan", str(plan))
         self.assertEqual(res.returncode, 0, res.stderr)
         content = (self.board.parent / "board.html").read_text(encoding="utf-8")
-        self.assertIn('<span class="col__name">to do</span><span class="col__n">1</span>', content)
-        self.assertIn('<span class="col__name">needs you</span><span class="col__n">1</span>', content)
-        self.assertIn('<span class="col__name">doing</span><span class="col__n">1</span>', content)
-        self.assertIn('<span class="col__name">check</span><span class="col__n">0</span>', content)
-        self.assertIn('data-mood="attention"', content)
+        self.assertIn(col_head("to do", 1), content)
+        self.assertIn(col_head("needs you", 1), content)
+        self.assertIn(col_head("doing", 1), content)
+        self.assertIn(col_head("check", 0), content)
+        self.assertIn("pc-mark--doing", content)
+        self.assertIn("pc-mark--needs", content)
+        self.assertIn("pc-status__dot--error", content)
 
     def test_needs_you_counts_only_unresolved_blockers(self):
         run_script(BOARD_SCRIPT, "init", str(self.board))
@@ -110,13 +139,16 @@ class TestVizCLI(unittest.TestCase):
         res_open = run_script(VIZ_SCRIPT, str(self.board))
         self.assertEqual(res_open.returncode, 0, res_open.stderr)
         open_html = (self.board.parent / "board.html").read_text(encoding="utf-8")
-        self.assertIn('<span class="col__name">needs you</span><span class="col__n">1</span>', open_html)
+        self.assertIn(col_head("needs you", 1), open_html)
+        self.assertIn("pc-status__dot--error", open_html)
 
         run_script(BOARD_SCRIPT, "done", str(self.board), "--from", "reviewer", "--summary", "resolved")
         res_done = run_script(VIZ_SCRIPT, str(self.board))
         self.assertEqual(res_done.returncode, 0, res_done.stderr)
         done_html = (self.board.parent / "board.html").read_text(encoding="utf-8")
-        self.assertIn('<span class="col__name">needs you</span><span class="col__n">0</span>', done_html)
+        self.assertIn(col_head("needs you", 0), done_html)
+        self.assertIn(col_head("check", 1), done_html)
+        self.assertIn("pc-status__dot--ok", done_html)
 
     def test_missing_board_or_plan_exits_two(self):
         missing_board = self.root / "nope.jsonl"
