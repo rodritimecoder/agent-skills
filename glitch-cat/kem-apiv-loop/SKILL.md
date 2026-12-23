@@ -8,12 +8,9 @@ compatibility: "Pure Markdown procedure (no engine script required)."
 
 **Align → Plan → Implement → Verify** in one lean loop. One gitignored plan file (`.apiv/<slug>.md`) holds all state; sessions are disposable.
 
-## Pick a mode in 5 seconds
+## When to run it
 
-| Mode | When | Shape |
-| :--- | :--- | :--- |
-| **Direct** | Trivial fix, 1-file edit, quick question, no design choice | Just do it. No plan file, no loop. |
-| **APIV** (default) | Multi-step feature, refactor, or external CLI/API/UI boundary | One loop, one plan (`.apiv/<slug>.md`). Serial for single/coupled slices (keeps prompt cache warm); parallel inside Implement per Artefact 17 §5 when ≥ 2 disjoint self-verifiable slices exist (`swarm-when-it-splits`). Layer `kem-team-board` only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`. |
+One loop, one plan (`.apiv/<slug>.md`). Skip it for trivial fixes, 1-file edits, or quick questions with no design choice. For multi-step features, refactors, or external CLI/API/UI boundaries, run serial vertical slices by default (keeps prompt cache warm) and fan out inside Implement per Artefact 17 §5 only when ≥ 2 disjoint self-verifiable slices exist (`swarm-when-it-splits`). Layer `kem-team-board` only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`.
 
 Every added seat pays cold-context, briefing, and inspection tax. Do not escalate "just in case"; the simpler run is your control.
 
@@ -66,7 +63,7 @@ Keep teams **flat** — never nest sub-sub-agents. Run serial by default; dispat
 
 | Situation | Action |
 | :--- | :--- |
-| Trivial task / no design choice | Exit to **Direct** mode. |
+| Trivial task / no design choice | Skip the loop; just do it. |
 | Slice mixes concerns / spans modules / can't verify alone | Stop; reopen **Plan**, split it; never push a broad slice through. |
 | Fresh plan review finds gaps | Write findings into the plan, revise and re-review before Implement. |
 | Slices collide on imports | Pin interfaces in `Read first`, merge, or stay serial. |
