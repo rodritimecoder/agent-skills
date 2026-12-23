@@ -17,6 +17,8 @@ Entry points:
 - `bin/guard-hooks`
 - `guard_hooks.py`
 
+OpenCode harness binding: symlink `opencode-plugin/guard-hooks.js` into `~/.config/opencode/plugins/guard-hooks.js`. The plugin id is `guard-hooks`; it hooks `execute.before` for `bash`/`shell` only and fails closed through `guard-hooks check -- <command>` (`GUARD_BIN` overrides the binary). Plugin test: `node --test glitch-cat/guard-hooks/tests/guard_plugin.test.mjs`.
+
 ## Layout
 
 ```
@@ -32,10 +34,13 @@ guard-hooks/
 ├── hooks/
 │   ├── commit-msg
 │   └── pre-commit
+├── opencode-plugin/
+│   └── guard-hooks.js
 ├── scripts/
 │   ├── guard.py
 │   └── hook_audit.py
 ├── tests/
+│   ├── guard_plugin.test.mjs
 │   ├── test_comments.py
 │   ├── test_detection.py
 │   ├── test_hook_audit.py
