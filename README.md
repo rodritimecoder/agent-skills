@@ -1,18 +1,18 @@
 # Agent Skills (`agent-skills`)
 
 [![Spec](https://img.shields.io/badge/spec-agentskills.io-blue.svg)](https://agentskills.io/specification)
-[![Code Mode](https://img.shields.io/badge/runtime-Code--Mode%20%7C%20Omnicli-orange.svg)](orchestration/omnicli/SKILL.md)
+[![Routing](https://img.shields.io/badge/loading-Shelf%20Mode-blue.svg)](AGENTS.md)
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**40 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**39 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
-Built on the open [agentskills.io](https://agentskills.io) specification, with Code-Mode tool execution through `omnicli`, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
+Built on the open [agentskills.io](https://agentskills.io) specification, with shelf-mode harness skill loading, native Code Mode, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
 ## Architecture
 
 1. **Agent Skills Open Specification** — every skill declares YAML frontmatter (`name`, `description`), progressive disclosure through `SKILL.md`, and relative references to its scripts and assets.
-2. **Code Mode via `omnicli`** — agents run multi-step plans in a QuickJS-WASM sandbox (`codemode{code}`) and return concise synthesized results instead of dumping tool output into context.
+2. **Native Code Mode** — harnesses load every active skill's frontmatter (shelf mode); agents run multi-step plans with each harness's native Code Mode (`execute` in OpenCode, `codemode`/`tool_search` in Pi) and return concise synthesized results instead of dumping tool output into context.
 3. **Grounded Verification** — a gate that cannot fail is not a gate. Checks are run against both a clean input and mutated negative controls, with `--json` output for machine-readable gates.
 4. **Typed CLI contracts** — semantic `metavar` placeholders and typed parser contracts expose structured parameters instead of untyped strings.
 
@@ -67,13 +67,12 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with C
 - [`doc-layout`](multimodal/doc-layout/SKILL.md) — Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures.
 - [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — Local OCR hub (:8082) turning images, PDFs, slides, and screenshots into Markdown with optional grounding boxes and crops. Not for locating arbitrary objects (use decision-model box) or multi-column pipelines (doc-layout).
 
-### `orchestration/` (7)
+### `orchestration/` (6)
 
 - [`cf-architect`](orchestration/cf-architect/SKILL.md) — Cloudflare architecture, deployment, free-tier budget math, Tunnel exposure, and Workers/Durable Objects/Containers/R2 selection. Use before deploying or scaling on Cloudflare.
 - [`gemini-studio`](orchestration/gemini-studio/SKILL.md) — Google AI Studio / Gemini free-tier hosted inference: typed decisions, Gemini embeddings, fast bash subagent, and managed sandbox. Use for dedicated Gemini API tasks (needs GEMINI_API_KEY).
 - [`github-architect`](orchestration/github-architect/SKILL.md) — Git/GitHub hygiene via `git-sync` and `github-architect`: guarded commits, secret/blob shielding, syncing, repo privacy, and onboarding. Use when committing, pushing, or syncing repos.
 - [`isolate-run`](orchestration/isolate-run/SKILL.md) — Run untrusted JS/TS in a capability-gated Deno V8 isolate with allow-lists, heap cap, and timeout. Use for generated snippets or pure-JS shards. Not for native builds/git/shell (use subagent-spaces).
-- [`omnicli`](orchestration/omnicli/SKILL.md) — Pi-native Code Mode workstation catalog: registers policy-enabled CLI tools and skill-doc search under the `omnicli` codemode namespace, with a thin `omnicli exec` runtime for CLI/plugin hosts. Use for catalog tools or multi-call JS plans.
 - [`readme-check`](orchestration/readme-check/SKILL.md) — Check any repo's README files for broken relative links, machine-local absolute paths, missing landing pages, and stale catalogue rows. Use via `readme-check.json`.
 - [`subagent-spaces`](orchestration/subagent-spaces/SKILL.md) — Isolated CPU-pinned rootless Podman sandboxes for untrusted builds, test suites, or parallel local workers. Use when execution must not touch the host. Not for cloud runs.
 <!-- skills:end -->
@@ -87,9 +86,9 @@ Point your harness at `surface/` (generated flat symlink view of every active sk
 - **OpenCode**: set `"skills": ["/path/to/agent-skills/surface"]` in `opencode.json`.
 - **Claude Code / Gemini CLI / Cursor / Pi**: symlink or copy skills from `surface/` into your harness skills path.
 
-### Code Mode (`omnicli`)
+### Native Code Mode
 
-`omnicli` exposes the catalog inside one sandboxed plan: discover tools with `searchTools`, read contracts with `describeTool`, and call them as `await tools.*`, returning only the synthesized result.
+Each harness runs multi-step plans natively (`execute` in OpenCode, `codemode`/`tool_search` in Pi). Skills are discovered from harness-loaded frontmatter and read with the native read tool, returning only the synthesized result to the conversation.
 
 ## License
 

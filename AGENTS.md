@@ -17,7 +17,7 @@ Public mirror of standalone Agent Skills (`agentskills.io` spec). Machine-specif
 | Intent | Route | Rule |
 | :--- | :--- | :--- |
 | **Skill discovery** | `surface/` or `<domain>/<skill>/SKILL.md` | Read a named skill's `SKILL.md` directly; resolve its scripts/references relatively from the skill root. |
-| **Multi-step tool plans** | `orchestration/omnicli/SKILL.md` | Use Code Mode (`codemode{code}`) to discover and compose tools without dumping intermediate output into chat. |
+| **Multi-step tool plans** | `surface/` | Harnesses load skill frontmatter (shelf mode) and use their native Code Mode (`execute` in OpenCode, `codemode`/`tool_search` in Pi) without dumping intermediate output into chat. |
 | **Engineering loop** | `glitch-cat/kem-apiv-loop/SKILL.md` | Multi-slice work follows Align → Plan → Implement → Verify with `Verified-by:` commits. |
 | **Verification & guards** | `glitch-cat/verification/SKILL.md`, `glitch-cat/guard-hooks/SKILL.md` | Run clean pass + mutated negative control before claiming done. |
 | **README & link drift** | `orchestration/readme-check/readme_check.py` | Run with `--config readme-check.json`; never leave broken relative links or machine-local paths in any `README.md`. |
