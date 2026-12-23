@@ -1,21 +1,14 @@
-# omnicli — Exec-only Code Mode gateway over the workstation tool catalog
+# omnicli — thin workstation catalog for Pi-native Code Mode
 
-Pi-compatible Code Mode gateway over the workstation skill/tool catalog. One model-facing tool, `codemode{code}`, runs one JavaScript plan in QuickJS-WASM — no Node, filesystem, network, or timers — and only what the script returns or prints enters context. Tool calls run as host subprocesses; use `isolate-run` or `subagent-spaces` for untrusted or host-mutating work.
+Pi-native Code Mode workstation catalog. The local Pi package registers namespace `omnicli` (policy-enabled catalog tools + `omnicli__search_skills`) at `exposure: codemode` on `session_start`; Pi's native `codemode` + `tool_search` host the plan. Non-Pi hosts use the thin `omnicli exec` runtime (QuickJS via `@earendil-works/pi-codemode`). Canonical machine architecture: repo-root `CONTEXT.md` § Discovery.
 
 ## Surface
 
-Loaded by your agent harness from the skill surface. The agent contract is [`SKILL.md`](./SKILL.md) — read it before invoking anything here.
+Agent contract: [`SKILL.md`](./SKILL.md).
 
-- Harness tool: `codemode{code}`. `code` is the raw body of an async function (not JSON, no fence).
-- Inside the plan, only **policy-enabled** tools exist. Discover in memory:
-  - `ALL_TOOLS` — rendered declarations for the enabled tools
-  - `api(...)` — a namespace, a tool by name, or `{ query, namespace? }`
-  - `searchTools(q, { limit?, namespace? })` — BM25 over name, description and parameters
-  - `describeTool(name)` / `describeNamespace(name)` — exact contract declarations
-  - `searchSkills(q, { limit? })` — `SKILL.md`-body FTS5 (with in-memory fill); returns `[{ name, description, location }]` where `location` is the `SKILL.md` path to read natively
-- Execute with `await tools.<name>(args)`; typed local models are `models.*` (`classify`, `generateImages`, registry queries).
-- Output: `text()`, `image()`, `console.log()`, `exit()`, `return`; `store(k, v)` / `load(k)` persist JSON across calls in a session; printed output is capped by the output-token budget and the full text spills to a temp file.
-- Optional first line: `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`.
+- Pi host: `api("omnicli")` lists enabled tools; schemas use `contract.inputSchema`; identifiers are deterministic with `_2`/`_3` dedup; the catalog is built once when missing and warns when stale; disabled tools are unregistered and policy is re-checked before spawn (`lib/tool-exec.mjs`).
+- `omnicli__search_skills { query, limit? }` → SQLite FTS5 over `SKILL.md` bodies, returning `{ name, description, location }` for native reads.
+- CLI/plugin plan (`omnicli exec`): discovery globals `ALL_TOOLS`, `api(...)`, `searchTools`, `describeTool`/`describeNamespace`, `searchSkills`; `models.*`; `text()`, `image()`, `console.log()`, `exit()`, `return`, `store`/`load`; optional `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`.
 
 ## CLI
 
@@ -28,15 +21,16 @@ omnicli policy [<tool_id>|enable <id>|disable <id>] [--json]
 omnicli status [--json]
 ```
 
-`exec` is the default verb; Python plans (`--lang py`, `.py`) are retired and exit `2`. Catalog state is `catalog.db` under `~/.local/share/omnicli/`; `index --check` compares its fingerprint against `SKILL.md` files, tool scripts and the builder, and `index --rebuild` extracts contracts from Python argparse probes, Node `parseArgs` probes, `--help` or `--omni-schema`. Per-tool enablement lives in `policy.json` beside the catalog, default-closed for new tools, with changes appended to `policy.log.jsonl`.
+`exec` is the default verb; Python plans exit `2`. Catalog state is `catalog.db` under `~/.local/share/omnicli/`; `policy.json` beside it is fail-closed (`policy.log.jsonl` audit).
 
 ## Faces
 
-| Face | What it exposes | Guardrails |
+| Face | Contract | Guardrails |
 | :--- | :--- | :--- |
-| CLI (`omnicli.mjs`) | `omnicli exec` and the verbs above | 300 s per tool call; call budget (`--max-calls`, default 100); output-token budget |
-| OpenCode plugin (`plugin/omnicli-route.js`) | `codemode` tool + route system line | `bash`/`shell` commands checked by `guard-hooks`; reply capped at 16,000 B |
-| Antigravity hook (`hooks/agy_omnicli_hook.py`) | route system line | injected at session start/first call and every 25th invocation |
+| Pi package (`pi/index.mjs`) | namespace `omnicli` tools + `omnicli__search_skills` at `exposure: codemode` | policy re-check before spawn; 300 s timeout; 16 MB cap |
+| CLI (`omnicli.mjs`) | `omnicli exec` and verbs above | call budget (default 100); output-token budget; policy re-check |
+| OpenCode plugin (`plugin/omnicli-route.js`) | `codemode` tool + route line | `bash`/`shell` checked by `guard-hooks`; reply capped 16,000 B |
+| Antigravity hook (`hooks/agy_omnicli_hook.py`) | route line | first call + every 25th invocation |
 
 ## MCP via mcpfs
 
@@ -57,16 +51,14 @@ Mounted tools are executable Bash scripts run directly with the user's permissio
 
 ```
 orchestration/omnicli/
-├── README.md
-├── REVIEW.md
-├── CONTEXT.md
-├── SKILL.md
-├── omnicli.mjs
-├── hooks/agy_omnicli_hook.py
-├── lib/{catalog,codemode,mcp,models,pi-discovery,policy}.mjs
+├── README.md, CONTEXT.md, SKILL.md, REVIEW.md
+├── omnicli.mjs, package.json
+├── pi/index.mjs
+├── lib/{catalog,codemode,models,policy,tool-exec}.mjs
+├── scripts/mcpfs-mount.sh
 ├── plugin/{omnicli-route.js,omnicli-route.test.mjs}
-├── tests/ (node:test suites, pi-parity, bench)
-└── package.json
+├── hooks/agy_omnicli_hook.py
+└── tests/ (node:test suites, bench)
 ```
 
 ## Related

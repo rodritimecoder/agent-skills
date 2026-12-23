@@ -1,26 +1,21 @@
 ---
 name: omnicli
-description: "Exec-only Code Mode gateway over the workstation tool catalog: run one `codemode{code}` JS plan calling `await tools.<name>(args)`. Use for catalog tools or multi-call JS plans."
-compatibility: "Requires Node >= 22.19.0 for QuickJS-WASM Code Mode and node:sqlite."
+description: "Pi-native Code Mode workstation catalog: registers policy-enabled CLI tools and skill-doc search under the `omnicli` codemode namespace, with a thin `omnicli exec` runtime for CLI/plugin hosts. Use for catalog tools or multi-call JS plans."
+compatibility: "Requires Node >= 22.19.0 for @earendil-works/pi-codemode and node:sqlite."
 ---
 
 # omnicli
 
-`codemode{code}` runs one JS plan in QuickJS-WASM: the input is the raw body of an async function (not JSON, no fence); only what you `return`/`text()` comes back, so filter and join inside the script. CLI equivalent: `omnicli exec plan.mjs`.
+Pi hosts load the local package (`pi/index.mjs`) on `session_start`: namespace `omnicli` exposes policy-enabled catalog tools and `omnicli__search_skills` at `exposure: codemode`; the host's native `codemode` + `tool_search` run the plan. CLI/plugin hosts run `omnicli exec` on the thin `lib/codemode.mjs` QuickJS runtime.
 
-## Step map (D/P/H)
-
-- [P] Discover enabled tools via `api(...)` / `searchTools(q)` / `describeTool(n)`; find skills via `searchSkills(q)`
-- [P] Compose one `codemode{}` plan; filter inside JS
-- [D] Execute via CLI or the `codemode` tool — `omnicli.mjs`
+- [P] Discover: `api("omnicli")` in codemode; `await tools.omnicli__search_skills({ query, limit? })` returns `{ name, description, location }` for native `SKILL.md` reads.
+- [P] Compose one plan; disabled tools are absent and policy is re-checked before every spawn.
+- [D] Call `await tools.omnicli__<identifier>(args)`; CLI equivalent `omnicli exec plan.mjs` (also `api`, `searchTools`, `searchSkills`, `describeTool`, `models.*`).
 
 ```js
-// @options: {"max_output_tokens": 10000}
-ALL_TOOLS; await api(...); searchTools(q); describeTool(n); describeNamespace(n); searchSkills(q) -> [{name, description, location}]
-await tools.guard_hooks_scripts_guard_check({ _: ["hi"] })
-text(v); image(b); return v;  store(k, v); load(k)
-models.classify(m, { state, questions })
+const hits = await tools.omnicli__search_skills({ query: "local models", limit: 3 });
+const out = await tools.omnicli__omnicli_omnicli({});
+return { hits, out: String(out).slice(0, 200) };
 ```
 
-CLI: `omnicli exec|index|status|mcp [--http]`, `omnicli enable|disable <id>|--all|policy`. Only policy-enabled tools are exposed (`ALL_TOOLS`, search, `tools.<name>`); enable with `omnicli enable <id>`. Keep payloads in JS.
-Map: [CONTEXT.md](CONTEXT.md).
+CLI: `omnicli {exec,index,enable,disable,policy,status}`. Keep payloads in JS. Map: [CONTEXT.md](CONTEXT.md).
