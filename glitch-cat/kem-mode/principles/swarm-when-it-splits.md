@@ -9,7 +9,7 @@
 **In practice:**
 - Fan out only when the job splits into small separate pieces whose count you cannot know until you start.
 - Count the real cost: each agent burns its own tokens and needs its own way to test its work.
-- Default to serial: if a steak takes twenty minutes, three chefs will not cook it faster.
+- Default to serial only for one indivisible job: if a steak takes twenty minutes, three chefs will not cook it faster. When the job already splits into file-disjoint, self-verifiable slices (e.g. a reviewed `kem-apiv-loop` plan), run those slices in parallel by default.
 - Climb the trust ladder first — autonomy at scale only works once agents verify their own work the way you would.
 
 **Kem:** *"Swarms are worth it when the job splits into small separate pieces and you don't know how many there are until you start it"* — Swarm the Planet [01:30] · *"a swarm is autonomy at scale and you only get autonomy by moving up the trust ladder. That means your agents verify their own work"* [01:56]

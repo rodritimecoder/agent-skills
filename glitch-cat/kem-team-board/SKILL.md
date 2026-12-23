@@ -1,6 +1,6 @@
 ---
 name: kem-team-board
-description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; serial APIV stays default."
+description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use when a reviewed .apiv/<slug>.md plan dispatches parallel slices and the harness lacks a native board."
 compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py."
 ---
 
@@ -8,14 +8,14 @@ compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py
 
 Shared append-only board and standby-teammate coordination layered directly on top of `kem-apiv-loop` (`## Implement dispatch & limits (Artefact 17 §5 + Fresh-lead handoff)`) and Artefact 17 §5 (`How it runs`).
 
-**Serial APIV stays the default.** Escalate to a team board only when a hard limit fires; every extra seat pays cold-context, briefing, and inspection tax.
+**APIV defaults to parallel disjoint slices.** Layer this board only when a reviewed plan dispatches parallel slices and the harness lacks a native board; every extra seat pays cold-context, briefing, and inspection tax.
 
 ## When to use
 
 - You have a reviewed `.apiv/<slug>.md` plan (fresh four-question review resolved, checked with `python3 glitch-cat/kem-apiv-loop/scripts/plan_check.py <plan.md>`).
-- The work hits a concrete parallel limit: **≥ 2 disjoint slices** (typically ~200+ lines each) or a giant multi-module project whose slices own non-overlapping files.
-- `swarm-when-it-splits` readiness holds: each worker can verify its own work; otherwise stay Solo/serial.
-- If slices share files, collide on imports, or fit comfortably in one session, stay serial in **APIV**.
+- The work hits a parallel board limit: **≥ 2 disjoint slices** whose file owners do not overlap, or a giant multi-module project whose slices own non-overlapping files.
+- `swarm-when-it-splits` readiness holds: each worker can verify its own work; otherwise stay serial.
+- If slices share files, collide on imports, or fit comfortably in one session, re-cut or merge them before fan-out; run that chain serially in **APIV**.
 
 ## Explicit NOT building
 

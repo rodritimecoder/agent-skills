@@ -39,13 +39,13 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 ### `glitch-cat/` (9)
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts.
-- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; serial by default, parallel inside Implement when disjoint slices exist.
+- [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; cuts file-disjoint vertical slices and runs ready slices in parallel by default, serial only for dependencies/shared files.
 - [`kem-graph-memory`](glitch-cat/kem-graph-memory/SKILL.md) — Use when an OKF v0.3 bundle or notes corpus needs deterministic graph memory: project concepts into a SQLite knowledge graph (typed relations, UUID5 identity, aliases), enforce deprecated/superseded and stale gates in code, recall k-hop facts or inject them via a prompt hook, optionally run BM25 + bge-small RAG, or render the graph to HTML.
 - [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit and fix code repos or skills for ICM routing, README/bundle drift, and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments).
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, "what would kem do", named principles, or negative-control gates.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing.
-- [`kem-team-board`](glitch-cat/kem-team-board/SKILL.md) — Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use only after a reviewed .apiv/<slug>.md plan hits a parallel limit; serial APIV stays default.
+- [`kem-team-board`](glitch-cat/kem-team-board/SKILL.md) — Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use when a reviewed .apiv/<slug>.md plan dispatches parallel slices and the harness lacks a native board.
 - [`verification`](glitch-cat/verification/SKILL.md) — Verification runner and repo harness generator: CDP UI checks, pixel diffs, CLI/HTTP probes, flake checks, mutation controls, and replay. Use to prove changes work like a user.
 
 ### `hardware/` (8)

@@ -1,6 +1,6 @@
 ---
 name: kem-apiv-loop
-description: "Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; serial by default, parallel inside Implement when disjoint slices exist."
+description: "Align -> Plan -> Implement -> Verify loop for multi-step features, ports, or refactors. Use when intent needs aligning before code; cuts file-disjoint vertical slices and runs ready slices in parallel by default, serial only for dependencies/shared files."
 compatibility: "Pure Markdown procedure (no engine script required)."
 ---
 
@@ -10,7 +10,7 @@ compatibility: "Pure Markdown procedure (no engine script required)."
 
 ## When to run it
 
-One loop, one plan (`.apiv/<slug>.md`). Skip it for trivial fixes, 1-file edits, or quick questions with no design choice. For multi-step features, refactors, or external CLI/API/UI boundaries, run serial vertical slices by default (keeps prompt cache warm) and fan out inside Implement per Artefact 17 §5 only when ≥ 2 disjoint self-verifiable slices exist (`swarm-when-it-splits`). Layer `kem-team-board` only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`.
+One loop, one plan (`.apiv/<slug>.md`). Skip it for trivial fixes, 1-file edits, or quick questions with no design choice. For multi-step features, refactors, or external CLI/API/UI boundaries, cut thin vertical slices with non-overlapping file ownership and run every ready slice in parallel from `t = 0` — **the fast default**. Serialize only slices that share a file or depend on another slice's output; never serialize disjoint slices to keep prompt cache warm. `swarm-when-it-splits` bounds fan-out to truly independent, self-verifiable work; a reviewed plan already has that split, so dispatch all its disjoint slices at once. Layer `kem-team-board` only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`.
 
 Every added seat pays cold-context, briefing, and inspection tax. Do not escalate "just in case"; the simpler run is your control.
 
@@ -28,11 +28,12 @@ Read first: <exact file:line list + existing code to copy>
 Pitfalls: <known repo/runtime gotchas>
 
 ## How it runs
-<serial/parallel-disjoint, ~50% context handoff, stop on red/off-intent>
+<parallel disjoint slices by default; serialize only shared-file/dependency chains; full gates once per merged batch; ~50% context handoff; stop on red/off-intent>
 
 ## Slices
-- [ ] 1. <files> — <one vertical outcome + acceptance criterion> | <bar cmd> (parallel: no)
+- [ ] 1. <files> — <one vertical outcome + acceptance criterion> | <bar cmd> (parallel: yes — disjoint files)
 - [ ] 2. <files> — <acceptance criterion> | <bar cmd> (parallel: yes — disjoint files)
+- [ ] 3. <files> — <acceptance criterion> | <bar cmd> (parallel: no — depends on 1 / shares <file>)
 
 ## Proof (mutations)
 - <1-line break> -> must fail <test>
@@ -59,13 +60,13 @@ Pitfalls: <known repo/runtime gotchas>
    - **User walkthrough:** before calling the build done, use it through its real entry point as a user would and confirm normal use still works.
 4. **3-round repair cap (off-intent → Align):** fix a failing check at most 3 rounds; still red → stop uncommitted, log the failing output in `Progress`, and escalate. If verified output misses intent or nudges add slop, keep the attempt as reference, reopen Align, and rebuild cleanly.
 
-## Implement dispatch & limits (Artefact 17 §5 + Fresh-lead handoff)
+## Implement dispatch & limits (fast parallel slices + Artefact 17 §5)
 
-Keep teams **flat** — never nest sub-sub-agents. Run serial by default; dispatch parallel builders only when the trigger fires:
+Keep teams **flat** — never nest sub-sub-agents. **Default to the fast path: parallel disjoint slices.** Re-split before dispatch until every slice is file-disjoint and self-verifiable; at Implement, launch every ready slice in one batch at `t = 0` (one builder per slice, each in its own worktree/isolated checkout), refill as slots free, and integrate/commit in dependency order. Serialize only a slice that shares a file or depends on another slice — never an independent one; small disjoint slices are still worth parallelizing. Run each slice's focused bar in its workspace, and run the full repo/publish gate once per merged batch, not after every slice.
 
 - **Context limit (~50% / ~370K on 1M):** after a green checkpoint, write `Next slice`, in-flight branches, and `Metric` into `Progress`, open one **fresh top-level thread/session** (same harness binding as Plan exit, plan-only prompt) from `.apiv/<slug>.md`, record the new thread link in `Progress`, **and stop**.
-- **Parallel slices inside Implement (≥ 2 disjoint ~200+ line slices):** fan out only when ≥ 2 disjoint independent slices exist and each builder can verify its own work (`swarm-when-it-splits`); otherwise stay serial. Pin shared interfaces in `Read first`. **Size the team in the plan** (no hardcoded cap of 4): 1 builder per disjoint slice (e.g. `@s1-<area>`), plus **~1 independent Reviewer per 2–4 builders**; split into channels past ~8 workers or 2+ independent areas when the host supports it.
-  - **Lead:** writes no production code, integrates one slice uncommitted, alone runs final checks and commits with `Verified-by:`.
+- **Parallel slice fan-out (default):** the trigger is ≥ 2 ready slices marked `parallel: yes` — no `200+` line threshold. Fan out every ready slice at once (`swarm-when-it-splits` still requires each slice verify its own work). Pin shared interfaces in `Read first`. **Size the team in the plan** (no hardcoded cap of 4): 1 builder per disjoint slice (e.g. `@s1-<area>`), plus **~1 independent Reviewer per 2–4 builders**; split into channels past ~8 workers or 2+ independent areas when the host supports it.
+  - **Lead:** writes no production code, integrates one slice uncommitted, alone runs final checks and commits with `Verified-by:`; batches the full repo/publish gate per merged batch instead of re-running it per slice.
   - **Builders:** flat siblings on isolated workspaces (`share`/`branch`), one public brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`.
   - **Reviewer (independent):** never edits product files; inspects the real disk diff, runs the `BAR`, applies a 1-line breaking mutation + exact reverse edit, and reports pass/fail to the owning builder or Lead (3-round cap, then escalate).
   - **Board view (optional / non-native hosts):** `kem-team-board` uses `board.py init/post/watch .apiv/<slug>/board.jsonl --plan .apiv/<slug>.md` and `viz.py ... -o .apiv/<slug>/board.html` with Kem canonical names (`lead`, `builder`, `reviewer`, `monitor`, `[S1]`).
@@ -80,6 +81,7 @@ Keep teams **flat** — never nest sub-sub-agents. Run serial by default; dispat
 | Slice mixes concerns / spans modules / can't verify alone | Stop; reopen **Plan**, split it; never push a broad slice through. |
 | Fresh plan review finds gaps | Write findings into the plan, revise and re-review before Implement. |
 | Slices collide on imports | Pin interfaces in `Read first`, merge, or stay serial. |
+| Plan marks ≥ 2 disjoint slices `parallel: no` | Re-cut file ownership and dispatch them together; serialize only real dependencies or shared files. |
 | Worker claims pass, diff drifts or test weakened | Reject from disk diff, restore test, return exact mismatch. |
 | Red after 3 repair rounds | Stop uncommitted; log output in `Progress`; escalate. |
 | Output misses intent | Reopen **Align**; do not patch slop. |

@@ -74,7 +74,7 @@ skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 
 | Trigger / task shape | Skill | Use for |
 | :--- | :--- | :--- |
-| Multi-slice feature or refactor needing alignment and a plan file | `kem-apiv-loop` | Align -> Plan -> Implement -> Verify in one loop: one `.apiv/<slug>.md` plan, one session by default, escalate only on limits (fresh lead, parallel slices, enumeration), mutation proof, 3-round fix cap |
+| Multi-slice feature or refactor needing alignment and a plan file | `kem-apiv-loop` | Align -> Plan -> Implement -> Verify in one loop: one `.apiv/<slug>.md` plan, parallel disjoint slices by default (serial only for dependencies/shared files), fresh lead at context limits, enumeration pass, mutation proof, 3-round fix cap |
 | Proving UI, browser, layout, or user-flow changes | `verification` | Hands-and-eyes Playwright/CDP checks, pixel diffs, console/network audit, PASS/FAIL artefact |
 | Refusing destructive shell commands, protecting sensitive files, or gating diffs | `guard-hooks` | Pre-execution shell safety checks, file locks (`STATE.md`, `.env`), and `check-comments` diff gate |
 | Local Langfuse v4 tracing for OpenCode, Pi, and Antigravity turns | `kem-observe` | Starting, checking, proving, or disabling local Langfuse observability |
