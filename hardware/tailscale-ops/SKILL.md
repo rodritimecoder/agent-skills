@@ -38,7 +38,7 @@ See `orchestration/omnicli/SKILL.md`.
 reconciles the machine to it:
 
 ```json
-"tailscale": { "root": 3773, "paths": { "/chat": 7778, "/omni": 8790 } }
+"tailscale": { "root": 3773, "paths": { "/chat": 7778 } }
 ```
 
 - `tailscale.root` is the `:443 /` backend (t3-code).

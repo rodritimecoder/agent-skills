@@ -26,7 +26,6 @@ omnicli index [--check] [--rebuild] [--no-contracts] [--json]
 omnicli enable|disable <tool_id|--all> [--json]
 omnicli policy [<tool_id>|enable <id>|disable <id>] [--json]
 omnicli status [--json]
-omnicli mcp [--http] [--host HOST] [--port PORT] [--no-exec]
 ```
 
 `exec` is the default verb; Python plans (`--lang py`, `.py`) are retired and exit `2`. Catalog state is `catalog.db` under `~/.local/share/omnicli/`; `index --check` compares its fingerprint against `SKILL.md` files, tool scripts and the builder, and `index --rebuild` extracts contracts from Python argparse probes, Node `parseArgs` probes, `--help` or `--omni-schema`. Per-tool enablement lives in `policy.json` beside the catalog, default-closed for new tools, with changes appended to `policy.log.jsonl`.
@@ -38,7 +37,6 @@ omnicli mcp [--http] [--host HOST] [--port PORT] [--no-exec]
 | CLI (`omnicli.mjs`) | `omnicli exec` and the verbs above | 300 s per tool call; call budget (`--max-calls`, default 100); output-token budget |
 | OpenCode plugin (`plugin/omnicli-route.js`) | `codemode` tool + route system line | `bash`/`shell` commands checked by `guard-hooks`; reply capped at 16,000 B |
 | Antigravity hook (`hooks/agy_omnicli_hook.py`) | route system line | injected at session start/first call and every 25th invocation |
-| MCP (`omnicli mcp`) | one `codemode` tool over stdio, or Streamable HTTP with `--http` | calls refused unless `OMNICLI_MCP_ALLOW_EXEC=1` (`--no-exec` forces refusal); HTTP requires `OMNICLI_MCP_TOKEN`, defaults to `127.0.0.1:8790`, and audits to `mcp-audit.jsonl` |
 
 ## Layout
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -57,7 +57,7 @@ test("--help, -h and no arguments print the verb list, --help and --json", () =>
     const result = run(args, box);
     assert.equal(result.status, 0, result.stderr);
     const text = `${result.stdout}${result.stderr}`;
-    assert.match(text, /\{exec,index,enable,disable,policy,status,mcp\}/);
+    assert.match(text, /\{exec,index,enable,disable,policy,status\}/);
     assert.ok(text.includes("--help"));
     assert.ok(text.includes("--json"));
   }
@@ -188,37 +188,9 @@ test("status --json probes the literal loopback ports and reports the catalog", 
   assert.ok("tailscale_address" in payload);
 });
 
-test("mcp --help documents --no-exec and the transport flags", () => {
+test("mcp verb is removed from the CLI", () => {
   const box = sandbox();
   const result = run(["mcp", "--help"], box);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /--no-exec/);
-  assert.match(result.stdout, /--http/);
-  assert.match(result.stdout, /--host/);
-  assert.match(result.stdout, /--port/);
-});
-
-test("mcp stdio runs initialize, tools/list and tools/call without stubs", async () => {
-  const box = sandbox();
-  const messages = [
-    { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
-    { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "codemode", arguments: { code: "return 6 * 7;" } } },
-  ];
-  const result = await new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(process.execPath, [CLI, "mcp"], { cwd: REPO, env: envFor(box, { OMNICLI_MCP_ALLOW_EXEC: "1" }) });
-    let stdout = "", stderr = "";
-    child.stdout.on("data", (chunk) => { stdout += chunk; });
-    child.stderr.on("data", (chunk) => { stderr += chunk; });
-    child.on("error", rejectPromise);
-    child.on("close", (code) => resolvePromise({ code, stdout, stderr }));
-    child.stdin.end(`${messages.map((message) => JSON.stringify(message)).join("\n")}\n`);
-  });
-  assert.equal(result.code, 0, result.stderr);
-  const replies = result.stdout.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
-  assert.equal(replies.length, 3);
-  assert.equal(replies[0].result.serverInfo.name, "omnicli-mcp");
-  assert.deepEqual(replies[1].result.tools.map((tool) => tool.name), ["codemode"]);
-  assert.equal(replies[2].result.isError, false);
-  assert.match(replies[2].result.content[0].text, /42/);
+  assert.notEqual(result.status, 0);
+  assert.doesNotMatch(`${result.stdout}${result.stderr}`, /--no-exec/);
 });

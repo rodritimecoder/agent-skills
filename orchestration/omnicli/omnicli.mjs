@@ -5,10 +5,9 @@ import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { checkFreshness, ensureBuilt, loadCatalog, dbPath } from "./lib/catalog.mjs";
 import * as policy from "./lib/policy.mjs";
-import { runMcp } from "./lib/mcp.mjs";
 
 const PROBE_PORTS = [8000, 8080, 8081, 8082, 8083, 8084, 8087, 8089, 8091, 9222];
-const VERBS = new Set(["exec", "index", "enable", "disable", "policy", "status", "mcp"]);
+const VERBS = new Set(["exec", "index", "enable", "disable", "policy", "status"]);
 
 const out = (text) => process.stdout.write(text.endsWith("\n") ? text : `${text}\n`);
 const err = (text) => process.stderr.write(text.endsWith("\n") ? text : `${text}\n`);
@@ -28,7 +27,7 @@ function parse(argv, { bool = [], value = [] } = {}) {
   return opts;
 }
 
-const HELP = `usage: omnicli {exec,index,enable,disable,policy,status,mcp} ...
+const HELP = `usage: omnicli {exec,index,enable,disable,policy,status} ...
 
   omnicli exec [script|-] [-c JS] [--lang LANG] [--out FILE] [--session ID]
                [--timeout SEC] [--timeout-ms MS] [--max-output-tokens N]
@@ -39,18 +38,10 @@ const HELP = `usage: omnicli {exec,index,enable,disable,policy,status,mcp} ...
   omnicli disable <tool_id|--all> [--json]
   omnicli policy [<tool_id>|enable <id>|disable <id>] [--json]
   omnicli status [--json]
-  omnicli mcp [--http] [--host HOST] [--port PORT] [--no-exec]
 
 Options:
   -h, --help   Show this help and exit.
   JSON output: pass --json to emit machine-readable JSON where supported.`;
-
-const MCP_HELP = `usage: omnicli mcp [--http] [--host HOST] [--port PORT] [--no-exec]
-
-  HTTP: pass --http to serve Streamable HTTP on loopback instead of stdio.
-  HOST: pass --host HOST to set the --http bind address (default 127.0.0.1).
-  PORT: pass --port PORT to set the --http bind port (default 8790).
-  NO-EXEC: pass --no-exec as a kill switch that hides codemode even when OMNICLI_MCP_ALLOW_EXEC=1.`;
 
 function retired() {
   err("omnicli: Python plans are retired — write the plan in JavaScript (.mjs).");
@@ -190,11 +181,6 @@ async function cmdStatus(argv) {
   out(`\n   📇 Catalog : ${catalog.fresh ? "fresh" : "stale"} · ${catalog.skills} skills · ${catalog.tools} tools · ${catalog.docs} docs\n   💾 Index   : ${catalog.db}`);
 }
 
-async function cmdMcp(argv) {
-  if (argv.includes("--help") || argv.includes("-h")) { out(MCP_HELP); return; }
-  await runMcp({ argv });
-}
-
 async function main() {
   const [first, ...rest] = process.argv.slice(2);
   if (!first || first === "--help" || first === "-h" || first === "help") return out(HELP);
@@ -204,8 +190,7 @@ async function main() {
   if (first === "enable") return cmdGate(rest, true);
   if (first === "disable") return cmdGate(rest, false);
   if (first === "policy") return cmdPolicy(rest);
-  if (first === "status") return cmdStatus(rest);
-  return cmdMcp(rest);
+  return cmdStatus(rest);
 }
 
 try {
