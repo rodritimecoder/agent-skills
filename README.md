@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**39 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**40 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with shelf-mode harness skill loading, native Code Mode, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -31,8 +31,9 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`okf-architect`](academic/okf-architect/SKILL.md) — Create, update, migrate, repair, validate, or query Open Knowledge Format (OKF) v0.3 bundles with provenance and trust tiers. Use for OKF docs, conformance checks, or bundle Q&A.
 - [`zoom-recorder`](academic/zoom-recorder/SKILL.md) — Download and transcribe Zoom cloud recording links (VTT transcript, slide keyframes, metadata; handles passcodes/wrappers). Use for Zoom links; local files use vault_mine.py.
 
-### `engineering/` (2)
+### `engineering/` (3)
 
+- [`blood`](engineering/blood/SKILL.md) — Write, test and ship Blood code, or work on the Blood compiler. Use when a task touches `.blood` files, a `package.blood` or `workspace.blood`, a Blood store directory, `@derive`, the compiler under `compiler/`, or a Blood diagnostic that needs decoding.
 - [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace `gws` CLI for auth, Google Docs read/write, and Drive file/folder/permission management. Use for gws commands, flags, or Drive/Docs ops; confirm before writes/deletes.
 - [`leanrea`](engineering/leanrea/SKILL.md) — Reverse engineer closed-source apps, binaries, APKs, bundles, SQLite DBs, pcaps, or firmware using plain local CLI tools. Not for live browser testing (use playwright/verification).
 
