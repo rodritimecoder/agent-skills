@@ -1,7 +1,7 @@
 ---
 name: kem-apiv-loop
 description: "APIV loop for multi-step changes; parallel slice build and branch verify."
-compatibility: "Pure Markdown procedure (no engine script required)."
+compatibility: "Pure Markdown procedure + optional Python 3 stdlib board scripts."
 ---
 
 # Kem APIV Loop (`kem-apiv-loop`)
@@ -10,7 +10,7 @@ compatibility: "Pure Markdown procedure (no engine script required)."
 
 ## When to run it
 
-One loop, one plan (`.apiv/<slug>.md`). Skip it for trivial fixes, 1-file edits, or quick questions with no design choice. For multi-step features, refactors, or external CLI/API/UI boundaries, cut thin vertical slices with non-overlapping file ownership and run every ready slice in parallel from `t = 0` — **the fast default**. Serialize only slices that share a file or depend on another slice's output; never serialize disjoint slices to keep prompt cache warm. `swarm-when-it-splits` bounds fan-out to truly independent, self-verifiable work; a reviewed plan already has that split, so dispatch all its disjoint slices at once. Layer `kem-team-board` only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`.
+One loop, one plan (`.apiv/<slug>.md`). Skip it for trivial fixes, 1-file edits, or quick questions with no design choice. For multi-step features, refactors, or external CLI/API/UI boundaries, cut thin vertical slices with non-overlapping file ownership and run every ready slice in parallel from `t = 0` — **the fast default**. Serialize only slices that share a file or depend on another slice's output; never serialize disjoint slices to keep prompt cache warm. `swarm-when-it-splits` bounds fan-out to truly independent, self-verifiable work; a reviewed plan already has that split, so dispatch all its disjoint slices at once. Use the optional shared board below only when a harness lacks a native board or you want portable `board.jsonl`/`viz.py`.
 
 Every added seat pays cold-context, briefing, and inspection tax. Do not escalate "just in case"; the simpler run is your control.
 
@@ -69,9 +69,36 @@ Keep teams **flat** — never nest sub-sub-agents. **Default to the fast path: p
   - **Lead:** writes no production code, pulls pre-verified green diffs in dependency order, alone runs the batch gate and commits each slice with `Verified-by:` (batches the full repo/publish gate per merged batch instead of re-running it per slice).
   - **Builders:** flat siblings on isolated workspaces (`share`/`branch`), one public brief each: `TASK`, `FILES` (only those), `BAR`, `REPORT`, `no git`. Brief only verified paths/facts (state unknowns instead of inventing workarounds), name only tools the worker actually has, and skip redundant read-only scouting waves when slice authors already read their own files (scout only to decide the split).
   - **Reviewer (independent):** never edits product files; pre-spawned or dispatched as each slice finishes, inspects the builder's `share`/`branch` disk diff **in parallel** (never queued serially behind the Lead checkout), runs the `BAR`, applies a 1-line breaking mutation + exact reverse edit, and pings only the owning builder on red (3-round cap), waking the Lead only on pass, blocker, or escalation.
-  - **Board view (optional / non-native hosts):** `kem-team-board` uses `board.py init/post/watch .apiv/<slug>/board.jsonl --plan .apiv/<slug>.md` and `viz.py ... --watch -o .apiv/<slug>/board.html` (browser live tile) with Kem canonical names (`lead`, `builder`, `reviewer`, `monitor`, `[S1]`). In Pi, `/apiv use <slug>` pins the run, the `kem-team-board` extension shows a live widget above the editor, and `/board` opens the full TUI overlay (`↑↓`/`enter`/`f`/`p`/`o`/`r`/`q`).
+  - **Board view (optional / non-native hosts):** `scripts/board.py init/post/watch .apiv/<slug>/board.jsonl --plan .apiv/<slug>.md` and `scripts/viz.py ... --watch -o .apiv/<slug>/board.html` (browser live tile) with Kem canonical names (`lead`, `builder`, `reviewer`, `monitor`, `[S1]`). In Pi, `/apiv use <slug>` pins the run, `pi-extension/` shows a live widget above the editor, and `/board` opens the full TUI overlay (`↑↓`/`enter`/`f`/`p`/`o`/`r`/`q`).
 - **Swarm-aligned coordination & wake:** no lead polling. Idle workers stay `waiting` (free sleep — never kill just to pause; `kill` is permanent). Reference earlier updates by `#seq` pointers (never copy-paste diffs/summaries). Treat `@name` as a wakeup doorbell, never a CC (during repair rounds, builder and reviewer `@mention` only each other). Start final completion posts with `[done]`, and post the Lead's final `[done] <summary>` with **no `@`** so any stall monitor goes dormant. On quota exhaustion, switch the worker's model in-place instead of killing and re-adding it. Use a lightweight stall check only if the whole team goes quiet.
 - **Revised plan:** if something comes up that isn't in the plan, write it into `.apiv/<slug>.md` before anyone builds it; if it is a material plan change before a fresh-lead or parallel dispatch, rerun the fresh-context four-question review (never only in chat).
+
+## Optional shared board (non-native hosts)
+
+Layer this append-only board only when a reviewed `.apiv/<slug>.md` plan dispatches parallel slices and the harness lacks a native board (or you want portable `board.jsonl`/`viz.py`). No daemon, database, or server: one gitignored `.apiv/<slug>/board.jsonl` guarded by `fcntl.flock` + `os.fsync`. Readiness: ≥ 2 file-disjoint slices and each worker can verify its own work (`swarm-when-it-splits`); otherwise stay serial.
+
+| Command (`glitch-cat/kem-apiv-loop/scripts/board.py`) | Contract |
+| :--- | :--- |
+| `init <board.jsonl>` | Idempotent; creates parent dirs and file, prints `{"ok": true, "path": "<board.jsonl>"}` (exit `0`). |
+| `post <board.jsonl> --from <agent> --text <msg>` | `LOCK_EX`, `seq = last_seq + 1`, lowercase `@mentions`, `done = "[done]" in msg.lower()`, `flush` + `os.fsync`, prints the line object (exit `0`). |
+| `done <board.jsonl> [--from <agent>] [--summary <text>]` | Defaults `--from lead`, `--summary ""`; appends `[done]` / `[done] <summary>` with `done: true` (exit `0`). |
+| `read <board.jsonl> [--since N] [--limit N] [--mentions NAME] [--json]` | Missing file exits `2`; `LOCK_SH`; returns `seq > N`; `--mentions` matches `@NAME` or `@all`; `--json` → `{"head": int, "messages": [...]}`, plain → `#<seq> @<agent>: <text>`. |
+| `status <board.jsonl> [--json]` | Missing file exits `2`; `LOCK_SH`; `--json` → `{"head": int, "total": int, "agents": [{"agent", "last_seq", "last_ts", "done"}]}` sorted by `agent`. |
+| `watch <board.jsonl> [--plan <plan.md>] [--interval 1.0] [--limit 20] [--once]` | Missing board or explicit missing plan exits `2`; polls mtime/size and redraws head, agent states, plan checkboxes, and recent `#seq` messages. |
+
+**Board rules:** (1) cite earlier entries as `#seq` pointers, never copy-paste summaries or diffs; (2) `@name` only peers who act next (`@all` strictly for shared rules, interface changes, or stop orders); (3) every finished task or handoff posts `[done]` (Lead's final `[done] <summary>` carries **no `@`**); (4) 3 repair rounds, then stop uncommitted and escalate to a human.
+
+**Live views:** `python3 glitch-cat/kem-apiv-loop/scripts/viz.py <board.jsonl> [--plan .apiv/<slug>.md] [-o board.html] [--watch [--interval 1.0]]` renders a self-contained offline `pi-console` terminal-tile Kanban + Posts wire (resizable `.pc-win`, `1`/`2`/`3` = 80/100/120 cols, roster `o`, `↑↓`/`enter`/`f`/`p`/`r`). `pi-extension/` adds the Pi-native always-on 2-row widget and `/board [slug]` TUI overlay, reading `.apiv/active`, `.apiv/<slug>.md`, and `.apiv/<slug>/board.jsonl`; install with `ln -sfn ~/src/my-agent-skills/glitch-cat/kem-apiv-loop/pi-extension ~/.pi/agent/extensions/kem-team-board`.
+
+**Deterministic gates under the board:** `guard-hooks check-comments --diff /dev/stdin`, `python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json`, and repo `ci_gate` / `scripts/after-skill-change.sh`. Prose rules drift; only the Lead commits, with `Verified-by: <cmd|skill>`.
+
+**Per-harness wake bindings** (do not fake zero-cost waits where none exist):
+
+| Harness | Wake / standby mechanism | Board usage |
+| :--- | :--- | :--- |
+| **Antigravity** | Native `/swarm` with real zero-cost `swarm_wait` (parks asleep until `@name`/`@all` or background task completion). | Native board is primary; `board.py` optional for portable `.apiv/<slug>/board.jsonl`. |
+| **T3 Code** | `delegate_task` async + `isolation:"worktree"` completion wakes + `t3_thread_send` for warm follow-ups. | Use `board.py` for shared `#seq` state, `@mentions`, `status`/`done` across sibling worktrees. |
+| **OpenCode / Claude Code** | Background / resumable sessions (no native zero-cost board sleep). | Use `board.py` as append-only ledger; Lead checks `read --since` / `status` on completion callbacks or explicit resume. |
 
 ## Quick recovery
 
@@ -84,6 +111,8 @@ Keep teams **flat** — never nest sub-sub-agents. **Default to the fast path: p
 | Plan marks ≥ 2 disjoint slices `parallel: no` | Re-cut file ownership and dispatch them together; serialize only real dependencies or shared files. |
 | Worker claims pass, diff drifts or test weakened | Reject from disk diff, restore test, return exact mismatch. |
 | Red after 3 repair rounds | Stop uncommitted; log output in `Progress`; escalate. |
+| Missing `board.jsonl` on `read`/`status` (exit `2`) | Run `scripts/board.py init .apiv/<slug>/board.jsonl` before dispatching. |
+| Whole team goes quiet | Optional Monitor checks `status` once and pings the single blocking `@name`. |
 | Output misses intent | Reopen **Align**; do not patch slop. |
 
 Provenance and vault citations live in [SOURCES.md](SOURCES.md).

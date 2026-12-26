@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**40 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**39 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with shelf-mode harness skill loading, native Code Mode, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -37,7 +37,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace CLI: Docs and Drive auth/read/write.
 - [`leanrea`](engineering/leanrea/SKILL.md) — Reverse engineer binaries, APKs, DBs, pcaps, firmware.
 
-### `glitch-cat/` (9)
+### `glitch-cat/` (8)
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Code-enforced guardrails and protected-file locks.
 - [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — APIV loop for multi-step changes; parallel slice build and branch verify.
@@ -46,7 +46,6 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door, principles, triggers (/kem-mode).
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant code comments; encode as types/tests.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Local Langfuse tracing across harnesses.
-- [`kem-team-board`](glitch-cat/kem-team-board/SKILL.md) — Append-only shared board for parallel APIV slices.
 - [`verification`](glitch-cat/verification/SKILL.md) — Verification runner: UI checks, diffs, probes, replay.
 
 ### `hardware/` (8)

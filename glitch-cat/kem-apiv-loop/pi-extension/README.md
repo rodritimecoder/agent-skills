@@ -28,7 +28,7 @@ Renders the shared team board **inside Pi** (no browser, no server, no daemon): 
 `~/.pi/agent/extensions/` symlinks each extension to its source; add:
 
 ```bash
-ln -sfn ~/src/my-agent-skills/glitch-cat/kem-team-board/pi-extension ~/.pi/agent/extensions/kem-team-board
+ln -sfn ~/src/my-agent-skills/glitch-cat/kem-apiv-loop/pi-extension ~/.pi/agent/extensions/kem-team-board
 ```
 
 The live agent dir is `~/.pi/agent` (shared by plain `pi`, T3's Pi provider, and `launch-dev.sh`); restart Pi or start a new session.
@@ -46,6 +46,6 @@ If agents are posting via `board.py post .apiv/<slug>/board.jsonl --from <agent>
 ## Verify
 
 ```bash
-cd glitch-cat/kem-team-board/pi-extension
+cd glitch-cat/kem-apiv-loop/pi-extension
 node --test "tests/*.test.ts"
 ```
