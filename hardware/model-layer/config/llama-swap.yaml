@@ -277,7 +277,7 @@ models:
 swap:
   matrix:
     vars:
-      q: "inkling-2-mini-gsq-rco-iq3-s-uncensored"
+      q: "inkling-2-mini-unbound-v2"
       p: "h2o-lightning-4b"
       v: "vllm-d3-mini"
       i: "imajev-4b"

@@ -1,6 +1,6 @@
 ---
 name: kem-icm
-description: "Audit and fix code repos or skills for ICM routing, README/bundle drift, and Kem 6-tier compliance (tags, gates, hooks, readme-check). Not for knowledge workspaces (icm-architect) or comment stripping (kem-no-comments)."
+description: "Audit/fix repos or skills for ICM and Kem compliance."
 compatibility: "Requires Python 3.10+. Stdlib only. Composes tag_steps, readme_check, comment_census, guard-hooks, verification, and kem-observe."
 ---
 

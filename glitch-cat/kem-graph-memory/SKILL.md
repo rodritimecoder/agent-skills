@@ -1,7 +1,7 @@
 ---
 name: kem-graph-memory
 
-description: "Use when an OKF v0.3 bundle or notes corpus needs deterministic graph memory: project concepts into a SQLite knowledge graph (typed relations, UUID5 identity, aliases), enforce deprecated/superseded and stale gates in code, recall k-hop facts or inject them via a prompt hook, optionally run BM25 + bge-small RAG, or render the graph to HTML."
+description: "OKF graph memory: SQLite graph, gates, RAG, HTML."
 compatibility: "Requires Python 3.9+ and PyYAML for OKF graph builds. Optional RAG uses the local embedding endpoint on :8084 (bge-small or the matching candidate recorded in rag.db); keyword-only fallback when :8084 is down, and hooks never autostart it."
 allowed-tools: "Bash(graph-memory:*) Bash(python3:*) Read Write"
 ---

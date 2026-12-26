@@ -1,7 +1,7 @@
 ---
 name: zoom-recorder
 
-description: "Download and transcribe Zoom cloud recording links (VTT transcript, slide keyframes, metadata; handles passcodes/wrappers). Use for Zoom links; local files use vault_mine.py."
+description: "Download/transcribe Zoom cloud recordings (VTT, slides)."
 compatibility: "Requires Python 3.9+, the requests package (pip install requests), network access to Zoom cloud recordings, and ffmpeg for keyframe extraction."
 allowed-tools: "Bash(zoom-recorder:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---

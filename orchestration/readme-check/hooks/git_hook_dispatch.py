@@ -141,9 +141,10 @@ def _secret_guard(root: Path, hook: str) -> int:
             return _report_blocked(guard.scan_git_index(root))
         refs = _read_push_refs()
         if refs:
+            remote_name = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None
             findings = []
             for local_sha, remote_sha in refs:
-                findings.extend(guard.scan_git_push(root, local_sha, remote_sha))
+                findings.extend(guard.scan_git_push(root, local_sha, remote_sha, remote_name=remote_name))
             return _report_blocked(findings)
         base = None
         for candidate in ("@{upstream}", "origin/main", "origin/master"):

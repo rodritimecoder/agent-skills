@@ -1,6 +1,6 @@
 ---
 name: embed-rerank
-description: "Local vector embeddings (:8084), cross-encoder reranking (:8086), and ONNX ColBERT MaxSim skill router (:8791). Not for chat (:8080), OCR (:8082), or typed decisions (:8083)."
+description: "Local embeddings, rerank, ColBERT skill router."
 compatibility: "Linux workstation; Vulkan llama-server on :8084/:8086 managed via model-layer; ONNX Runtime CPU MaxSim service on :8791 using /home/rodri/.venvs/colbert-router."
 allowed-tools: "Bash(python3:*) Bash(launcher.sh:*) Bash(curl:*) Bash(llama-rig:*) Read"
 ---

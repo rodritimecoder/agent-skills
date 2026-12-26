@@ -1,6 +1,6 @@
 ---
 name: kem-no-comments
-description: "Strip redundant or excuse code comments via fresh read-only review, encoding constraints as types/tests/lint and ratcheting. Use for comment cleanups or pre-review strips."
+description: "Strip redundant code comments; encode as types/tests."
 ---
 
 # No Comments (`kem-no-comments`)

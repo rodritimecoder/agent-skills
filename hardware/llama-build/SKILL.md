@@ -1,6 +1,6 @@
 ---
 name: llama-build
-description: "Track, update, and rebuild upstream llama.cpp trees and record model-specific patches mapped to rig binaries. Use to check staleness, locate builds, or rebuild cleanly (--ff-only). Read-only by default."
+description: "Track/rebuild upstream llama.cpp trees and patches."
 allowed-tools: "Bash(git:*) Bash(cmake:*) Bash(python3:*) Read"
 ---
 

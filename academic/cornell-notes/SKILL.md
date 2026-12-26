@@ -1,7 +1,7 @@
 ---
 name: cornell-notes
 
-description: "Convert Markdown notes into print-ready Cornell Notes HTML with cues, self-quiz, and Anki export. Use for study sheets, revision notes, or PDF print-fit issues."
+description: "Markdown notes -> print-ready Cornell HTML + Anki."
 compatibility: "Requires Python 3.10+. No network access needed."
 allowed-tools: "Bash(cornell-notes:*) Bash(python3:*) Read Write"
 ---

@@ -1,7 +1,7 @@
 ---
 name: verification
 
-description: "Verification runner and repo harness generator: CDP UI checks, pixel diffs, CLI/HTTP probes, flake checks, mutation controls, and replay. Use to prove changes work like a user."
+description: "Verification runner: UI checks, diffs, probes, replay."
 metadata:
   bins: verify-app
 compatibility: "Python 3.10+ stdlib only. Chromium CDP on :9222 (launch with `python3 multimodal/agent-browser/scripts/cdp_browser.py start`; upstream `agent-browser` attaches via `--cdp 9222`) for web hands/eyes/states, `ffmpeg` for pixel diff, `git` for `--from-ref`/`affected`, optional Storybook & `SENTRY_AUTH_TOKEN`."

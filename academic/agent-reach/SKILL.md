@@ -1,7 +1,7 @@
 ---
 name: agent-reach
 
-description: "Read-only online and social-media research across Reddit, X, LinkedIn, YouTube, GitHub, RSS, and web articles. Use when researching anything online. Not for posting, data analysis, or local vault search."
+description: "Read-only web/social research (Reddit, X, GitHub, RSS)."
 compatibility: "Requires network access. Multi-backend routing via OpenCLI, dedicated CLIs, or direct APIs."
 allowed-tools: "Bash(agent-reach:*) Bash(python3:*) Bash(opencli:*) Bash(rdt:*) Bash(twitter:*) Read"
 ---

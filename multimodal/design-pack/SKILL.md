@@ -1,6 +1,6 @@
 ---
 name: design-pack
-description: "Reusable, enforceable design packs (glitch-console, material3-expressive, pi-console) with tokens, states, and drift gates. Use when a project needs a strict design system instead of a prompt."
+description: "Strict design packs: tokens, states, drift gates."
 compatibility: "Python 3.8+ for the verifier (stdlib only). Chromium/Playwright only if you want runtime checks or screenshot proofs. No server, no network."
 allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---

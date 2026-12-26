@@ -1,7 +1,7 @@
 ---
 name: doc-layout
 
-description: "Layout-aware document parsing (ONNX region detection + VLM OCR) into structured Markdown with figures, tables, and formulas. Use for complex/multi-column PDFs or extracting figures."
+description: "Complex/multi-column PDFs -> structured Markdown."
 compatibility: "Requires the PP-DocLayoutV3 ONNX model (Bei0001 export) and an OpenAI-compatible vision endpoint passed with --vlm (e.g. LightOnOCR on :8082, or an ad-hoc MiniCPM-OCR llama-server). No torch, no PaddlePaddle."
 allowed-tools: "Bash(doc-layout:*) Bash(python3:*) Read Write"
 ---

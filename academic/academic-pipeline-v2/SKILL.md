@@ -2,7 +2,7 @@
 name: academic-pipeline-v2
 status: draft
 version: 0.1-draft
-description: "End-to-end university notes pipeline: ingest Canvas + Zoom, classify, structure into OKF/ICM, and render graph/anki/cornell HTML. Use for full pipeline runs or debugging stages; not for a single-note fix."
+description: "Canvas+Zoom notes pipeline -> OKF/ICM -> HTML."
 compatibility: "Requires canvas-cli, zoom-recorder, markitdown-cli, local inference (:8080, :8083) and embeddings (:8084) for the semantic cache."
 allowed-tools: "Bash(canvas-cli:*) Bash(zoom-recorder:*) Bash(markitdown-cli:*) Bash(okf:*) Bash(state-compactor:*) Bash(cgate:*) Bash(python3:*) Bash(opencode:*) Read Write"
 ---

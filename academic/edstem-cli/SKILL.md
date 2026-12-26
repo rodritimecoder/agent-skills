@@ -1,7 +1,7 @@
 ---
 name: edstem-cli
 
-description: "Read and post on Ed Discussion and Ed Courses: courses, forum threads, replies, lessons, and cloud IDE workspaces. Use for class forums, announcements, and assignments."
+description: "Read and post Ed Discussion and Ed Courses."
 compatibility: "Requires network access to an Ed Discussion instance, an API token (ED_API_TOKEN) and a base URL (ED_BASE_URL)."
 allowed-tools: "Bash(edstem-cli:*) Bash(python3:*) Read Write"
 ---

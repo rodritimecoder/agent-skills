@@ -1,6 +1,6 @@
 ---
 name: agent-desktop
-description: "Desktop app control via the OS accessibility tree (AT-SPI2 on Linux): snapshot JSON with @ref handles, semantic click/type, fresh-snapshot verification, headless by default. Use for native Ubuntu/GNOME apps; use agent-browser for web content."
+description: "Native Ubuntu/GNOME app control via AT-SPI2."
 compatibility: "External upstream binary `agent-desktop` v1.4.1 (Vercel Labs, Rust, Apache-2.0) on PATH; needs a graphical session with `at-spi2-core` (Ubuntu 24.04+). GNOME Wayland supports semantic ref actions headless; physical gestures, window control, GTK4 bounds and overlays are limited. Full platform detail: `agent-desktop skills get platform`."
 allowed-tools: "Bash(agent-desktop:*) Bash(python3:*) Read Write"
 ---

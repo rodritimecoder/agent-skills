@@ -1,7 +1,7 @@
 ---
 name: skill-catalog
 
-description: "Build and search a static frontmatter JSONL skill catalog using ripgrep plus LLM reranking (:8091), no embeddings. Use to rebuild the catalog, search it, or change its contract."
+description: "Build/search static frontmatter skill catalog (:8091)."
 compatibility: "Static build needs only python3 (stdlib, no PyYAML). The search arm needs the :8091 llm-aux slot answering plain /v1/chat/completions."
 allowed-tools: "Bash(python3:*) Read"
 ---

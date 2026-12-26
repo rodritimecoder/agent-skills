@@ -1,6 +1,6 @@
 ---
 name: decision-model
-description: "Calibrated local decision and visual grounding engine (:8083): typed bool, choice, score, and bounding-box queries without prose. Use for classification, scoring, grounding, or candidate comparisons; swapping is model-layer."
+description: "Typed local bool/choice/score/box decisions (:8083)."
 compatibility: "Requires a decision server on :8083 answering /v1/systemone (noul | choice | score). h2o-lightning-4b v2 (stock Q5_K_M + F16 projector) runs behind the h2o-serve shim with its pinned llama.cpp on :8621; Valen-Decision-1.5 runs on its own `valen` runtime (gguf-runtime 0.2.0, CPU) with bbox served natively; Valen int4 is stock llama.cpp + valen_int4_serve (text only); GLiDE-0.4B runs behind glide-serve with a private llama.cpp encoder. Set DECISION_REQUIRE_H2O=1 to reject any other slot occupant."
 allowed-tools: "Bash(python3:*) Bash(decision-model:*) Bash(h2o-serve:*) Read Write"
 ---

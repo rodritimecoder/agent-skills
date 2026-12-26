@@ -1,6 +1,6 @@
 ---
 name: readme-check
-description: "Check any repo's README files for broken relative links, machine-local absolute paths, missing landing pages, and stale catalogue rows. Use via `readme-check.json`."
+description: "Check READMEs for broken links, drift, stale rows."
 metadata:
   bins: readme-check
 compatibility: "Requires Python 3.10+. No third-party packages. Consumer repos carry a readme-check.json config."

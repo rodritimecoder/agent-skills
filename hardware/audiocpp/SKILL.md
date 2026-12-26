@@ -1,7 +1,7 @@
 ---
 name: audiocpp
 
-description: "Local speech-to-text, text-to-speech, forced alignment, diarization, and voice cloning. Use for transcribing, narrating, cloning, or aligning audio locally."
+description: "Local STT/TTS, alignment, diarization, voice cloning."
 compatibility: "Requires Dual AMD Radeon RX 9060 XT GPUs with Vulkan and the audio.cpp v0.9.8 binary."
 allowed-tools: "Bash(audiocpp:*) Bash(python3:*) Read Write"
 ---

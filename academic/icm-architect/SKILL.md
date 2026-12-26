@@ -1,6 +1,6 @@
 ---
 name: icm-architect
-description: "Design or restructure folders, repos, or vaults into ICM (folder-as-agent) workspaces. Use for \"ICM this\", context maps, repo mapping, second brains, or structuring research."
+description: "Design/restructure folders or vaults into ICM workspaces."
 license: MIT
 ---
 

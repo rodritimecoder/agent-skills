@@ -1,7 +1,7 @@
 ---
 name: guard-hooks
 
-description: "Deterministic pre-execution guardrails and protected-file locks for destructive commands, recursive rm, credentials, and state files. Use when a rule must be enforced in code, not prompts."
+description: "Code-enforced guardrails and protected-file locks."
 compatibility: "Requires git to install the pre-commit hook and the optional commit-msg hook."
 allowed-tools: "Bash(guard-hooks:*) Bash(guard:*) Bash(git:*) Read Write"
 ---

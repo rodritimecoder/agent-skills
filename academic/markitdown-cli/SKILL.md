@@ -1,7 +1,7 @@
 ---
 name: markitdown-cli
 
-description: "Convert PDF, DOCX, PPTX, XLSX, HTML, EPUB, CSV, images, archives, or URLs into Markdown (with --ocr for scans). Use to read unsupported file types. Legacy .doc/.ppt not supported."
+description: "PDF/DOCX/PPTX/XLSX/HTML/EPUB/images -> Markdown."
 compatibility: "Requires the markitdown package. OCR needs a local OpenAI-compatible server (MARKITDOWN_OCR_BASE_URL); the optional LLM clients (--llm-client {openai,azure,anthropic}) need the corresponding API key (e.g. ANTHROPIC_API_KEY for anthropic)."
 allowed-tools: "Bash(markitdown-cli:*) Bash(python3:*) Read Write"
 ---

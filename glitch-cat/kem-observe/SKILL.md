@@ -1,6 +1,6 @@
 ---
 name: kem-observe
-description: "Operate local Langfuse tracing and observability across OpenCode, Pi, and Antigravity harnesses. Use to set up, check, prove, open, or disable local tracing."
+description: "Local Langfuse tracing across harnesses."
 compatibility: "Python 3.10+, Node >=22, OpenCode >=2.0.4, Podman Compose; Linux loopback."
 allowed-tools: "Bash(kem-observe:*) Bash(opencode:*) Read"
 ---

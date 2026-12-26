@@ -1,7 +1,7 @@
 ---
 name: cf-architect
 
-description: "Cloudflare architecture, deployment, free-tier budget math, Tunnel exposure, and Workers/Durable Objects/Containers/R2 selection. Use before deploying or scaling on Cloudflare."
+description: "Cloudflare architecture, deployment, tunnels, budget."
 compatibility: "Requires the cf CLI (v0.15+). `probe` is read-only and never mutates the account."
 allowed-tools: "Bash(cf-architect:*) Bash(cf:*) Bash(npm:*) Read"
 ---

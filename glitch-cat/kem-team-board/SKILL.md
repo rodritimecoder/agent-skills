@@ -1,6 +1,6 @@
 ---
 name: kem-team-board
-description: "Append-only shared board and standby-teammate protocol layered on top of kem-apiv-loop for parallel, multi-slice builds. Use when a reviewed .apiv/<slug>.md plan dispatches parallel slices and the harness lacks a native board."
+description: "Append-only shared board for parallel APIV slices."
 compatibility: "Pure Markdown + zero-dependency Python 3 stdlib scripts/board.py."
 ---
 

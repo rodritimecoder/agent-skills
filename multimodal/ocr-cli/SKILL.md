@@ -1,7 +1,7 @@
 ---
 name: ocr-cli
 
-description: "Local OCR hub (:8082) turning images, PDFs, slides, and screenshots into Markdown with optional grounding boxes and crops. Not for locating arbitrary objects (use decision-model box) or multi-column pipelines (doc-layout)."
+description: "Local OCR hub: images/PDFs/slides -> Markdown (:8082)."
 compatibility: "Requires an AMD Radeon RX 9060 XT GPU with Vulkan and the LightOnOCR-3-0.8B server on :8082."
 allowed-tools: "Bash(ocr:*) Bash(python3:*) Read Write"
 ---

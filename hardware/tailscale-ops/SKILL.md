@@ -1,7 +1,7 @@
 ---
 name: tailscale-ops
 
-description: "Tailscale runtime ops: check online nodes, inspect or apply declared tailnet serve exposure, and copy files between devices. Use for tailnet sync, exposure, or transfers."
+description: "Tailnet nodes, serve exposure, file transfer."
 compatibility: "Requires the tailscale CLI and a running tailscaled daemon."
 allowed-tools: "Bash(tailscale-ops:*) Bash(tailscale:*) Read"
 ---

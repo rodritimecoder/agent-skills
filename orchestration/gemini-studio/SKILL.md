@@ -1,6 +1,6 @@
 ---
 name: gemini-studio
-description: "Google AI Studio / Gemini free-tier hosted inference: typed decisions, Gemini embeddings, fast bash subagent, and managed sandbox. Use for dedicated Gemini API tasks (needs GEMINI_API_KEY)."
+description: "Gemini AI Studio hosted inference, embeddings, sandbox."
 compatibility: "Requires network access to generativelanguage.googleapis.com and GEMINI_API_KEY (already in ~/.agent_keys.env). Antigravity managed agents are preview; the Interactions API is /v1beta."
 allowed-tools: "Bash(gemini-studio:*) Bash(python3:*) Read Write"
 ---

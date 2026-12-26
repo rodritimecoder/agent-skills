@@ -1,6 +1,6 @@
 ---
 name: isolate-run
-description: "Run untrusted JS/TS in a capability-gated Deno V8 isolate with allow-lists, heap cap, and timeout. Use for generated snippets or pure-JS shards. Not for native builds/git/shell (use subagent-spaces)."
+description: "Capability-gated Deno isolate for untrusted JS/TS."
 metadata:
   bins: isolate-run
 compatibility: "Requires Deno 2.x (DENO_BIN overrides discovery). Python 3.10+ for the wrapper. No third-party packages. No workerd needed."

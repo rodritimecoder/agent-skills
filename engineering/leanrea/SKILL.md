@@ -1,6 +1,6 @@
 ---
 name: leanrea
-description: "Reverse engineer closed-source apps, binaries, APKs, bundles, SQLite DBs, pcaps, or firmware using plain local CLI tools. Not for live browser testing (use playwright/verification)."
+description: "Reverse engineer binaries, APKs, DBs, pcaps, firmware."
 ---
 
 # leanrea: fast path

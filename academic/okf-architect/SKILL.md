@@ -1,7 +1,7 @@
 ---
 name: okf-architect
 
-description: "Create, update, migrate, repair, validate, or query Open Knowledge Format (OKF) v0.3 bundles with provenance and trust tiers. Use for OKF docs, conformance checks, or bundle Q&A."
+description: "Create/update/validate/query OKF v0.3 bundles."
 license: Apache-2.0
 
 compatibility: "Requires Python 3.9+ and PyYAML (pip install pyyaml). No network access needed."

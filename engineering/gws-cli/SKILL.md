@@ -1,6 +1,6 @@
 ---
 name: gws-cli
-description: "Google Workspace `gws` CLI for auth, Google Docs read/write, and Drive file/folder/permission management. Use for gws commands, flags, or Drive/Docs ops; confirm before writes/deletes."
+description: "Google Workspace CLI: Docs and Drive auth/read/write."
 metadata:
   version: 0.22.5
   openclaw:

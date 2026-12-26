@@ -1,7 +1,7 @@
 ---
 name: github-architect
 
-description: "Git/GitHub hygiene via `git-sync` and `github-architect`: guarded commits, secret/blob shielding, syncing, repo privacy, and onboarding. Use when committing, pushing, or syncing repos."
+description: "Git/GitHub hygiene: guarded commits, sync, privacy."
 compatibility: "Requires git and an authenticated GitHub CLI."
 allowed-tools: "Bash(git:*) Bash(gh:*) Bash(github-architect:*) Bash(git-sync:*) Read Write"
 ---

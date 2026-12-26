@@ -1,6 +1,6 @@
 ---
 name: agent-browser
-description: "Browser automation via the upstream Vercel Rust CLI: accessibility-tree snapshots with @ref handles, one-command actions, CDP attach, sessions, auth vault, and policy gates. Use for web content; use agent-desktop for native apps."
+description: "Web browser automation: snapshots, actions, CDP."
 compatibility: "External upstream binary `agent-browser` v0.45.0 (Vercel Labs, Rust, Apache-2.0) on PATH; on this host launch Chrome with `--args \"--no-sandbox\"` (unprivileged userns blocked). CDP endpoints :9222 (headless, launched by `scripts/cdp_browser.py`) and :9224 (headed agent profile, launched by `scripts/desktop_cdp.py`) come from CONTEXT.md."
 allowed-tools: "Bash(agent-browser:*) Bash(python3:*) Read Write"
 ---

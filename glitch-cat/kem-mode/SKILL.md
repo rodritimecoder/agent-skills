@@ -1,6 +1,6 @@
 ---
 name: kem-mode
-description: "Kem operating front door: steering principles, Kem-skill triggers, hooks, and /kem-mode contract. Use for /kem-mode, \"what would kem do\", named principles, or negative-control gates."
+description: "Kem operating front door, principles, triggers (/kem-mode)."
 ---
 
 # Kem Mode (`kem-mode`)

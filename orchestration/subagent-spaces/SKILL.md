@@ -1,7 +1,7 @@
 ---
 name: subagent-spaces
 
-description: "Isolated CPU-pinned rootless Podman sandboxes for untrusted builds, test suites, or parallel local workers. Use when execution must not touch the host. Not for cloud runs."
+description: "Rootless Podman sandboxes for untrusted/parallel runs."
 compatibility: "Requires the Podman container runtime, configured for rootless operation."
 allowed-tools: "Bash(subagent-spaces:*) Bash(podman:*) Bash(python3:*) Read Write"
 ---

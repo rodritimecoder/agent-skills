@@ -1,7 +1,7 @@
 ---
 name: canvas-cli
 
-description: "Read Canvas LMS data: courses, assignments, submissions, grades, files, pages, announcements, and calendar. Use for school/university/LMS questions, deadlines, marks, or Canvas auth setup."
+description: "Read Canvas LMS courses, assignments, grades, files."
 compatibility: "Requires network access to a Canvas LMS instance and a Canvas API token (CANVAS_API_KEY). OCR with scripts/pdf_ocr.py additionally requires PyMuPDF (fitz)."
 allowed-tools: "Bash(canvas-cli:*) Bash(python3:*) Read"
 ---

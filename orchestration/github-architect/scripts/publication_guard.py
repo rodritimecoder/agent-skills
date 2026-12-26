@@ -286,13 +286,19 @@ def scan_git_commits(repo: Path, commits: list) -> list:
     return findings
 
 
-def scan_git_push(repo: Path, local_sha: str, remote_sha: str) -> list:
+def scan_git_push(
+    repo: Path,
+    local_sha: str,
+    remote_sha: str,
+    remote_name: str | None = None,
+) -> list:
     if not local_sha or set(local_sha) == {"0"}:
         return []
     if remote_sha and set(remote_sha) != {"0"}:
         args = ["rev-list", f"{remote_sha}..{local_sha}"]
     else:
-        args = ["rev-list", local_sha]
+        exclude = f"--remotes={remote_name}" if remote_name else "--remotes"
+        args = ["rev-list", local_sha, "--not", exclude]
     proc = _git(repo, *args)
     if proc.returncode != 0:
         raise _git_failure(proc, "rev-list")
