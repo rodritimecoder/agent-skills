@@ -1,4 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -7,10 +9,33 @@ import tempfile
 import unittest
 
 
-SCRIPT_PATH = Path(__file__).resolve().parent.parent / "scripts" / "board.py"
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = SKILL_ROOT / "scripts"
+SCRIPT_PATH = SCRIPT_DIR / "board.py"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import board
 
 
 def run_board(*args):
+    out = io.StringIO()
+    err = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = board.main(list(args))
+        except SystemExit as exc:
+            code = exc.code
+            rc = code if isinstance(code, int) else (0 if code is None else 1)
+    return subprocess.CompletedProcess(
+        [sys.executable, str(SCRIPT_PATH), *args],
+        rc,
+        out.getvalue(),
+        err.getvalue(),
+    )
+
+
+def run_board_cli(*args):
     return subprocess.run(
         [sys.executable, str(SCRIPT_PATH), *args],
         capture_output=True,
@@ -203,7 +228,7 @@ class TestBoardCLI(unittest.TestCase):
     def test_missing_file_exits_two_for_read_and_status(self):
         missing = Path(self.tmpdir.name) / "does-not-exist.jsonl"
 
-        read_res = run_board("read", str(missing), "--json")
+        read_res = run_board_cli("read", str(missing), "--json")
         self.assertEqual(read_res.returncode, 2)
 
         status_res = run_board("status", str(missing), "--json")
@@ -214,7 +239,7 @@ class TestBoardCLI(unittest.TestCase):
         count = 12
 
         def worker(idx):
-            return run_board(
+            return run_board_cli(
                 "post",
                 str(self.board),
                 "--from",

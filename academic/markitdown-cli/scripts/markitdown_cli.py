@@ -15,10 +15,8 @@ such as tesseract are required.
 
 from __future__ import annotations
 
-import json
+import argparse
 import os
-import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -27,6 +25,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 
 def _imports_markitdown(python: Path) -> bool:
     """Is this interpreter actually usable, not merely present?"""
+    import subprocess
     try:
         return subprocess.run([str(python), "-c", "import markitdown"],
                               capture_output=True, timeout=120).returncode == 0
@@ -66,17 +65,6 @@ def _bootstrap() -> None:
         f"  {ext4 / 'bin' / 'pip'} install 'markitdown[all]'\n"
         f"or install it into your active environment with: pip install 'markitdown[all]'"
     )
-
-
-if __name__ == "__main__":
-    _bootstrap()
-
-import argparse  # noqa: E402
-import tempfile  # noqa: E402
-import urllib.error  # noqa: E402
-import urllib.request  # noqa: E402
-
-from markitdown import MarkItDown, __version__ as MD_VERSION  # noqa: E402
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -145,6 +133,7 @@ def build_client(kind: str, api_key: str | None, base_url: str | None):
 
 
 def build_markitdown(ns) -> MarkItDown:
+    from markitdown import MarkItDown
     kwargs: dict = {}
     if ns.ocr or (ns.llm_client and ns.llm_model):
         kwargs["llm_client"] = build_client(
@@ -160,6 +149,9 @@ def build_markitdown(ns) -> MarkItDown:
 
 def probe_endpoint(base_url: str, model: str) -> str:
     """Ask a local server what it is serving, so OCR misconfig is obvious."""
+    import json
+    import urllib.error
+    import urllib.request
     url = base_url.rstrip("/") + "/models"
     req = urllib.request.Request(url, headers={"Authorization": "Bearer local"})
     try:
@@ -245,7 +237,8 @@ def disambiguate(target: Path, claimed: set) -> Path:
 # ── Commands ──────────────────────────────────────────────────────────────────
 
 def cmd_list_formats(md: MarkItDown) -> None:
-    print(f"markitdown {MD_VERSION} — supported inputs\n")
+    from markitdown import __version__ as md_version
+    print(f"markitdown {md_version} — supported inputs\n")
     for reg in md._converters:
         import importlib
         name = type(reg.converter).__name__.replace("Converter", "")
@@ -263,8 +256,9 @@ def cmd_list_formats(md: MarkItDown) -> None:
 
 
 def cmd_doctor(ns, md: MarkItDown) -> None:
+    from markitdown import __version__ as md_version
     print(f"python        {sys.version.split()[0]}  ({sys.executable})")
-    print(f"markitdown    {MD_VERSION}")
+    print(f"markitdown    {md_version}")
     print(f"exts          {len(supported_extensions(md))} recognised input extensions")
     import shutil
     print(f"exiftool      {shutil.which('exiftool') or 'not installed (image metadata will be sparse)'}")
@@ -298,6 +292,7 @@ def render_table(rows: list[dict], columns: list[str], headers: list[str] | None
 
 
 def extract_outline(content: str) -> list[dict]:
+    import re
     lines = content.splitlines()
     atx_re = re.compile(r"^(#{1,6})\s+(.+)$")
     headings = []
@@ -349,6 +344,7 @@ def extract_outline(content: str) -> list[dict]:
 
 
 def extract_section(content: str, target_heading: str) -> str:
+    import re
     lines = content.splitlines()
     atx_re = re.compile(r"^(#{1,6})\s+(.+)$")
     target_lower = target_heading.lower().strip()
@@ -378,6 +374,7 @@ def extract_section(content: str, target_heading: str) -> str:
 
 
 def grep_content(content: str, pattern: str, context_lines: int = 1) -> str:
+    import re
     lines = content.splitlines()
     try:
         regex = re.compile(pattern, re.IGNORECASE)
@@ -423,6 +420,7 @@ def convert_one(md: MarkItDown, path: Path, target: Path | None, ns) -> bool:
             proj = [k.strip().lower() for k in ns.project.split(",") if k.strip()]
             cols = [c for c in cols if c in proj] or cols
         if getattr(ns, "json", False):
+            import json
             print(json.dumps({"file": str(path), "total_headings": len(headings), "headings": headings}, indent=2))
         else:
             print(f"### Outline: {path.name}")
@@ -464,6 +462,7 @@ def convert_one(md: MarkItDown, path: Path, target: Path | None, ns) -> bool:
 
 
 def convert_stdin(md: MarkItDown, ns, suffix: str) -> bool:
+    import tempfile
     data = sys.stdin.buffer.read()
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         tmp.write(data)
@@ -530,14 +529,17 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     ns = parser.parse_args()
+    if __name__ == "__main__":
+        _bootstrap()
     ns._receipts = []
 
-    md = MarkItDown()          # probe instance for --list-formats / --doctor
     if ns.list_formats:
-        cmd_list_formats(md)
+        from markitdown import MarkItDown
+        cmd_list_formats(MarkItDown())
         return 0
     if ns.doctor:
-        cmd_doctor(ns, md)
+        from markitdown import MarkItDown
+        cmd_doctor(ns, MarkItDown())
         return 0
     if ns.ocr and not ns.ocr_model:
         parser.error("--ocr needs a vision model: pass --ocr-model")
@@ -585,6 +587,7 @@ def main() -> int:
     if getattr(ns, "receipt", False) or getattr(ns, "table", False) or (getattr(ns, "json", False) and not getattr(ns, "outline", False)):
         if ns._receipts:
             if getattr(ns, "json", False):
+                import json
                 print(json.dumps({"status": "ok", "converted": ns._receipts}, indent=2))
             else:
                 cols = ["input", "output", "words", "headings", "status"]

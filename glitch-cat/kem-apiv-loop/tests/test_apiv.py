@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -9,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-SKILL_ROOT = Path(__file__).resolve().parent.parent
+SKILL_ROOT = Path(__file__).resolve().parents[1]
 APIV_BIN = SKILL_ROOT / "bin" / "apiv"
 SCRIPT_DIR = SKILL_ROOT / "scripts"
 if str(SCRIPT_DIR) not in sys.path:
@@ -41,13 +43,22 @@ GOOD_PLAN = "\n".join(
 
 
 def run_cli(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [str(APIV_BIN), *args],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    out = io.StringIO()
+    err = io.StringIO()
+    prev_cwd = Path.cwd() if cwd is not None else None
+    try:
+        if cwd is not None:
+            os.chdir(cwd)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = apiv.main(list(args))
+            except SystemExit as exc:
+                code = exc.code
+                rc = code if isinstance(code, int) else (0 if code is None else 1)
+    finally:
+        if prev_cwd is not None:
+            os.chdir(prev_cwd)
+    return subprocess.CompletedProcess([str(APIV_BIN), *args], rc, out.getvalue(), err.getvalue())
 
 
 def git(repo: Path, *args: str) -> str:
@@ -386,6 +397,25 @@ class ApivCliTests(unittest.TestCase):
             res = subprocess.run([str(link), "--help"], capture_output=True, text=True, check=False)
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("usage: apiv", res.stdout)
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            missing_res = subprocess.run(
+                [str(APIV_BIN), "active"],
+                cwd=repo,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(missing_res.returncode, 1)
+            init_res = subprocess.run(
+                [str(link), "init", "smoke", "--activate", "--json"],
+                cwd=repo,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(init_res.returncode, 0, init_res.stderr)
+            self.assertEqual(json.loads(init_res.stdout)["slug"], "smoke")
 
     def test_slice_metadata_brief_project_board_and_strict_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
