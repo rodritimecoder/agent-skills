@@ -227,6 +227,56 @@ class KemIcmTests(unittest.TestCase):
             )
             self.assertTrue(any(not item.get("ok", True) for item in res["applied"]))
 
+    def test_audit_isolates_unreadable_skill_and_deepcopy_cache(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_code_repo(root, with_comments=False)
+            good = root / "good" / "SKILL.md"
+            bad = root / "bad" / "SKILL.md"
+            good.parent.mkdir()
+            bad.parent.mkdir()
+            good.write_text(
+                "---\nname: good\ndescription: good skill\n---\n\n# Good\n\n## Step map (D/P/H)\n\n- [P] Inspect\n",
+                encoding="utf-8",
+            )
+            bad.write_bytes(b"\xff\xfe\x00\x01")
+            report = kem_icm.audit_repo(root, no_trace=True, no_verify=True)
+            by_skill = {Path(r["skill"]).parent.name: r for r in report["skill_reports"]}
+            self.assertEqual(report["skills_scanned"], 2)
+            self.assertEqual(by_skill["good"]["exit"], 0)
+            self.assertEqual(by_skill["bad"]["exit"], 1)
+            self.assertIn("error", by_skill["bad"])
+
+    def test_audit_file_no_trace_beats_override_and_cache_deepcopies(self) -> None:
+        import skill_fix as sf
+        import skill_fix_verify as sfv
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".verify").mkdir()
+            pf = root / ".verify" / "pass.json"
+            pf.write_text("{}", encoding="utf-8")
+            skill = root / "sub" / "SKILL.md"
+            skill.parent.mkdir()
+            skill.write_text("---\nname: s\ndescription: d\n---\n\n# S\n", encoding="utf-8")
+            fake_1a = {"tier": "1A", "status": "pass", "evidence": {"traceId": "t1"}, "detail": "ok"}
+            rep = sf.audit_file(
+                skill,
+                strict=False,
+                verify=False,
+                no_trace=True,
+                tier_1a_override=fake_1a,
+                verify_app_cmd=[],
+                hook_audit_cmd=[],
+            )
+            self.assertEqual(rep["tiers"]["1A"]["status"], "unconfigured")
+            cache: dict = {
+                pf.resolve(): ("pass", "cached", {"tail": ["orig"]})
+            }
+            t1 = sfv.verify_tier(base=skill.parent, pass2_checks=[], verify_app_cmd=[], git_top=root, verify_run_cache=cache)
+            t1["evidence"]["sources"]["verify_run"]["tail"].append("mutated")
+            t2 = sfv.verify_tier(base=skill.parent, pass2_checks=[], verify_app_cmd=[], git_top=root, verify_run_cache=cache)
+            self.assertEqual(t2["evidence"]["sources"]["verify_run"]["tail"], ["orig"])
+
 
 if __name__ == "__main__":
     unittest.main()

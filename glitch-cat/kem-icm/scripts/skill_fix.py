@@ -276,6 +276,10 @@ def audit_file(
     guard_root: Path | None = None,
     hook_audit_cmd: list[str] | None = None,
     fresh_verdict_path: Path | None = None,
+    tier_1a_override: dict | None = None,
+    tier_3a_override: dict | None = None,
+    git_top: Path | None = None,
+    verify_run_cache: dict[Path, tuple[str, str, dict]] | None = None,
 ) -> dict:
     audit_since = since_iso or _days_ago_iso(7)
     text = path.read_text(encoding="utf-8")
@@ -311,6 +315,8 @@ def audit_file(
     }
     if no_trace:
         tier_1a = _tier_result("1A", "unconfigured", {}, "disabled by --no-trace")
+    elif tier_1a_override is not None:
+        tier_1a = tier_1a_override
     else:
         tier_1a = skill_fix_trace.trace_tier(
             since_iso=audit_since,
@@ -334,7 +340,11 @@ def audit_file(
     )
     fresh_verdict = skill_fix_verify.load_fresh_verdict(verdict_path) if verdict_path.is_file() else None
     tier_2b = skill_fix_verify.verify_tier(
-        base=base, pass2_checks=pass2_checks, verify_app_cmd=resolved_verify_cmd
+        base=base,
+        pass2_checks=pass2_checks,
+        verify_app_cmd=resolved_verify_cmd,
+        git_top=git_top,
+        verify_run_cache=verify_run_cache,
     )
     tier_2a = skill_fix_verify.fresh_tier(
         repo=base,
@@ -343,13 +353,16 @@ def audit_file(
         fresh_verdict=fresh_verdict,
         spec_path=path,
     )
-    effective_guard_root = Path(guard_root) if guard_root is not None else default_guard_root()
-    resolved_hook_cmd = (
-        hook_audit_cmd if hook_audit_cmd is not None else resolve_hook_audit_cmd(effective_guard_root)
-    )
-    tier_3a = skill_fix_hooks.hooks_tier(
-        guard_root=effective_guard_root, hook_audit_cmd=resolved_hook_cmd
-    )
+    if tier_3a_override is not None:
+        tier_3a = tier_3a_override
+    else:
+        effective_guard_root = Path(guard_root) if guard_root is not None else default_guard_root()
+        resolved_hook_cmd = (
+            hook_audit_cmd if hook_audit_cmd is not None else resolve_hook_audit_cmd(effective_guard_root)
+        )
+        tier_3a = skill_fix_hooks.hooks_tier(
+            guard_root=effective_guard_root, hook_audit_cmd=resolved_hook_cmd
+        )
     report["tiers"] = {
         "1B": _tier_result(
             "1B",

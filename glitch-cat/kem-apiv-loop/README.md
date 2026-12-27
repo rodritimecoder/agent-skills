@@ -4,7 +4,8 @@ Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glit
 
 ## Files
 
-- [`SKILL.md`](./SKILL.md) — single-screen APIV loop (skip for trivial fixes; fast default cuts disjoint vertical slices and runs ready slices in parallel, verifying finished branches in parallel before ordered `Verified-by:` Lead commits, serial only for shared-file/dependency chains per Artefact 17 §5, with independent Reviewer, swarm-aligned wake etiquette, and the optional shared board protocol).
+- [`SKILL.md`](./SKILL.md) — single-screen APIV loop (skip for trivial fixes; fast default cuts disjoint vertical slices and runs ready slices in parallel, verifying finished branches in parallel before ordered `Verified-by:` Lead commits, serial only for shared-file/dependency chains per Artefact 17 §5, with independent Reviewer and swarm-aligned wake etiquette).
+- [`references/board-and-views.md`](./references/board-and-views.md) — optional shared board CLI contract, board rules, live views, `apiv` CLI details, deterministic gates, detailed role notes, and per-harness wake bindings (moved out of `SKILL.md` to stay under the 10,000-character JIT loader budget).
 - [`SOURCES.md`](./SOURCES.md) — provenance table mapping loop and board mechanics to Kem's vault notes and operator decisions.
 - [`scripts/plan_check.py`](./scripts/plan_check.py) — optional observe-first plan linter (defaults to `observe` mode; `--enforce` blocks on missing sections, unresolved review, >2 source-module slices, `parallel_file_overlap`, missing `bar`, and missing `## Proof`; `--strict` enforces `bar` and `## Proof` on serial plans too).
 - [`scripts/brief.py`](./scripts/brief.py) — optional strict bounded worker brief generator (`brief.py <plan.md> --slice <N>`) requiring `files` and `bar` and emitting `TASK`/`FILES`/`BAR`/`WORKSPACE`/`FILTER`/`REPORT`/`PLAN`.

@@ -1,6 +1,6 @@
 # kem-observe
 
-Skill contract: [SKILL.md](./SKILL.md).
+Skill contract: [SKILL.md](./SKILL.md). Detailed trace segmentation, safety invariants, and multi-harness notes: [references/operations.md](./references/operations.md).
 
 Local Langfuse v4 operations for OpenCode (inherited by T3 delegates using the OpenCode
 provider), plus read-side queries for Pi (`@langfuse/pi-observability-plugin` and the local

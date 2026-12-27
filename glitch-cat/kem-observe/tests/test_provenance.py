@@ -147,7 +147,8 @@ class ProvenanceTests(unittest.TestCase):
 
     def test_suite_context_roster_count_matches_rows(self):
         suite = (ROOT / "glitch-cat" / "CONTEXT.md").read_text(encoding="utf-8")
-        self.assertIn("8 Glitch Cat skills", suite)
+        match = re.search(r"\b(\d+)\s+Glitch Cat skills\b", suite)
+        self.assertIsNotNone(match)
         roster = suite.split("## 2. Skill Roster & Ingestion Map", 1)[1].split("\n---\n", 1)[0]
         rows = [
             line
@@ -156,7 +157,7 @@ class ProvenanceTests(unittest.TestCase):
             and not line.startswith("| Skill ")
             and not line.startswith("| :---")
         ]
-        self.assertEqual(len(rows), 8)
+        self.assertEqual(len(rows), int(match.group(1)))
         row = next((line for line in rows if line.startswith("| `kem-observe`")), None)
         self.assertIsNotNone(row)
         self.assertIn(REEL_ID, row)

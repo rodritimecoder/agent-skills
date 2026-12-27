@@ -11,11 +11,14 @@ source comments, rewrites prose, or moves folders.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import copy
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SKILL_DIR = SCRIPT_DIR.parent
@@ -32,6 +35,8 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import audit as icm_audit
 import skill_fix as sf
 import skill_fix_hooks as sfh
+import skill_fix_trace as sft
+import skill_fix_verify as sfv
 
 
 def discover_skills(root: Path, explicit: Optional[str] = None) -> List[Path]:
@@ -101,25 +106,42 @@ def run_comment_census(root: Path, census_script: Path = COMMENT_CENSUS) -> Dict
     }
 
 
-def _skill_fix_summary(skill_md: Path, *, no_trace: bool, no_verify: bool) -> Dict[str, object]:
-    cmd = [sys.executable, str(SKILL_FIX), "audit", str(skill_md), "--json", "--no-state"]
-    if no_trace:
-        cmd.append("--no-trace")
-    if no_verify:
-        cmd.append("--no-verify")
-    proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+def _skill_fix_summary(
+    skill_md: Path,
+    *,
+    no_trace: bool,
+    no_verify: bool,
+    since_iso: str,
+    session_id: Optional[str],
+    verify_app_cmd: List[str],
+    tier_1a: Dict[str, object],
+    tier_3a: Dict[str, object],
+    git_top: Optional[Path],
+    verify_run_cache: Dict[Path, Tuple[str, str, dict]],
+) -> Dict[str, object]:
     try:
-        payload = json.loads(proc.stdout)
-    except ValueError:
-        return {"skill": str(skill_md), "exit": proc.returncode, "error": (proc.stderr or proc.stdout).strip()[:300]}
-    reports = payload.get("reports") or []
-    first = reports[0] if isinstance(reports, list) and reports else payload
-    pass1 = first.get("pass1", {}) if isinstance(first, dict) else {}
+        report = sf.audit_file(
+            skill_md,
+            strict=False,
+            verify=not no_verify,
+            no_trace=no_trace,
+            session_id=session_id,
+            since_iso=since_iso,
+            verify_app_cmd=verify_app_cmd,
+            tier_1a_override=tier_1a,
+            tier_3a_override=tier_3a,
+            git_top=git_top,
+            verify_run_cache=verify_run_cache,
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        return {"skill": str(skill_md), "exit": 1, "error": str(exc)[:300]}
+    pass1 = report.get("pass1", {}) if isinstance(report, dict) else {}
+    errors = pass1.get("errors", []) if isinstance(pass1, dict) else []
     return {
         "skill": str(skill_md),
-        "exit": proc.returncode,
-        "tiers": first.get("tiers", {}) if isinstance(first, dict) else {},
-        "tag_errors": pass1.get("errors", []) if isinstance(pass1, dict) else [],
+        "exit": 1 if errors else 0,
+        "tiers": report.get("tiers", {}) if isinstance(report, dict) else {},
+        "tag_errors": errors,
     }
 
 
@@ -136,11 +158,115 @@ def audit_repo(
     resolved = root.resolve()
     skills = discover_skills(resolved, explicit_skill)
     kind = "skills" if skills else "code"
-    findings = [
-        {"severity": s, "check": c, "message": m, "fix": fx}
-        for s, c, m, fx in icm_audit.audit(resolved)
-    ]
-    comments = run_comment_census(resolved, census_script=census_script)
+    skill_reports: List[Dict[str, object]] = []
+    if kind == "skills":
+        selected_skills = skills[:max_skills] if max_skills > 0 else skills
+        since_iso = sf._days_ago_iso(7)
+        session_id = os.environ.get("OPENCODE_SESSION_ID") or None
+        verify_app_cmd = sf.resolve_verify_app_cmd()
+        guard_root = sf.default_guard_root()
+        hook_cmd = sf.resolve_hook_audit_cmd(guard_root)
+        repo_git_top = sfv._git_top(resolved)
+        verify_run_cache: Dict[Path, Tuple[str, str, dict]] = {}
+        skill_inputs: List[Tuple[Path, Optional[Path]]] = []
+        unique_pass_files: List[Tuple[Path, Path]] = []
+        seen_pass_files = set()
+        def _resolve_skill_git_top(skill_base: Path) -> Optional[Path]:
+            if not skill_base.is_relative_to(resolved):
+                return sfv._git_top(skill_base)
+            cur = skill_base
+            while cur != resolved:
+                if (cur / ".git").exists():
+                    return cur
+                cur = cur.parent
+            return repo_git_top
+
+        for skill_md in selected_skills:
+            skill_base = skill_md.resolve().parent
+            skill_git_top = _resolve_skill_git_top(skill_base)
+            skill_inputs.append((skill_md, skill_git_top))
+            pf = sfv._discover_pass_file(skill_base, git_top=skill_git_top)
+            if pf is not None:
+                pf_key = pf.resolve()
+                if pf_key not in seen_pass_files:
+                    seen_pass_files.add(pf_key)
+                    run_cwd = (
+                        pf_key.parent.parent
+                        if pf_key.parent.name == ".verify" and pf_key.parent.parent.is_dir()
+                        else skill_base
+                    )
+                    unique_pass_files.append((pf_key, run_cwd))
+        placeholder_1a = sf._tier_result("1A", "unconfigured", {}, "pending")
+        placeholder_3a = sf._tier_result("3A", "unconfigured", {}, "pending")
+
+        with ThreadPoolExecutor(max_workers=min(12, max(4, len(skill_inputs) + 4))) as pool:
+            fut_findings = pool.submit(icm_audit.audit, resolved)
+            fut_comments = pool.submit(run_comment_census, resolved, census_script=census_script)
+            fut_1a = (
+                None
+                if no_trace
+                else pool.submit(
+                    sft.trace_tier,
+                    since_iso=since_iso,
+                    session_id=session_id,
+                    kem_observe_cmd=sf.resolve_kem_observe_cmd(),
+                )
+            )
+            fut_3a = pool.submit(sfh.hooks_tier, guard_root=guard_root, hook_audit_cmd=hook_cmd)
+            pf_futs = {
+                pf: pool.submit(sfv._verify_run_source, pf, base, verify_app_cmd)
+                for pf, base in unique_pass_files
+            }
+            for pf, fut in pf_futs.items():
+                verify_run_cache[pf] = fut.result()
+
+            def _scan_one(item: Tuple[Path, Optional[Path]]) -> Dict[str, object]:
+                smd, s_git_top = item
+                return _skill_fix_summary(
+                    smd,
+                    no_trace=no_trace,
+                    no_verify=no_verify,
+                    since_iso=since_iso,
+                    session_id=session_id,
+                    verify_app_cmd=verify_app_cmd,
+                    tier_1a=placeholder_1a,
+                    tier_3a=placeholder_3a,
+                    git_top=s_git_top,
+                    verify_run_cache=verify_run_cache,
+                )
+
+            if len(skill_inputs) > 1:
+                skill_reports = list(pool.map(_scan_one, skill_inputs))
+            else:
+                skill_reports = [_scan_one(item) for item in skill_inputs]
+
+            tier_1a = (
+                sf._tier_result("1A", "unconfigured", {}, "disabled by --no-trace")
+                if fut_1a is None
+                else fut_1a.result()
+            )
+            tier_3a = fut_3a.result()
+            raw_findings = fut_findings.result()
+            comments = fut_comments.result()
+
+        for rep in skill_reports:
+            tiers = rep.get("tiers")
+            if isinstance(tiers, dict):
+                tiers["1A"] = copy.deepcopy(tier_1a)
+                tiers["3A"] = copy.deepcopy(tier_3a)
+        findings = [
+            {"severity": s, "check": c, "message": m, "fix": fx}
+            for s, c, m, fx in raw_findings
+        ]
+        hook_status: Optional[Dict[str, object]] = None
+    else:
+        findings = [
+            {"severity": s, "check": c, "message": m, "fix": fx}
+            for s, c, m, fx in icm_audit.audit(resolved)
+        ]
+        comments = run_comment_census(resolved, census_script=census_script)
+        hook_cmd = sf.resolve_hook_audit_cmd()
+        hook_status = sfh.hooks_tier(guard_root=sf.default_guard_root(), hook_audit_cmd=hook_cmd)
     if comments["status"] == "ok" and (comments["total"] or 0) > 0 and not comments["baseline_exists"]:
         findings.append(
             {
@@ -150,15 +276,6 @@ def audit_repo(
                 "fix": "run `kem_icm.py apply --write --write-comment-baseline` to set the ratchet, or invoke `kem-no-comments` to sort/strip via a fresh reviewer",
             }
         )
-    skill_reports: List[Dict[str, object]] = []
-    if kind == "skills":
-        selected_skills = skills[:max_skills] if max_skills > 0 else skills
-        for skill_md in selected_skills:
-            skill_reports.append(_skill_fix_summary(skill_md, no_trace=no_trace, no_verify=no_verify))
-        hook_status: Optional[Dict[str, object]] = None
-    else:
-        hook_cmd = sf.resolve_hook_audit_cmd()
-        hook_status = sfh.hooks_tier(guard_root=sf.default_guard_root(), hook_audit_cmd=hook_cmd)
     code_checks = {
         "has_verify_dir": (resolved / ".verify").is_dir(),
         "has_review_md": (resolved / "REVIEW.md").is_file(),

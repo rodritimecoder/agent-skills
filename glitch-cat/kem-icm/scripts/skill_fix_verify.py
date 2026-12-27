@@ -26,11 +26,15 @@ process exits; no CLI is provided.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import subprocess
+import threading
 import time
 from pathlib import Path
+
+_VERIFY_CACHE_LOCK = threading.Lock()
 
 RUN_TIMEOUT = 15
 AUDIT_TIMEOUT = 15
@@ -97,12 +101,12 @@ def _git_top(base: Path) -> Path | None:
     return None
 
 
-def _discover_pass_file(base: Path) -> Path | None:
+def _discover_pass_file(base: Path, *, git_top: Path | None = None) -> Path | None:
     """<base>/.verify/*.json first match else <git-top>/.verify/*.json [01:12]."""
     local = sorted((base / ".verify").glob("*.json")) if base.is_dir() else []
     if local:
         return local[0]
-    top = _git_top(base)
+    top = git_top if git_top is not None else _git_top(base)
     if top is not None and top != base:
         found = sorted((top / ".verify").glob("*.json"))
         if found:
@@ -160,7 +164,14 @@ def _verify_run_source(pass_file: Path, base: Path, verify_app_cmd: list[str]) -
     return "unconfigured", f"verify-app run unexpected exit {code}", evidence
 
 
-def verify_tier(*, base: Path, pass2_checks: list[dict], verify_app_cmd: list[str]) -> dict:
+def verify_tier(
+    *,
+    base: Path,
+    pass2_checks: list[dict],
+    verify_app_cmd: list[str],
+    git_top: Path | None = None,
+    verify_run_cache: dict[Path, tuple[str, str, dict]] | None = None,
+) -> dict:
     """Tier 2B [01:12] — verify for real.
 
     Discover a .verify pass file (skill dir, else git top); when found run
@@ -174,7 +185,7 @@ def verify_tier(*, base: Path, pass2_checks: list[dict], verify_app_cmd: list[st
     """
     base = Path(base)
     checks = list(pass2_checks) if pass2_checks else []
-    pass_file = _discover_pass_file(base)
+    pass_file = _discover_pass_file(base, git_top=git_top)
 
     sources: list[tuple[str, str]] = []
     evidence: dict = {
@@ -183,7 +194,19 @@ def verify_tier(*, base: Path, pass2_checks: list[dict], verify_app_cmd: list[st
     }
 
     if pass_file is not None:
-        status, detail, ev = _verify_run_source(pass_file, base, verify_app_cmd)
+        cache_key = pass_file.resolve()
+        cached = None
+        if verify_run_cache is not None:
+            with _VERIFY_CACHE_LOCK:
+                cached = verify_run_cache.get(cache_key)
+        if cached is not None:
+            status, detail, cached_ev = cached
+            ev = copy.deepcopy(cached_ev)
+        else:
+            status, detail, ev = _verify_run_source(pass_file, base, verify_app_cmd)
+            if verify_run_cache is not None:
+                with _VERIFY_CACHE_LOCK:
+                    verify_run_cache[cache_key] = (status, detail, copy.deepcopy(ev))
         sources.append((status, detail))
         evidence["sources"]["verify_run"] = {"status": status, "detail": detail, **ev}
         evidence["pass_file_exit"] = ev.get("exit")
