@@ -24,6 +24,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `hold-out-the-tests` | Dispatching a builder — write and register the acceptance scenarios it will never see, then run them at the end. | `DemLMidtxxj` |
 | `isolate-before-fan-out` | Fanning work out to multiple agents — one worktree each, a claim before every write, and an explicit merge. | `DerYoQDt8nI` |
 | `label-provenance` | Mixing owner instructions with an AI summary — label each envelope, owner verbatim versus AI-written. | `DejvUBotWJD` |
+| `measure-rank-split-improve` | Optimizing speed or latency — measure a normal run, rank bottlenecks slowest-first, split disjoint fixes, and keep only faster non-regressing changes. | `DhdMSgPtvgn` |
 | `measure-then-claim` | Reporting a speed or quality win — give the baseline, method, metrics, and cost, and say whether it is a benchmark or an eval. | `DdWLJa2tjq6` |
 | `model-the-domain` | Filling a store or graph with data — decide the ontology and schema first and gate entity creation. | `DcTIPKyt7Am` |
 | `mutate-the-test` | Calling code or a test done — break the code on purpose and watch the test go red. | `DfSJyHpNyBe` |

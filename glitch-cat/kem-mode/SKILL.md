@@ -8,7 +8,7 @@ description: "Kem operating front door, principles, triggers (/kem-mode)."
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 38 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 39 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style).
@@ -75,6 +75,7 @@ skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 | Trigger / task shape | Skill | Use for |
 | :--- | :--- | :--- |
 | Multi-slice feature or refactor needing alignment and a plan file | `kem-apiv-loop` | Align -> Plan -> Implement -> Verify in one loop: one `.apiv/<slug>.md` plan, parallel disjoint slices by default (serial only for dependencies/shared files), fresh lead at context limits, enumeration pass, mutation proof, 3-round fix cap |
+| Speeding up slow scripts, skills, or older-model builds | `kem-mrsi-loop` | Measure -> Rank -> Split -> Improve: locked serial timing, `kem-observe` JSON ingest, ranked bottleneck table, parallel disjoint fixes via `kem-apiv-loop`, monotonic keep/discard gate |
 | Proving UI, browser, layout, or user-flow changes | `verification` | Hands-and-eyes Playwright/CDP checks, pixel diffs, console/network audit, PASS/FAIL artefact |
 | Refusing destructive shell commands, protecting sensitive files, or gating diffs | `guard-hooks` | Pre-execution shell safety checks, file locks (`STATE.md`, `.env`), and `check-comments` diff gate |
 | Local Langfuse v4 tracing for OpenCode, Pi, and Antigravity turns | `kem-observe` | Starting, checking, proving, or disabling local Langfuse observability |

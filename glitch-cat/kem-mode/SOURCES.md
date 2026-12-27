@@ -10,14 +10,18 @@ argument. A principle survived if it appeared as a rule he states, not as an exa
 passes through. Where the paraphrase and the quote disagree, the quote wins.
 
 **Coverage note:** the principle set is derived from the entries mined through
-**2026-11-17**, plus `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` and
-`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`. Entries mined between 2026-11-18 and 2026-11-30 are not yet
+**2026-11-17**, plus `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`,
+`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`,
+`2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq`, and
+`2026-12-27_video_by_kem_glitch_DhdMSgPtvgn`. Entries mined between 2026-11-18 and 2026-11-30 are not yet
 folded into the principles; the 2026-11-30 pstack reel contributed the catalogue mechanism
 (recorded under "Mechanism provenance") and the principle `no-code-comments`. The 2026-12-09 reel
 added a second verbatim quote to `tag-every-step`; no new principle. `observability-trace` was
 minted 2026-12-13 from recurrence across `DgIQsbqNxdf` (2026-11-24), `DguyuIaA-hN` (2026-12-09)
 and `Dg5J76ytJ6S` (2026-12-13), promoting the vault's `candidate:observability-trace` with
 operator approval. `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` minted `swarm-when-it-splits`.
+`2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` minted `measure-rank-split-improve`, promoting
+the vault's `candidate:measure-rank-split-improve` with operator approval.
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).
 A quote is still verbatim, warts included: a transcription fault is resolved in `[brackets]` or in a
@@ -75,6 +79,7 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `no-subagent-for-tiny-jobs` | Claude Projects Beta Architecture | `DejvUBotWJD` | 01:25 | `2026-10-16_claude_projects_beta_architecture_DejvUBotWJD` |
 | `observability-trace` | Agent Observability: Traces, Debugging, and Evaluation | `DgIQsbqNxdf` | 00:00 | `2026-11-24_video_by_kem_glitch_DgIQsbqNxdf` |
 | `swarm-when-it-splits` | Swarm the Planet | `DhNvRPGt7Aq` | 01:30 | `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` |
+| `measure-rank-split-improve` | Performance Optimization: Measure, Rank, Split, Improve | `DhdMSgPtvgn` | 01:24 | `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` |
 
 ### `Dfhog8VtWDx` additional feeds
 
@@ -137,10 +142,11 @@ This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog
 
 ## Talks mined
 
-Every vault entry that produced at least one principle is listed below (44 rows, including this
-reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. Apart
-from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` and
-`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`, the entries mined since 2026-11-18 are not yet folded into the principle set:
+Every vault entry that produced at least one principle is listed below (45 rows, including this
+reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. Apart from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`,
+`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`,
+`2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq`, and
+`2026-12-27_video_by_kem_glitch_DhdMSgPtvgn`, the entries mined since 2026-11-18 are not yet folded into the principle set:
 
 | Vault entry | Topic | Feeds |
 | :--- | :--- | :--- |
@@ -188,6 +194,7 @@ from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` and
 | `2026-10-06_glitch_orchestra_alignment_first_DeKBMCQNRXU` | Alignment phase and references before any worker builds, still experimental (reel `DeKBMCQNRXU`) | `define-done-first` |
 | `2026-12-09_video_by_kem_glitch_DguyuIaA-hN` | Skills as a chain of D/P/H steps; turn deterministic steps into in-skill scripts; Langfuse traces, verification skill, hooks over repeated instructions (reel `DguyuIaA-hN`) | `tag-every-step` |
 | `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` | Swarm the Planet: swarms multiply verifiable work, not create it; CPU/memory/tokens/sandbox/test cost per agent; trust ladder (reel `DhNvRPGt7Aq`) | `swarm-when-it-splits` |
+| `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` | Performance optimization: measure, rank, split, improve; bigger target + verification; parallel fixes with serialized tests under a lead; audit older-model builds (reel `DhdMSgPtvgn`) | `measure-rank-split-improve` |
 
 ## Known gaps
 

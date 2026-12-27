@@ -17,6 +17,7 @@
     "glitch-cat/kem-graph-memory",
     "glitch-cat/kem-icm",
     "glitch-cat/kem-mode",
+    "glitch-cat/kem-mrsi-loop",
     "glitch-cat/kem-no-comments",
     "glitch-cat/kem-observe",
     "glitch-cat/verification",
