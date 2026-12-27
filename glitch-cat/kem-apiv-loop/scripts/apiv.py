@@ -195,10 +195,36 @@ def surviving_processes(state: dict[str, Any]) -> list[dict[str, Any]]:
     return alive
 
 
+def _resolve_plan_file(repo: Path, run_dir: Path, slug: str) -> Path:
+    nested = run_dir / "plan.md"
+    if nested.is_file():
+        return nested
+    flat = repo / ".apiv" / f"{slug}.md"
+    if flat.is_file():
+        return flat
+    return nested
+
+
+def _resolve_verify_file(repo: Path, run_dir: Path) -> Path | None:
+    nested = run_dir / "verify.json"
+    if nested.is_file():
+        return nested
+    shared = repo / ".verify" / "pass.json"
+    if shared.is_file():
+        return shared
+    return None
+
+
 def check_close_gate(repo: Path, run_dir: Path) -> tuple[bool, str, dict[str, Any]]:
-    verify_path = run_dir / "verify.json"
-    if not verify_path.is_file():
-        return False, f"missing verify.json: {verify_path}", {"verifyPath": str(verify_path)}
+    nested_verify = run_dir / "verify.json"
+    shared_verify = repo / ".verify" / "pass.json"
+    verify_path = _resolve_verify_file(repo, run_dir)
+    if verify_path is None:
+        return (
+            False,
+            f"missing verify.json: {nested_verify} (also checked {shared_verify})",
+            {"verifyPath": str(nested_verify), "fallbackVerifyPath": str(shared_verify)},
+        )
     try:
         verify = json.loads(verify_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -382,6 +408,8 @@ def cmd_init(args: argparse.Namespace, repo: Path) -> int:
     goal = args.goal or ""
     not_building = args.not_building or ""
     metric = args.metric or ""
+    flat_plan = repo / ".apiv" / f"{slug}.md"
+    plan_ref = f".apiv/{slug}.md" if flat_plan.is_file() else f".apiv/{slug}/plan.md"
     state = {
         "schema": SCHEMA_VERSION,
         "slug": slug,
@@ -393,11 +421,12 @@ def cmd_init(args: argparse.Namespace, repo: Path) -> int:
         "lastGreenTreeSha": None,
         "openFailures": [],
         "processes": [],
-        "next": f"apiv check .apiv/{slug}/plan.md --enforce",
+        "next": f"apiv check {plan_ref} --enforce",
         "updatedAt": utcnow_iso(),
     }
     atomic_write_json(state_path, state)
-    atomic_write_text(run_dir / "plan.md", build_plan_template(slug, goal, not_building, metric))
+    if not flat_plan.is_file():
+        atomic_write_text(run_dir / "plan.md", build_plan_template(slug, goal, not_building, metric))
 
     if args.activate:
         atomic_write_text(active_pointer_path(repo), f"{slug}\n")
@@ -491,7 +520,7 @@ def cmd_phase(args: argparse.Namespace, repo: Path) -> int:
     target = args.target
 
     if target == "implement" and not args.force:
-        plan_path = run_dir / "plan.md"
+        plan_path = _resolve_plan_file(repo, run_dir, slug)
         if not plan_path.is_file():
             raise ApivError(
                 f"cannot enter implement: missing {plan_path} (use --force to override)",
@@ -964,7 +993,7 @@ def cmd_check(args: argparse.Namespace, repo: Path) -> int:
     else:
         slug = resolve_slug(repo, args.slug)
         run_dir = run_dir_for(repo, slug)
-        target = run_dir / "plan.md"
+        target = _resolve_plan_file(repo, run_dir, slug)
 
     if not target.is_file():
         raise ApivError(f"plan file not found: {target}", exit_code=EXIT_USAGE)

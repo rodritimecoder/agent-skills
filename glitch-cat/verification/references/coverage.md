@@ -62,6 +62,7 @@ does not exist, or marks an `untested:` row as `pass`.
 | `control` fails when the gate never goes green again after the restore | control | test:test_26_control_fails_when_green_never_returns | pass |
 | `control` refuses ambiguous finds, credential files, and paths outside the repo | control | test:test_27_control_refuses_ambiguous_protected_and_outside_targets | pass |
 | `control` rejects exit-3 dependency crashes as red and supports `--reload` + `--cmd` | control | test:test_s15_control_rejects_exit3_crash_and_supports_reload_and_cmd | pass |
+| `control` bypasses stale same-second same-size `.pyc` bytecode cache via isolated `PYTHONPYCACHEPREFIX` | control | test:test_s25_control_ignores_stale_same_size_pyc | pass |
 | `--from-ref` reads immutable pass specs from git history and ignores working-tree edits | stack | test:test_s04_from_ref_reads_immutable_base | pass |
 | `--runs N` flags inconsistent multi-run outcomes as `flaky` | stack | test:test_s05_runs_repeated_detects_flaky | pass |
 | `run` emits a commit-bound `Verified-by:` trailer when passing | stack | test:test_s06_attestation_trailer_includes_git_sha | pass |

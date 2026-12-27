@@ -578,6 +578,41 @@ class TestForgeAndControlUpgrades(unittest.TestCase):
         self.assertIn("+value = 2", brief_text)
         self.assertIn("review.json", brief_text)
 
+    def test_s25_control_ignores_stale_same_size_pyc(self):
+        import py_compile
+        repo = self.tmp / "pyc-repo"
+        repo.mkdir()
+        target = repo / "dur.py"
+        target.write_text("HOUR_MS = 3_600_000\n", encoding="utf-8")
+        test_file = repo / "test_dur.py"
+        test_file.write_text(
+            "import unittest, dur\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_hour(self):\n"
+            "        self.assertEqual(dur.HOUR_MS, 3_600_000)\n",
+            encoding="utf-8",
+        )
+        py_compile.compile(str(target), doraise=True)
+        pre = subprocess.run(
+            [sys.executable, "-m", "unittest", "test_dur.py"],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(pre.returncode, 0, pre.stderr)
+
+        rep = verify.control(
+            repo,
+            target,
+            "3_600_000",
+            "3_000_000",
+            cmd=f"{sys.executable} -m unittest test_dur.py",
+            out_dir=self.tmp / "pyc-art",
+        )
+        self.assertEqual(rep["verdict"], "pass", rep)
+        self.assertEqual(rep["red"]["exit"], verify.EXIT_FAIL)
+        self.assertEqual(rep["green"]["exit"], verify.EXIT_PASS)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

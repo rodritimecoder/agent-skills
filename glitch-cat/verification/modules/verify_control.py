@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shlex
 import subprocess
+import tempfile
 from pathlib import Path
 
 from verify_common import (
@@ -21,9 +23,16 @@ def _get_default_gate(pass_path, artifacts):
     return verify.run_pass(verify.load_pass(pass_path), out_dir=artifacts)
 
 
-def _cmd_gate(cmd: str, root: Path):
+def _fresh_bytecode_env(pycache_dir: str) -> dict[str, str]:
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONPYCACHEPREFIX"] = pycache_dir
+    return env
+
+
+def _cmd_gate(cmd: str, root: Path, env: dict[str, str] | None = None):
     def _run():
-        proc = subprocess.run(shlex.split(cmd), cwd=str(root), capture_output=True, text=True)
+        proc = subprocess.run(shlex.split(cmd), cwd=str(root), env=env, capture_output=True, text=True)
         if proc.returncode == 0:
             return {"verdict": "pass", "exit": EXIT_PASS, "failed": []}
         if proc.returncode == EXIT_DEPENDENCY:
@@ -32,10 +41,10 @@ def _cmd_gate(cmd: str, root: Path):
     return _run
 
 
-def _run_reload(reload_cmd: str | None, root: Path) -> None:
+def _run_reload(reload_cmd: str | None, root: Path, env: dict[str, str] | None = None) -> None:
     if not reload_cmd:
         return
-    proc = subprocess.run(shlex.split(reload_cmd), cwd=str(root), capture_output=True, text=True)
+    proc = subprocess.run(shlex.split(reload_cmd), cwd=str(root), env=env, capture_output=True, text=True)
     if proc.returncode != 0:
         raise Dependency(f"reload command failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
 
@@ -73,21 +82,23 @@ def control(repo: Path, target: Path, find: str, replace: str,
         raise Dependency("find and replace are identical; nothing would be broken")
     artifacts = out_dir or (root / ".verify" / "artifacts")
     pass_path = pass_file if pass_file.is_absolute() else root / pass_file
-    gate = runner or (_cmd_gate(cmd, root) if cmd else (lambda: _get_default_gate(pass_path, artifacts)))
 
     red: dict = {}
     green: dict = {}
-    try:
-        path.write_text(text.replace(find, replace, 1))
-        _run_reload(reload_cmd, root)
-        red = gate()
-    finally:
-        path.write_bytes(original)
-        _run_reload(reload_cmd, root)
+    with tempfile.TemporaryDirectory(prefix="verify-control-pycache-") as pycache_dir:
+        fresh_env = _fresh_bytecode_env(pycache_dir)
+        gate = runner or (_cmd_gate(cmd, root, env=fresh_env) if cmd else (lambda: _get_default_gate(pass_path, artifacts)))
+        try:
+            path.write_text(text.replace(find, replace, 1))
+            _run_reload(reload_cmd, root, env=fresh_env)
+            red = gate()
+        finally:
+            path.write_bytes(original)
+            _run_reload(reload_cmd, root, env=fresh_env)
 
-    restored = _sha256(path) == before
-    if restored:
-        green = gate()
+        restored = _sha256(path) == before
+        if restored:
+            green = gate()
 
     red_exit = red.get("exit")
     red_dep_error = red_exit == EXIT_DEPENDENCY or red.get("verdict") == "error"

@@ -361,6 +361,30 @@ class TestBoardCLI(unittest.TestCase):
         self.assertEqual(dormant.returncode, 0, dormant.stderr)
         self.assertTrue(json.loads(dormant.stdout)["dormant"])
 
+        reply_done_board = Path(self.tmpdir.name) / "reply-done.jsonl"
+        self.assertEqual(run_board("init", str(reply_done_board), "--json").returncode, 0)
+        self.assertEqual(
+            run_board("post", str(reply_done_board), "--from", "lead", "--text", "@s1 start", "--json").returncode,
+            0,
+        )
+        self.assertEqual(
+            run_board("post", str(reply_done_board), "--from", "s1", "--text", "@lead [done] green", "--json").returncode,
+            0,
+        )
+        reply_stall = run_board("stall", str(reply_done_board), "--json")
+        self.assertEqual(reply_stall.returncode, 1)
+        reply_findings = json.loads(reply_stall.stdout)["findings"]
+        self.assertFalse(any(f["kind"] == "circular_wait" for f in reply_findings), reply_findings)
+        self.assertTrue(
+            any(f["kind"] == "unanswered_mention" and f["target"] == "lead" for f in reply_findings),
+            reply_findings,
+        )
+        self.assertEqual(
+            run_board("done", str(reply_done_board), "--from", "lead", "--summary", "merged", "--json").returncode,
+            0,
+        )
+        self.assertTrue(json.loads(run_board("stall", str(reply_done_board), "--json").stdout)["dormant"])
+
         cycle_board = Path(self.tmpdir.name) / "cycle.jsonl"
         run_board("init", str(cycle_board))
         run_board("post", str(cycle_board), "--from", "s1", "--text", "@reviewer check")

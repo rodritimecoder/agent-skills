@@ -447,6 +447,40 @@ class ApivCliTests(unittest.TestCase):
             self.assertEqual(run_cli("--repo", str(repo), "check", "--enforce").returncode, 0)
             self.assertEqual(run_cli("--repo", str(repo), "check", "--enforce", "--strict").returncode, 1)
 
+    def test_flat_plan_reuse_and_verify_pass_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            head_tree = init_git_repo(repo)
+            flat_plan = repo / ".apiv" / "demo.md"
+            flat_plan.parent.mkdir(parents=True, exist_ok=True)
+            flat_plan.write_text(GOOD_PLAN, encoding="utf-8")
+
+            init_res = run_cli("--repo", str(repo), "init", "demo", "--activate", "--json")
+            self.assertEqual(init_res.returncode, 0, init_res.stderr)
+            self.assertFalse((repo / ".apiv" / "demo" / "plan.md").exists())
+            self.assertIn(".apiv/demo.md", json.loads(init_res.stdout)["state"]["next"])
+
+            self.assertEqual(run_cli("--repo", str(repo), "check", "--enforce").returncode, 0)
+            self.assertEqual(run_cli("--repo", str(repo), "phase", "implement").returncode, 0)
+
+            shared_verify = repo / ".verify" / "pass.json"
+            shared_verify.parent.mkdir(parents=True, exist_ok=True)
+            shared_verify.write_text(
+                json.dumps({"schema": 1, "verdict": "pass", "exit": 0, "treeSha": "0" * 40}),
+                encoding="utf-8",
+            )
+            stale = run_cli("--repo", str(repo), "close")
+            self.assertEqual(stale.returncode, 1)
+            self.assertIn("stale verify.json treeSha", stale.stderr)
+
+            shared_verify.write_text(
+                json.dumps({"schema": 1, "verdict": "pass", "exit": 0, "treeSha": head_tree}),
+                encoding="utf-8",
+            )
+            ok = run_cli("--repo", str(repo), "close", "--json")
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(json.loads(ok.stdout)["verify"]["verifyPath"], str(shared_verify))
+
 
 if __name__ == "__main__":
     unittest.main()

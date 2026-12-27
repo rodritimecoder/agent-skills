@@ -410,7 +410,7 @@ def detect_stall(
             targets.discard("all")
             targets.update(known_agents - {sender})
         targets.discard(sender)
-        if bool(entry.get("done", False)) and not targets:
+        if bool(entry.get("done", False)):
             last_outgoing.pop(sender, None)
         elif targets:
             last_outgoing[sender] = set(targets)
@@ -701,18 +701,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     init_p = subparsers.add_parser("init")
     init_p.add_argument("board")
+    init_p.add_argument("--json", action="store_true")
     init_p.set_defaults(func=cmd_init)
 
     post_p = subparsers.add_parser("post")
     post_p.add_argument("board")
     post_p.add_argument("--from", dest="sender", required=True)
     post_p.add_argument("--text", required=True)
+    post_p.add_argument("--json", action="store_true")
     post_p.set_defaults(func=cmd_post)
 
     done_p = subparsers.add_parser("done")
     done_p.add_argument("board")
     done_p.add_argument("--from", dest="sender", default="lead")
     done_p.add_argument("--summary", default="")
+    done_p.add_argument("--json", action="store_true")
     done_p.set_defaults(func=cmd_done)
 
     read_p = subparsers.add_parser("read")
