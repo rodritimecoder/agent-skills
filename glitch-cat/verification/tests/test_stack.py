@@ -515,6 +515,69 @@ class TestForgeAndControlUpgrades(unittest.TestCase):
         self.assertEqual(ok_rep["red"]["exit"], verify.EXIT_FAIL)
         self.assertTrue(stamp.is_file())
 
+    def test_s23_check_commit_gate_fresh_and_stale(self):
+        repo = self.tmp / "commit-repo"
+        repo.mkdir()
+        _init_git(repo)
+        app = repo / "app.py"
+        app.write_text("print('ok')\n", encoding="utf-8")
+        _git(repo, "add", "app.py")
+        _git(repo, "commit", "-q", "-m", "init")
+
+        pass_cfg = {
+            "name": "commit-exam",
+            "cli": {"command": [sys.executable, str(app)], "expect_exit": 0, "expect_stdout": "ok"},
+        }
+        rep = verify.run_pass(pass_cfg, out_dir=repo / ".verify" / "artifacts", repo=repo)
+        self.assertEqual(rep["schema"], 1)
+        self.assertTrue(rep["treeSha"])
+
+        out_buf = io.StringIO()
+        with contextlib.redirect_stdout(out_buf):
+            rc = verify.main(["check-commit", "--json", "--repo", str(repo)])
+        self.assertEqual(rc, verify.EXIT_PASS, out_buf.getvalue())
+        payload = json.loads(out_buf.getvalue())
+        self.assertIn(f"Verified-by: verify-app tree={rep['treeSha']}", payload["trailer"])
+
+        app.write_text("print('changed')\n", encoding="utf-8")
+        _git(repo, "add", "app.py")
+        out_stale = io.StringIO()
+        with contextlib.redirect_stdout(out_stale):
+            rc_stale = verify.main(["check-commit", "--json", "--repo", str(repo)])
+        self.assertEqual(rc_stale, verify.EXIT_FAIL, out_stale.getvalue())
+        self.assertIn("stale verify.json treeSha", json.loads(out_stale.getvalue())["detail"])
+
+    def test_s24_review_brief_writes_bounded_brief_and_diff(self):
+        repo = self.tmp / "brief-repo"
+        repo.mkdir()
+        _init_git(repo)
+        target = repo / "mod.py"
+        target.write_text("value = 1\n", encoding="utf-8")
+        _git(repo, "add", "mod.py")
+        _git(repo, "commit", "-q", "-m", "init")
+        target.write_text("value = 2\n", encoding="utf-8")
+        plan = repo / "plan.md"
+        plan.write_text("# Demo\n## Goal\nBump value to 2.\n", encoding="utf-8")
+        out_brief = repo / "brief.md"
+
+        out_buf = io.StringIO()
+        with contextlib.redirect_stdout(out_buf):
+            rc = verify.main([
+                "review-brief", "--json",
+                "--repo", str(repo),
+                "--plan", "plan.md",
+                "--out", "brief.md",
+            ])
+        self.assertEqual(rc, verify.EXIT_PASS, out_buf.getvalue())
+        payload = json.loads(out_buf.getvalue())
+        self.assertTrue(out_brief.is_file())
+        self.assertTrue(Path(payload["diffFile"]).is_file())
+        brief_text = out_brief.read_text(encoding="utf-8")
+        self.assertIn("Bump value to 2.", brief_text)
+        self.assertIn("-value = 1", brief_text)
+        self.assertIn("+value = 2", brief_text)
+        self.assertIn("review.json", brief_text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

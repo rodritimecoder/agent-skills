@@ -84,6 +84,10 @@ waiting out the readiness timeout.
 - `load_records(path=None) -> list[dict]` (read-only; missing/empty/corrupt fail with `<path>:<line>` where applicable)
 - `run(action="last", session=None, limit=10) -> dict` (`last`/`history`/`diff`/`details` data shape; no deploy/opencode/Langfuse import)
 
+`_tools/local_traces.py` + `_tools/mcp_tags.py` (synced one-way to `my-pi` as `trace_store.py` / `mcp_tags.py`):
+
+- Zero-daemon read-side inspection of local Schema v1 JSONL traces (`sessions`, `session`, `show`, `artifact`, `mcp`, `capture`, `prune`) under `KEM_OBSERVE_HOME` (`~/.local/share/kem-observe`). Lazy-loaded with zero `deploy`/`opencode`/Langfuse dependency; `prune` deletes only `<home>/traces` and `<home>/artifacts`.
+
 `_tools/kem_observe.py` dispatches `context` with `needed=("context",)` only, passes the
 lazily loaded module (or an injected test seam), validates action/session/limit (exit `2`),
 and emits readable text summaries or the JSON envelope.

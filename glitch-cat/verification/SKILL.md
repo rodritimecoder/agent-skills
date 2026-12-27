@@ -26,7 +26,7 @@ Sources: [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/) · [`DfCsH
 ## Available scripts
 
 - `scripts/verify.py` (`verify-app`) — Verification Stack CLI entrypoint.
-- `modules/` — `verify_common.py`, `cdp_lite.py`, `surface_web.py`, `surface_cli.py`, `pixels.py`, `observability.py`, `differential.py`, `stack_ops.py`, `verify_forge.py`, `verify_control.py`.
+- `modules/` — `verify_common.py`, `cdp_lite.py`, `surface_web.py`, `surface_cli.py`, `pixels.py`, `observability.py`, `differential.py`, `stack_ops.py`, `verify_forge.py`, `verify_control.py`, `common.py`, `commit_gate.py`, `review_brief.py`.
 
 ## 📚 Late-Binding References
 
@@ -56,6 +56,7 @@ Sources: [`DfAIPrAtteM`](https://www.instagram.com/reel/DfAIPrAtteM/) · [`DfCsH
 | **Differential Oracle** | `verify-app diff --old-cmd ... --new-cmd ... --inputs ...` | Semantic drift during rewrites (`the-old-system-is-the-oracle`) |
 | **Diff Selection & Recall** | `verify-app affected` · `verify-app replay --incidents ...` | Unmapped changed files and blind spots in past-incident detection |
 | **Gap Audit** | `verify-app audit .` | Stages in the 8-stage lifecycle checked by *"nothing"* or *"the agent itself"*, plus the SDLC `align`/`plan`/`implement`/`verify` view (`sdlc` + `self_checked`) naming self-checked stages |
+| **Commit Gate & Brief** | `verify-app check-commit` · `verify-app review-brief` | Stale/failing `verify.json` `treeSha` before commit, and transcript-free reviewer briefs + `.diff` sidecars |
 
 ---
 

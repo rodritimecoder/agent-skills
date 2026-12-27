@@ -86,6 +86,13 @@ ledger (no service, deploy, or Langfuse calls); corrupt lines fail closed naming
 | `kem-observe diff --trace ID --trace ID [--skill NAME] [--json]` | Read-side alignment of two traces' `GENERATION`/`TOOL` steps (repeat `--trace` exactly twice); no capture, writes nothing |
 | `kem-observe evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Explicitly run a skill's registry check and record its exit-mapped value as a trace score (with provenance comment) |
 | `kem-observe context [last|history|diff|details] [--session S] [--limit N] [--json]` | Read-only views over the local Pi context ledger: newest row, history, turn-to-turn diff, per-item details |
+| `kem-observe sessions [--since W] [--harness H] [--json]` | List sessions from local JSONL traces (`KEM_OBSERVE_HOME`, zero daemon) |
+| `kem-observe session <id> [--harness H] [--json]` | List local JSONL traces belonging to one session |
+| `kem-observe show <trace|last> [--span <#N|ID>] [--all] [--harness H] [--json]` | Inspect a local JSONL trace's span table or single span with `[mcp:...]` tags |
+| `kem-observe artifact <trace|last> --span <#N|ID> [--harness H] [--json]` | Print local artifact path(s) recorded on a span (no log dump) |
+| `kem-observe mcp [--since W] [--group G] [--session S] [--harness H] [--json]` | Aggregate MCP calls, latency, errors, and timeouts across local traces |
+| `kem-observe capture [on|off|status] [--json]` | Inspect or toggle the local trace capture kill switch (`capture-disabled`) |
+| `kem-observe prune [--max-days D] [--max-mb M] [--dry-run] [--json]` | Delete only old/oversized files under `<home>/traces` and `<home>/artifacts` |
 | `kem-observe verify [--nonce N] [--since TIME] [--json]` | Run a nonce prompt and prove the v4 observation tree |
 | `kem-observe disable` | Remove only the managed plugin entry and owned credentials |
 | `kem-observe enable [--force]` | Reinstall/configure the pinned official plugin |

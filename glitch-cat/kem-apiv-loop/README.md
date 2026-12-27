@@ -8,10 +8,11 @@ Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glit
 - [`SOURCES.md`](./SOURCES.md) — provenance table mapping loop and board mechanics to Kem's vault notes and operator decisions.
 - [`scripts/plan_check.py`](./scripts/plan_check.py) — optional observe-first plan linter (defaults to `observe` mode; `--enforce` blocks on missing sections, unresolved review, >2 source-module slices, `parallel_file_overlap`, missing `bar`, and missing `## Proof`; `--strict` enforces `bar` and `## Proof` on serial plans too).
 - [`scripts/brief.py`](./scripts/brief.py) — optional strict bounded worker brief generator (`brief.py <plan.md> --slice <N>`) requiring `files` and `bar` and emitting `TASK`/`FILES`/`BAR`/`WORKSPACE`/`FILTER`/`REPORT`/`PLAN`.
+- [`bin/apiv`](./bin/apiv) + [`scripts/apiv.py`](./scripts/apiv.py) — optional structured state-machine CLI (`init`, `active`, `status`, `phase`, `slice`, `pid`, `brief`, `board`, `project`, `check`, `close`) managing `.apiv/active` and `.apiv/<slug>/state.json` on top of `plan_check.py` and `board.py`.
 - [`scripts/board.py`](./scripts/board.py) — optional zero-dependency stdlib CLI (`init`, `post`, `read`, `status`, `stall`, `done`, `watch`) with `fcntl.flock`, `os.fsync`, `O_NOFOLLOW`, bounded reads, and deterministic stall detection on `.apiv/<slug>/board.jsonl`.
 - [`scripts/viz.py`](./scripts/viz.py) — optional offline renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained `pi-console` terminal-tile Kanban + Posts wire `board.html` (`--watch` re-renders on board/plan changes; passes `design-pack verify/check --look pi-console`).
 - [`pi-extension/`](./pi-extension/README.md) — optional Pi-native live view: always-on 2-row widget above the editor for the active APIV run plus `/board [slug]` framed TUI overlay; `node --test "tests/*.test.ts"`.
-- [`tests/test_plan_check.py`](./tests/test_plan_check.py), [`tests/test_brief.py`](./tests/test_brief.py), [`tests/test_board.py`](./tests/test_board.py), [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suites for the four scripts.
+- [`tests/test_plan_check.py`](./tests/test_plan_check.py), [`tests/test_brief.py`](./tests/test_brief.py), [`tests/test_apiv.py`](./tests/test_apiv.py), [`tests/test_board.py`](./tests/test_board.py), [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suites for the five scripts.
 
 ## Working State
 

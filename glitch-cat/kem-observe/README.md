@@ -161,6 +161,9 @@ never falls back to the removed legacy trace API.
 | `diff --trace A --trace B [--skill NAME] [--json]` | Read-only alignment of two traces' steps (repeat `--trace` exactly twice; `--skill` = first matching episode only); writes nothing | Service and tracing enabled |
 | `evaluate --skill NAME --trace ID [--observation ID] [--force] [--json]` | Run the skill's registry check (argv only) and record its exit-mapped value as a trace score + ledger entry, with provenance comment | Registered skill in `eval-registry.json`; service and tracing enabled |
 | `context [last|history|diff|details] [--session S] [--limit N] [--json]` | Read-only views over the local Pi context ledger (newest row, history summaries, turn-to-turn category/item diff, per-item details) | Local `context.jsonl` or `KEM_OBSERVE_CONTEXT_LEDGER` |
+| `sessions | session <id> | show <trace|last> [--span REF] [--all] | artifact <trace|last> --span REF` | Read-only zero-daemon inspection of local Schema v1 JSONL traces (`_tools/local_traces.py` + `_tools/mcp_tags.py`); never creates files | Local `KEM_OBSERVE_HOME/traces` |
+| `mcp [--since W] [--group G] [--session S] [--harness H] [--json]` | Aggregate MCP calls, latency, errors, and timeouts across local JSONL traces | Local `KEM_OBSERVE_HOME/traces` |
+| `capture [on|off|status] | prune [--max-days D] [--max-mb M] [--dry-run]` | Toggle local `capture-disabled` kill switch; prune only `<home>/traces` and `<home>/artifacts` | Local `KEM_OBSERVE_HOME` |
 | `verify [--nonce N] [--since TIME] [--json]` | Run nonce prompt(s); query Observations API v2; return proof | Service and tracing enabled |
 | `enable [--force]` | Recover credentials from deployment env; install official plugin via CLI; write owned credentials; reload/await plugin | Initialized deployment |
 | `disable` | Remove only managed plugin/credentials; reload; preserve data/config | None |
@@ -272,9 +275,12 @@ required OpenCode proof is a real delegate turn with its own nonce.
 ```text
 glitch-cat/kem-observe/
 ├── _tools/kem_observe.py       # operator CLI
+├── _tools/local_traces.py      # zero-daemon local JSONL trace reader/pruner
+├── _tools/mcp_tags.py          # read-side MCP span classifier/aggregator
 ├── templates/                  # C1-A deployment template (separate owner)
 ├── tests/test_cli.py
 ├── tests/test_deploy.py
+├── tests/test_local_traces.py
 ├── tests/test_opencode.py
 ├── tests/test_provenance.py
 ├── SKILL.md

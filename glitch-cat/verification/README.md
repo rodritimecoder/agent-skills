@@ -1,6 +1,6 @@
 # verification — Verification Stack runner and repo harness generator
 
-Verification Stack runner and repo harness generator: prove changes like a user instead of marking your own work. Runs web CDP hands-and-eyes (trusted touch/mouse/keyboard, ARIA roles & snapshots, console/network capture), pixel diff, Storybook state crawl, and Sentry errors. Also CLI & HTTP surfaces, immutable `--from-ref` passes, `--runs N` flake checks, differential old-vs-new oracles (`diff`), and mutation self-tests (`control`). Further layers — diff-fired checks (`affected`), past-incident replay (`replay`), 8-stage lifecycle audits (`audit`), and repo-local `verify-<app>` generation (`forge` + `maintain`) — are documented in [`SKILL.md`](./SKILL.md).
+Verification Stack runner and repo harness generator: prove changes like a user instead of marking your own work. Runs web CDP hands-and-eyes (trusted touch/mouse/keyboard, ARIA roles & snapshots, console/network capture), pixel diff, Storybook state crawl, and Sentry errors. Also CLI & HTTP surfaces, immutable `--from-ref` passes, `--runs N` flake checks, differential old-vs-new oracles (`diff`), and mutation self-tests (`control`). Further layers — diff-fired checks (`affected`), past-incident replay (`replay`), 8-stage lifecycle audits (`audit`), git-tree commit gating (`check-commit`), transcript-free reviewer briefs (`review-brief`), and repo-local `verify-<app>` generation (`forge` + `maintain`) — are documented in [`SKILL.md`](./SKILL.md).
 
 ## Use
 
@@ -14,7 +14,7 @@ Entry points:
 ```
 verification/
 ├── README.md
-├── modules/ (10 entries)
+├── modules/ (13 entries)
 ├── references/
 │   ├── architecture.md
 │   ├── coverage.md

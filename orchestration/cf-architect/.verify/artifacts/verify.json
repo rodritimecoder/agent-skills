@@ -2,7 +2,7 @@
   "artifacts": ".verify/artifacts",
   "attestation": {
     "dirty": true,
-    "head_sha": "2d07e4cf",
+    "head_sha": "0d228c15",
     "pass_sha256": "912c4e027a99c1e46c1aec8fd668871aaf292fef6ecc18c112e204ab06050ba1",
     "trailer": null
   },
@@ -42,11 +42,13 @@
     }
   },
   "name": "pass",
+  "schema": 1,
   "skipped": [
     "pixels",
     "states",
     "errors"
   ],
+  "treeSha": "8c4bda1321cc59c650285a0955d8823a7097cce5",
   "unanswered": [
     "api.url \u2014 question 1: which journey, on which viewport?",
     "journey \u2014 question 1: the steps a person performs",

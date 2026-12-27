@@ -93,6 +93,9 @@ from verify_control import (
     _guard_target,
     control,
 )
+import common as gate_common
+from commit_gate import check_commit
+from review_brief import build_review_brief
 
 
 def load_pass(path: Path) -> dict:
@@ -272,14 +275,17 @@ def run_pass(config: dict, only: list[str] | None = None, port: int = 9222,
     unanswered = _unanswered(config)
     gate_full = not unanswered and not unconfigured and not skipped
     attestation = build_attestation(verdict, config, pass_label, repo=repo)
+    tree_sha = gate_common.git_tree_sha(repo or Path.cwd(), mode="auto")
 
     report = {
+        "schema": gate_common.SCHEMA_VERSION,
         "name": config.get("name", "pass"),
         "url": api.get("url") or (config.get("http") or {}).get("url"),
         "viewport": api.get("viewport"),
         "verdict": verdict,
         "gate": "full" if gate_full else "partial",
         "exit": exit_code,
+        "treeSha": tree_sha,
         "failed": failed + errored,
         "skipped": skipped,
         "unconfigured": unconfigured,
@@ -489,6 +495,23 @@ def build_parser() -> argparse.ArgumentParser:
     audit_p = sub.add_parser("audit", parents=[common],
                              help="audit a repo across all 8 Verification Stack lifecycle stages")
     audit_p.add_argument("repo", nargs="?", type=Path, default=Path("."))
+
+    commit_p = sub.add_parser("check-commit", parents=[common],
+                              help="gate commit on fresh passing verify.json matching the git tree")
+    commit_p.add_argument("--repo", type=Path, default=Path("."))
+    commit_p.add_argument("--verify-json", type=Path, default=None)
+    commit_tree = commit_p.add_mutually_exclusive_group()
+    commit_tree.add_argument("--staged", action="store_true")
+    commit_tree.add_argument("--head", action="store_true")
+
+    brief_p = sub.add_parser("review-brief", parents=[common],
+                             help="build a deterministic, transcript-free review brief and .diff file")
+    brief_p.add_argument("--repo", type=Path, default=Path("."))
+    brief_p.add_argument("--plan", type=Path, required=True)
+    brief_p.add_argument("--out", type=Path, required=True)
+    brief_p.add_argument("--base", default=None)
+    brief_p.add_argument("--logs", type=Path, default=None)
+    brief_p.add_argument("--verify-json", type=Path, default=None)
 
     return parser
 
@@ -748,6 +771,34 @@ def main(argv: list[str] | None = None) -> int:
                     print(line)
             return report["exit"]
 
+        if args.command == "check-commit":
+            report = check_commit(
+                repo=args.repo,
+                verify_json=args.verify_json,
+                staged=args.staged,
+                head=args.head,
+                tool_name="verify-app",
+            )
+            text = report["trailer"] if report["exit"] == EXIT_PASS else f"fail (exit {report['exit']}): {report['detail']}"
+            print(_json_line(report) if args.json else text)
+            return int(report["exit"])
+
+        if args.command == "review-brief":
+            report = build_review_brief(
+                repo=args.repo,
+                plan_file=args.plan,
+                out_file=args.out,
+                base=args.base,
+                logs_dir=args.logs,
+                verify_json=args.verify_json,
+            )
+            summary = f"wrote {report['out']} and {report['diffFile']} (bytes={report['diffBytes']}, logs={report['logCount']})"
+            print(_json_line(report) if args.json else summary)
+            return int(report["exit"])
+
+    except (gate_common.UsageError, gate_common.DependencyError) as exc:
+        print(f"verify.py: {exc}", file=sys.stderr)
+        return exc.exit_code
     except Dependency as exc:
         print(f"verify.py: {exc}", file=sys.stderr)
         return EXIT_DEPENDENCY

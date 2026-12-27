@@ -76,3 +76,5 @@ does not exist, or marks an `untested:` row as `pass`.
 | `audit` sdlc verify grades REVIEW.md-only and CODEOWNERS-only as partial/separate_reviewer | stack | test:test_s20_audit_sdlc_review_and_codeowners_only_verify_are_separate_partial | pass |
 | `audit` sdlc implement grades tests without mutation/property evidence as partial/code | stack | test:test_s21_audit_sdlc_tests_without_adv_is_partial_code | pass |
 | `audit` sdlc view leaves the 8-stage covered/gaps/exit semantics unchanged | stack | test:test_s22_audit_sdlc_full_fixture_preserves_top_level_semantics | pass |
+| `check-commit` verifies fresh `schema: 1` `verify.json` `treeSha` against the git tree and rejects stale staged trees | stack | test:test_s23_check_commit_gate_fresh_and_stale | pass |
+| `review-brief` emits a deterministic transcript-free review brief, `.diff` sidecar, and `review.json` schema | stack | test:test_s24_review_brief_writes_bounded_brief_and_diff | pass |

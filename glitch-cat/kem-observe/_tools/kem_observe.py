@@ -228,6 +228,40 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Back up and replace unowned Langfuse credentials.",
     )
+
+    sessions_cmd = command("sessions", "List recent sessions from local JSONL traces (read-only).")
+    sessions_cmd.add_argument("--since", default="7d")
+    sessions_cmd.add_argument("--harness", default="all")
+
+    session_cmd = command("session", "List local JSONL traces for one session (read-only).")
+    session_cmd.add_argument("id")
+    session_cmd.add_argument("--harness", default="all")
+
+    show_cmd = command("show", "Show a local JSONL trace's span table or a single span (read-only).")
+    show_cmd.add_argument("trace")
+    show_cmd.add_argument("--all", action="store_true")
+    show_cmd.add_argument("--span")
+    show_cmd.add_argument("--harness", default="all")
+
+    artifact_cmd = command("artifact", "Print local artifact file path(s) for a span (read-only).")
+    artifact_cmd.add_argument("trace")
+    artifact_cmd.add_argument("--span", required=True)
+    artifact_cmd.add_argument("--harness", default="all")
+
+    mcp_cmd = command("mcp", "Aggregate MCP calls, latency, and timeouts across local traces (read-only).")
+    mcp_cmd.add_argument("--since", default="7d")
+    mcp_cmd.add_argument("--group")
+    mcp_cmd.add_argument("--harness", default="all")
+    mcp_cmd.add_argument("--session")
+
+    capture_cmd = command("capture", "Inspect or toggle the local trace capture kill switch.")
+    capture_cmd.add_argument("action", nargs="?", default="status", choices=("on", "off", "status"))
+
+    prune_cmd = command("prune", "Delete old/oversized local trace and artifact files only.")
+    prune_cmd.add_argument("--max-days", type=int, default=30)
+    prune_cmd.add_argument("--max-mb", type=float, default=500)
+    prune_cmd.add_argument("--dry-run", action="store_true")
+
     return parser
 
 
@@ -684,6 +718,40 @@ def _evaluate_result(
     return {**recorded, "check": check}
 
 
+def _span_artifact_entries(span: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = span.get("artifacts")
+    if not isinstance(raw, list):
+        return []
+    entries: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        raw_path = item.get("path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            continue
+        entries.append(
+            {
+                "role": item.get("role") or "artifact",
+                "path": raw_path,
+                "sha256": item.get("sha256"),
+                "bytes": item.get("bytes"),
+                "exists": os.path.lexists(Path(raw_path)),
+            }
+        )
+    return entries
+
+
+def _annotate_span_with_mcp(span: dict[str, Any], mcp_tags: Any) -> dict[str, Any]:
+    if mcp_tags is None:
+        return span
+    tag = mcp_tags.classify_span(span)
+    if tag is None:
+        return span
+    annotated = dict(span)
+    annotated["mcp"] = tag
+    return annotated
+
+
 def _dispatch(
     args: argparse.Namespace,
     deploy: Any,
@@ -694,6 +762,8 @@ def _dispatch(
     evaluate_module: Any = None,
     diff_module: Any = None,
     context_module: Any = None,
+    trace_store_module: Any = None,
+    mcp_tags_module: Any = None,
 ) -> dict[str, Any]:
     command = args.command
     if command == "setup":
@@ -829,6 +899,89 @@ def _dispatch(
     if command == "enable":
         credentials = _invoke(deploy.credentials)
         return _invoke(opencode.configure, credentials, force=args.force)
+    if command in ("sessions", "session", "show", "artifact", "mcp", "capture", "prune"):
+        if trace_store_module is None:
+            raise CliError(3, "missing local_traces module; reinstall or repair kem-observe")
+        if command == "sessions":
+            traces = trace_store_module.load_traces(since=args.since, harness=args.harness)
+            sessions = trace_store_module.list_sessions(traces)
+            return {"since": args.since, "harness": args.harness, "count": len(sessions), "sessions": sessions}
+        if command == "session":
+            traces = trace_store_module.load_traces(harness=args.harness, session=args.id)
+            if not traces:
+                raise trace_store_module.ObserveMissingError(f"session not found: {args.id}")
+            compact = [{k: v for k, v in t.items() if k != "spans"} for t in traces]
+            return {"sessionId": args.id, "harness": args.harness, "count": len(compact), "traces": compact}
+        if command == "show":
+            traces = trace_store_module.load_traces(harness=args.harness)
+            trace = trace_store_module.resolve_trace(traces, args.trace)
+            if args.span is not None:
+                idx, span = trace_store_module.resolve_span(trace["spans"], args.span)
+                return {
+                    "traceId": trace["traceId"],
+                    "spanIndex": idx,
+                    "span": _annotate_span_with_mcp(span, mcp_tags_module),
+                }
+            annotated = dict(trace)
+            annotated["spans"] = [_annotate_span_with_mcp(span, mcp_tags_module) for span in trace.get("spans") or []]
+            if not args.all and len(annotated["spans"]) > 37:
+                annotated["truncated"] = len(annotated["spans"]) - 37
+                annotated["spans"] = annotated["spans"][:37]
+            return {"trace": annotated}
+        if command == "artifact":
+            traces = trace_store_module.load_traces(harness=args.harness)
+            trace = trace_store_module.resolve_trace(traces, args.trace)
+            idx, span = trace_store_module.resolve_span(trace["spans"], args.span)
+            entries = _span_artifact_entries(span)
+            if not entries:
+                raise trace_store_module.ObserveMissingError(
+                    f"no artifacts recorded for trace {trace['traceId']} span #{idx} ({span.get('spanId')})"
+                )
+            return {
+                "traceId": trace["traceId"],
+                "spanIndex": idx,
+                "spanId": span.get("spanId"),
+                "artifacts": entries,
+            }
+        if command == "mcp":
+            if mcp_tags_module is None:
+                raise CliError(3, "missing mcp_tags module; reinstall or repair kem-observe")
+            home = trace_store_module.observe_home()
+            if not os.path.lexists(home):
+                raise trace_store_module.ObserveMissingError(f"observe home not found: {home}")
+            if home.is_symlink():
+                raise trace_store_module.ObserveError(f"refusing symlink observe home: {home}")
+            traces = trace_store_module.load_traces(
+                home=home,
+                since=args.since,
+                harness=args.harness,
+                session=args.session,
+            )
+            return mcp_tags_module.aggregate_traces(
+                traces,
+                group=args.group,
+                since=args.since,
+                harness=args.harness,
+            )
+        if command == "capture":
+            if args.action == "status":
+                flag = trace_store_module.capture_flag_path()
+                env_disabled = os.environ.get("KEM_OBSERVE_CAPTURE") == "0"
+                flag_exists = os.path.lexists(flag)
+                return {
+                    "home": str(trace_store_module.observe_home()),
+                    "enabled": (not env_disabled) and (not flag_exists),
+                    "flagPath": str(flag),
+                    "flagExists": flag_exists,
+                    "envDisabled": env_disabled,
+                }
+            return trace_store_module.set_capture(args.action == "on")
+        if command == "prune":
+            return trace_store_module.prune(
+                max_days=args.max_days,
+                max_mb=args.max_mb,
+                dry_run=bool(args.dry_run),
+            )
     raise CliError(EXIT_USAGE, f"unknown command: {command}")
 
 
@@ -1029,6 +1182,8 @@ def main(
     evaluate: Any = None,
     diff: Any = None,
     context: Any = None,
+    trace_store: Any = None,
+    mcp_tags: Any = None,
     run_prompt: Callable[[str], dict[str, Any]] | None = None,
     open_url: Callable[[str], bool] | None = None,
     stdout: Any = None,
@@ -1059,6 +1214,13 @@ def main(
             "verify": ("deploy",),
             "disable": ("opencode",),
             "enable": ("deploy", "opencode"),
+            "sessions": ("local_traces",),
+            "session": ("local_traces",),
+            "show": ("local_traces", "mcp_tags"),
+            "artifact": ("local_traces",),
+            "mcp": ("local_traces", "mcp_tags"),
+            "capture": ("local_traces",),
+            "prune": ("local_traces",),
         }[args.command]
         deploy_module = deploy if deploy is not None else (_load_module("deploy") if "deploy" in needed else None)
         opencode_module = (
@@ -1075,6 +1237,16 @@ def main(
             if context is not None
             else (_load_module("context") if "context" in needed else None)
         )
+        trace_store_module = (
+            trace_store
+            if trace_store is not None
+            else (_load_module("local_traces") if "local_traces" in needed else None)
+        )
+        mcp_tags_module = (
+            mcp_tags
+            if mcp_tags is not None
+            else (_load_module("mcp_tags") if "mcp_tags" in needed else None)
+        )
         data = _dispatch(
             args,
             deploy_module,
@@ -1084,6 +1256,8 @@ def main(
             evaluate_module=evaluate_module,
             diff_module=diff_module,
             context_module=context_module,
+            trace_store_module=trace_store_module,
+            mcp_tags_module=mcp_tags_module,
         )
     except CliError as exc:
         code = exc.code

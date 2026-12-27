@@ -91,6 +91,8 @@ Layer this append-only board only when a reviewed `.apiv/<slug>.md` plan dispatc
 
 **Live views:** `python3 glitch-cat/kem-apiv-loop/scripts/viz.py <board.jsonl> [--plan .apiv/<slug>.md] [-o board.html] [--watch [--interval 1.0]]` renders a self-contained offline `pi-console` terminal-tile Kanban + Posts wire (resizable `.pc-win`, `1`/`2`/`3` = 80/100/120 cols, roster `o`, `↑↓`/`enter`/`f`/`p`/`r`). `pi-extension/` adds the Pi-native always-on 2-row widget and `/board [slug]` TUI overlay, reading `.apiv/active`, `.apiv/<slug>.md`, and `.apiv/<slug>/board.jsonl`; install with `ln -sfn ~/src/my-agent-skills/glitch-cat/kem-apiv-loop/pi-extension ~/.pi/agent/extensions/kem-team-board`.
 
+**Optional structured state CLI:** `glitch-cat/kem-apiv-loop/bin/apiv` (`scripts/apiv.py`) manages `.apiv/active` and `.apiv/<slug>/state.json` (`init`, `active`, `status`, `phase`, `slice`, `pid`, `brief`, `board`, `project`, `check`, `close`) on top of `plan_check.py` and `board.py` when a harness wants structured state instead of plain `.apiv/<slug>.md`.
+
 **Deterministic gates under the board:** `guard-hooks check-comments --diff /dev/stdin`, `python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json`, and repo `ci_gate` / `scripts/after-skill-change.sh`. Prose rules drift; only the Lead commits, with `Verified-by: <cmd|skill>`.
 
 **Per-harness wake bindings** (do not fake zero-cost waits where none exist):
