@@ -17,6 +17,7 @@ EXIT_OK = 0
 EXIT_FAIL = 1
 EXIT_USAGE = 2
 
+AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9._-])@([a-zA-Z0-9][a-zA-Z0-9_-]*)")
 SLICE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s+(.+)$")
 LEAD_NAMES = frozenset({"lead", "coordinator", "conductor", "orchestrator"})
@@ -26,10 +27,26 @@ PREVIEW_LEN = 140
 
 
 class BoardError(Exception):
-    def __init__(self, message: str, exit_code: int = EXIT_FAIL):
+    def __init__(
+        self,
+        message: str,
+        exit_code: int = EXIT_FAIL,
+        payload: dict[str, Any] | None = None,
+    ):
         super().__init__(message)
         self.message = message
         self.exit_code = exit_code
+        self.payload = payload
+
+
+def normalize_agent(raw: str) -> str:
+    cleaned = raw.strip().lstrip("@").lower()
+    if not AGENT_RE.match(cleaned):
+        raise BoardError(
+            f"invalid agent name {raw!r}: use 1-32 chars [a-z0-9_-] starting with [a-z0-9]",
+            exit_code=EXIT_USAGE,
+        )
+    return cleaned
 
 
 def parse_mentions(text: str) -> list[str]:
@@ -37,7 +54,7 @@ def parse_mentions(text: str) -> list[str]:
     mentions: list[str] = []
     for match in MENTION_RE.finditer(text):
         token = match.group(1).lower()
-        if token not in seen:
+        if AGENT_RE.match(token) and token not in seen:
             seen.add(token)
             mentions.append(token)
     return mentions
@@ -83,9 +100,11 @@ def _preview(text: str, max_len: int = PREVIEW_LEN) -> str:
 def _agent_states(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     by_agent: dict[str, dict[str, Any]] = {}
     for entry in entries:
-        agent = str(entry["agent"])
-        seq = entry.get("seq", 0)
-        ts = entry.get("ts", "")
+        agent = str(entry.get("agent", ""))
+        if not agent:
+            continue
+        seq = int(entry.get("seq", 0))
+        ts = str(entry.get("ts", ""))
         done = bool(entry.get("done", False))
         current = by_agent.get(agent)
         if current is None:
@@ -119,12 +138,23 @@ def init_board(board_path: str | Path) -> dict[str, Any]:
     return {"ok": True, "path": str(board_path), "head": head}
 
 
-def atomic_post(board_path: str | Path, agent: str, text: str, force_done: bool = False) -> dict[str, Any]:
-    clean_agent = agent.strip()
-    if not clean_agent:
-        raise BoardError("--from must be non-empty", exit_code=EXIT_USAGE)
+def atomic_post(
+    board_path: str | Path,
+    agent: str,
+    text: str,
+    force_done: bool = False,
+    *,
+    strict_agent: bool = False,
+) -> dict[str, Any]:
+    if strict_agent:
+        clean_agent = normalize_agent(agent)
+    else:
+        clean_agent = agent.strip()
+        if not clean_agent:
+            raise BoardError("--from must be non-empty", exit_code=EXIT_USAGE)
     if not text or not text.strip():
         raise BoardError("--text must be non-empty", exit_code=EXIT_USAGE)
+    clean_text = text.strip() if strict_agent else text
     path = Path(board_path)
     _ensure_not_symlink(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -138,9 +168,9 @@ def atomic_post(board_path: str | Path, agent: str, text: str, force_done: bool 
                 "seq": last_seq + 1,
                 "ts": datetime.now(timezone.utc).isoformat(),
                 "agent": clean_agent,
-                "mentions": parse_mentions(text),
-                "done": True if force_done else ("[done]" in text.lower()),
-                "text": text,
+                "mentions": parse_mentions(clean_text),
+                "done": True if force_done else ("[done]" in clean_text.lower()),
+                "text": clean_text,
             }
             handle.seek(0, os.SEEK_END)
             handle.write(json.dumps(record) + "\n")
@@ -149,6 +179,15 @@ def atomic_post(board_path: str | Path, agent: str, text: str, force_done: bool 
             return record
         finally:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def append_message(
+    board_path: str | Path,
+    sender: str,
+    text: str,
+    force_done: bool = False,
+) -> dict[str, Any]:
+    return atomic_post(board_path, sender, text, force_done=force_done, strict_agent=True)
 
 
 def read_entries(board_path: str | Path) -> list[dict[str, Any]]:
@@ -187,7 +226,7 @@ def read_board(
     head = max((entry["seq"] for entry in entries), default=0)
     filtered = [entry for entry in entries if entry["seq"] > since]
     if mentions is not None:
-        target = mentions.strip().lstrip("@").lower()
+        target = normalize_agent(mentions)
         filtered = [
             entry
             for entry in filtered
@@ -221,6 +260,7 @@ def read_board(
         used += add_len
 
     return {
+        "ok": True,
         "head": head,
         "total": len(entries),
         "matched": matched,
@@ -257,6 +297,8 @@ def board_status(board_path: str | Path) -> dict[str, Any]:
     waiting_on = sorted(target for target, count in unanswered.items() if count > 0)
 
     return {
+        "ok": True,
+        "path": str(board_path),
         "head": head,
         "total": len(entries),
         "agents": agents,
@@ -285,24 +327,58 @@ def _find_cycles(edges: dict[str, set[str]]) -> list[list[str]]:
     return cycles
 
 
-def detect_stall(board_path: str | Path, slices: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def detect_stall(
+    board_path: str | Path,
+    context: dict[str, Any] | list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     entries = read_entries(board_path)
     head = max((entry["seq"] for entry in entries), default=0)
     agents = _agent_states(entries)
     last_seq_by_agent = {info["agent"].lower(): info["last_seq"] for info in agents}
     known_agents = set(last_seq_by_agent)
-    open_slices = [item for item in (slices or []) if not item.get("done")]
+
+    state: dict[str, Any] | None = context if isinstance(context, dict) else None
+    if state is not None:
+        slices = [item for item in state.get("slices", []) if isinstance(item, dict)]
+        for item in slices:
+            if item.get("owner"):
+                owner = str(item["owner"]).strip().lstrip("@").lower()
+                if AGENT_RE.match(owner):
+                    known_agents.add(owner)
+        open_slices = [item for item in slices if item.get("status") != "done"]
+    else:
+        slices = context if isinstance(context, list) else []
+        open_slices = [item for item in slices if isinstance(item, dict) and not item.get("done")]
+
     findings: list[dict[str, Any]] = []
+    if state is not None:
+        cap_slices = [
+            item.get("id")
+            for item in slices
+            if item.get("repairCapReached") and item.get("status") != "done"
+        ]
+        if state.get("repairCapReached") or cap_slices:
+            findings.append(
+                {
+                    "kind": "repair_cap",
+                    "target": "lead",
+                    "slices": cap_slices,
+                    "detail": (
+                        f"repair cap reached (slices={cap_slices or 'run'}); "
+                        "stop patching and reopen align"
+                    ),
+                }
+            )
 
     if not entries:
         return {
             "ok": True,
             "path": str(board_path),
             "head": 0,
-            "stalled": False,
-            "dormant": not open_slices,
-            "reason": "empty_board",
-            "findings": [],
+            "stalled": bool(findings),
+            "dormant": not findings and not open_slices,
+            "reason": "repair_cap" if findings else "empty_board",
+            "findings": findings,
         }
 
     latest = entries[-1]
@@ -312,7 +388,7 @@ def detect_stall(board_path: str | Path, slices: list[dict[str, Any]] | None = N
         and bool(latest.get("done", False))
         and not latest.get("mentions")
     )
-    if latest_is_final_done:
+    if latest_is_final_done and not findings:
         return {
             "ok": True,
             "path": str(board_path),
@@ -401,6 +477,45 @@ def detect_stall(board_path: str | Path, slices: list[dict[str, Any]] | None = N
     }
 
 
+def board_summary_line(
+    board_path: str | Path,
+    context: dict[str, Any] | list[dict[str, Any]] | None = None,
+) -> str | None:
+    path = Path(board_path)
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        status = board_status(path)
+        stall = detect_stall(path, context)
+    except BoardError:
+        return "board: unreadable"
+    unanswered = int(status.get("unanswered_total", 0))
+    tag = "dormant" if stall["dormant"] else ("stalled" if stall["stalled"] else "active")
+    return f"board: head={status['head']} agents={len(status['agents'])} unanswered={unanswered} ({tag})"
+
+
+def format_read_text(result: dict[str, Any]) -> str:
+    lines = [f"#{entry['seq']} @{entry['agent']}: {entry['text']}" for entry in result["messages"]]
+    if not lines:
+        lines.append(f"(no messages; head={result['head']})")
+    if result["truncated"]:
+        lines.append(
+            f"...[truncated; head={result['head']} total={result['total']} file={result['path']}]"
+        )
+    return "\n".join(lines)
+
+
+def format_status_text(result: dict[str, Any]) -> str:
+    lines = [f"head: {result['head']} total: {result['total']}"]
+    for info in result["agents"]:
+        state = "done" if info["done"] else "active"
+        extra = f" unanswered={info['unanswered_mentions']}" if info["unanswered_mentions"] else ""
+        lines.append(f"@{info['agent']} last_seq={info['last_seq']} last_ts={info['last_ts']} {state}{extra}")
+    if result.get("waiting_on"):
+        lines.append("waiting_on: " + ", ".join(f"@{name}" for name in result["waiting_on"]))
+    return "\n".join(lines)
+
+
 def format_stall_text(result: dict[str, Any]) -> str:
     if result["dormant"]:
         return f"DORMANT (head={result['head']}): {result['reason']}"
@@ -456,13 +571,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result))
     else:
-        print(f"head: {result['head']} total: {result['total']}")
-        for info in result["agents"]:
-            state = "done" if info["done"] else "active"
-            extra = f" unanswered={info['unanswered_mentions']}" if info["unanswered_mentions"] else ""
-            print(f"@{info['agent']} last_seq={info['last_seq']} last_ts={info['last_ts']} {state}{extra}")
-        if result["waiting_on"]:
-            print("waiting_on: " + ", ".join(f"@{name}" for name in result["waiting_on"]))
+        print(format_status_text(result))
     return EXIT_OK
 
 

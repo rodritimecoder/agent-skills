@@ -389,6 +389,33 @@ class TestBoardCLI(unittest.TestCase):
         self.assertEqual(sym.returncode, 1)
         self.assertIn("symlink", sym.stderr)
 
+    def test_library_api_normalize_summary_and_state_stall(self):
+        sys.path.insert(0, str(SCRIPT_PATH.parent))
+        try:
+            import board
+        finally:
+            sys.path.pop(0)
+
+        self.assertEqual(board.normalize_agent("@S1-Auth"), "s1-auth")
+        with self.assertRaises(board.BoardError):
+            board.normalize_agent("bad name!")
+
+        lib_board = Path(self.tmpdir.name) / "lib.jsonl"
+        board.init_board(lib_board)
+        rec = board.append_message(lib_board, "@S1-Auth", "@Verifier ready")
+        self.assertEqual(rec["agent"], "s1-auth")
+        self.assertEqual(rec["mentions"], ["verifier"])
+        self.assertEqual(
+            board.board_summary_line(lib_board, {"slices": [{"id": 1, "status": "in_progress", "owner": "s1-auth"}]}),
+            "board: head=1 agents=1 unanswered=1 (stalled)",
+        )
+        cap = board.detect_stall(
+            lib_board,
+            {"repairCapReached": True, "slices": [{"id": 1, "status": "failed", "repairCapReached": True}]},
+        )
+        self.assertTrue(cap["stalled"])
+        self.assertTrue(any(f["kind"] == "repair_cap" for f in cap["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

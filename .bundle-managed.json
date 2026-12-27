@@ -37,6 +37,7 @@
     "orchestration/gemini-studio",
     "orchestration/github-architect",
     "orchestration/isolate-run",
+    "orchestration/mcp-mounts",
     "orchestration/readme-check",
     "orchestration/subagent-spaces"
   ]

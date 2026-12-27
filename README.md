@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**39 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**40 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with shelf-mode harness skill loading, native Code Mode, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -67,12 +67,13 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`doc-layout`](multimodal/doc-layout/SKILL.md) — Complex/multi-column PDFs -> structured Markdown.
 - [`ocr-cli`](multimodal/ocr-cli/SKILL.md) — Local OCR hub: images/PDFs/slides -> Markdown (:8082).
 
-### `orchestration/` (6)
+### `orchestration/` (7)
 
 - [`cf-architect`](orchestration/cf-architect/SKILL.md) — Cloudflare architecture, deployment, tunnels, budget.
 - [`gemini-studio`](orchestration/gemini-studio/SKILL.md) — Gemini AI Studio hosted inference, embeddings, sandbox.
 - [`github-architect`](orchestration/github-architect/SKILL.md) — Git/GitHub hygiene: guarded commits, sync, privacy.
 - [`isolate-run`](orchestration/isolate-run/SKILL.md) — Capability-gated Deno isolate for untrusted JS/TS.
+- [`mcp-mounts`](orchestration/mcp-mounts/SKILL.md) — Manage mcpfs FUSE mounts, search, help, and calls.
 - [`readme-check`](orchestration/readme-check/SKILL.md) — Check READMEs for broken links, drift, stale rows.
 - [`subagent-spaces`](orchestration/subagent-spaces/SKILL.md) — Rootless Podman sandboxes for untrusted/parallel runs.
 <!-- skills:end -->
