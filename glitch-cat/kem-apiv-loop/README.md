@@ -6,11 +6,12 @@ Pure-Markdown **Align -> Plan -> Implement -> Verify** loop grounded in Kem Glit
 
 - [`SKILL.md`](./SKILL.md) — single-screen APIV loop (skip for trivial fixes; fast default cuts disjoint vertical slices and runs ready slices in parallel, verifying finished branches in parallel before ordered `Verified-by:` Lead commits, serial only for shared-file/dependency chains per Artefact 17 §5, with independent Reviewer, swarm-aligned wake etiquette, and the optional shared board protocol).
 - [`SOURCES.md`](./SOURCES.md) — provenance table mapping loop and board mechanics to Kem's vault notes and operator decisions.
-- [`scripts/plan_check.py`](./scripts/plan_check.py) — optional observe-first plan linter (defaults to `observe` mode; pass `--enforce` to block on missing required sections, unresolved review section, or >2 source-module slices).
-- [`scripts/board.py`](./scripts/board.py) — optional zero-dependency stdlib CLI (`init`, `post`, `read`, `status`, `done`, `watch`) with `fcntl.flock` + `os.fsync` on `.apiv/<slug>/board.jsonl`.
+- [`scripts/plan_check.py`](./scripts/plan_check.py) — optional observe-first plan linter (defaults to `observe` mode; `--enforce` blocks on missing sections, unresolved review, >2 source-module slices, `parallel_file_overlap`, missing `bar`, and missing `## Proof`; `--strict` enforces `bar` and `## Proof` on serial plans too).
+- [`scripts/brief.py`](./scripts/brief.py) — optional strict bounded worker brief generator (`brief.py <plan.md> --slice <N>`) requiring `files` and `bar` and emitting `TASK`/`FILES`/`BAR`/`WORKSPACE`/`FILTER`/`REPORT`/`PLAN`.
+- [`scripts/board.py`](./scripts/board.py) — optional zero-dependency stdlib CLI (`init`, `post`, `read`, `status`, `stall`, `done`, `watch`) with `fcntl.flock`, `os.fsync`, `O_NOFOLLOW`, bounded reads, and deterministic stall detection on `.apiv/<slug>/board.jsonl`.
 - [`scripts/viz.py`](./scripts/viz.py) — optional offline renderer turning `board.jsonl` (+ optional `--plan <plan.md>`) into a self-contained `pi-console` terminal-tile Kanban + Posts wire `board.html` (`--watch` re-renders on board/plan changes; passes `design-pack verify/check --look pi-console`).
 - [`pi-extension/`](./pi-extension/README.md) — optional Pi-native live view: always-on 2-row widget above the editor for the active APIV run plus `/board [slug]` framed TUI overlay; `node --test "tests/*.test.ts"`.
-- [`tests/test_plan_check.py`](./tests/test_plan_check.py), [`tests/test_board.py`](./tests/test_board.py), [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suites for the three scripts.
+- [`tests/test_plan_check.py`](./tests/test_plan_check.py), [`tests/test_brief.py`](./tests/test_brief.py), [`tests/test_board.py`](./tests/test_board.py), [`tests/test_viz.py`](./tests/test_viz.py) — stdlib `unittest` suites for the four scripts.
 
 ## Working State
 
@@ -25,6 +26,8 @@ python3 glitch-cat/kem-apiv-loop/scripts/board.py post "$BOARD" --from lead --te
 python3 glitch-cat/kem-apiv-loop/scripts/board.py read "$BOARD" --since 0 --mentions builder-a --json
 python3 glitch-cat/kem-apiv-loop/scripts/board.py done "$BOARD" --from builder-a --summary "slice 1 green"
 python3 glitch-cat/kem-apiv-loop/scripts/board.py status "$BOARD" --json
+python3 glitch-cat/kem-apiv-loop/scripts/board.py stall "$BOARD" --plan .apiv/my-task.md
+python3 glitch-cat/kem-apiv-loop/scripts/brief.py .apiv/my-task.md --slice 1
 python3 glitch-cat/kem-apiv-loop/scripts/board.py watch "$BOARD" --plan .apiv/my-task.md
 python3 glitch-cat/kem-apiv-loop/scripts/viz.py "$BOARD" --plan .apiv/my-task.md -o .apiv/my-task/board.html
 # live watch: re-renders board.html on board/plan change; open it in a browser

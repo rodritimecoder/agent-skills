@@ -304,6 +304,95 @@ Trigger findings.
             self.assertTrue(enf_by_name["clean.md"]["ok"])
             self.assertFalse(enf_by_name["broad.md"]["ok"])
 
+    def test_parallel_overlap_missing_bar_missing_proof_and_strict(self) -> None:
+        good_parallel = f"""{H1} demo
+
+{H2} Goal
+Ship parallel slices.
+
+{H2} How it runs
+Parallel disjoint slices.
+
+{H2} Slices
+- [ ] 1. src/a.py — feat A | `pytest tests/test_a.py` (parallel: yes — disjoint)
+- [ ] 2. src/b.py — feat B | `pytest tests/test_b.py` (parallel: yes — disjoint)
+
+{H2} Proof (mutations)
+- Flip return in src/a.py -> must fail tests/test_a.py
+
+{H2} Progress
+- planned
+
+{H2} Review
+- Approved; no open items.
+"""
+        bad_parallel = f"""{H1} demo
+
+{H2} Goal
+Ship.
+
+{H2} How it runs
+Parallel.
+
+{H2} Slices
+- [ ] 1. src/a.py, src/shared.py — feat A | pytest tests/test_a.py (parallel: yes)
+- [ ] 2. src/b.py, src/shared.py — feat B (parallel: yes)
+
+{H2} Proof
+- TBD
+
+{H2} Progress
+- planned
+
+{H2} Review
+- No open issues.
+"""
+        table_parallel = f"""{H2} Goal
+ok
+{H2} How it runs
+ok
+{H2} Slices
+| Slice | Files | Bar | Parallel |
+| --- | --- | --- | --- |
+| 1 | src/a.py, tests/test_shared.py | `pytest a` | yes |
+| 2 | src/b.py, tests/test_shared.py | | yes |
+{H2} Proof
+- break a -> fail a
+{H2} Progress
+ok
+{H2} Review
+- No open issues.
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            good = write_plan(tmp, "good.md", good_parallel)
+            bad = write_plan(tmp, "bad.md", bad_parallel)
+            table = write_plan(tmp, "table.md", table_parallel)
+            serial = write_plan(tmp, "serial.md", CLEAN_PLAN)
+
+            ok = run_cli("--enforce", "--strict", "--json", str(good))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+
+            bad_res = run_cli("--enforce", "--json", str(bad))
+            self.assertEqual(bad_res.returncode, 1)
+            bad_codes = {f["code"] for f in json.loads(bad_res.stdout)["files"][0]["findings"]}
+            self.assertIn("parallel_file_overlap", bad_codes)
+            self.assertIn("missing_bar", bad_codes)
+            self.assertIn("missing_proof", bad_codes)
+
+            table_res = run_cli("--enforce", "--json", str(table))
+            self.assertEqual(table_res.returncode, 1)
+            table_codes = {f["code"] for f in json.loads(table_res.stdout)["files"][0]["findings"]}
+            self.assertIn("parallel_file_overlap", table_codes)
+            self.assertIn("missing_bar", table_codes)
+
+            serial_strict = run_cli("--enforce", "--strict", "--json", str(serial))
+            self.assertEqual(serial_strict.returncode, 1)
+            strict_codes = {
+                f["code"] for f in json.loads(serial_strict.stdout)["files"][0]["findings"]
+            }
+            self.assertIn("missing_bar", strict_codes)
+            self.assertIn("missing_proof", strict_codes)
+
 
 if __name__ == "__main__":
     unittest.main()

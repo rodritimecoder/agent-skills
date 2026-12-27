@@ -2,6 +2,7 @@
 
 Defaults to observe mode (exit 0 while reporting what would block).
 Pass --enforce or --mode enforce to exit 1 when findings exist.
+Pass --strict to require bar commands and ## Proof entries on serial plans too.
 """
 
 from __future__ import annotations
@@ -9,9 +10,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Any
 
 CODE_EXTENSIONS = (
@@ -60,6 +61,12 @@ TABLE_SEP_RE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
 DOC_EXTENSIONS = (".md", ".txt")
 TEST_BASENAME_RE = re.compile(r"^(?:test_.*|.*_test\.[^.]+|.*\.test\.[^.]+|.*\.spec\.[^.]+)$")
 
+PARALLEL_YES_RE = re.compile(r"\bparallel\s*[:=]\s*yes\b", re.IGNORECASE)
+BAR_FIELD_RE = re.compile(r"\bbar\s*[:=]\s*(?!tbd\b|todo\b|-?(?:\s|$))\S", re.IGNORECASE)
+TRAILING_PARALLEL_RE = re.compile(r"\(\s*parallel\s*[:=].*?\)\s*$", re.IGNORECASE)
+PROOF_HEADING_RE = re.compile(r"^proof(?:\s*\(.*\))?\b")
+PLACEHOLDER_BAR_VALUES = frozenset({"", "-", "tbd", "todo", "none", "n/a"})
+
 REQUIRED_SECTIONS = (
     ("Goal", re.compile(r"^goal(?:\s+and\s+done)?\b")),
     ("How it runs", re.compile(r"^how\s+it\s+runs\b")),
@@ -92,6 +99,87 @@ def _extract_source_modules(lines: list[str]) -> set[str]:
             if not _is_test_or_doc(candidate):
                 modules.add(candidate)
     return modules
+
+
+def _extract_code_paths(lines: list[str]) -> set[str]:
+    paths: set[str] = set()
+    for line in lines:
+        for match in SOURCE_PATH_RE.finditer(line):
+            candidate = match.group(1).lstrip("./")
+            if not candidate.lower().endswith(DOC_EXTENSIONS):
+                paths.add(candidate)
+    return paths
+
+
+def _parse_table_cells(row: str) -> list[str]:
+    trimmed = row.strip()
+    if trimmed.startswith("|"):
+        trimmed = trimmed[1:]
+    if trimmed.endswith("|"):
+        trimmed = trimmed[:-1]
+    return [cell.strip() for cell in trimmed.split("|")]
+
+
+def _extract_bar_value(body: list[str], table_headers: list[str] | None = None) -> str:
+    if table_headers:
+        cells = _parse_table_cells(body[0])
+        for idx, header in enumerate(table_headers):
+            if header == "bar" and idx < len(cells):
+                val = TRAILING_PARALLEL_RE.sub("", cells[idx]).strip().strip("`")
+                return "" if val.lower() in PLACEHOLDER_BAR_VALUES else val
+    for line in body:
+        match = re.search(r"\bbar\s*[:=]\s*(.+)", line, re.IGNORECASE)
+        if match:
+            val = TRAILING_PARALLEL_RE.sub("", match.group(1)).strip().strip("`")
+            if val.lower() not in PLACEHOLDER_BAR_VALUES:
+                return val
+        if "|" in line and not line.strip().startswith("|"):
+            rhs = line.split("|", 1)[1]
+            cleaned = TRAILING_PARALLEL_RE.sub("", rhs).strip().strip("`")
+            if cleaned.lower() not in PLACEHOLDER_BAR_VALUES:
+                return cleaned
+    return ""
+
+
+def _slice_has_bar(body: list[str], table_headers: list[str] | None = None) -> bool:
+    if table_headers:
+        return bool(_extract_bar_value(body, table_headers))
+    for line in body:
+        if BAR_FIELD_RE.search(line):
+            return True
+        if "|" in line and not line.strip().startswith("|"):
+            rhs = line.split("|", 1)[1]
+            cleaned = TRAILING_PARALLEL_RE.sub("", rhs).strip().strip("`").lower()
+            if cleaned not in PLACEHOLDER_BAR_VALUES:
+                return True
+    return False
+
+
+def _slice_is_parallel(body: list[str], table_headers: list[str] | None = None) -> bool:
+    if table_headers:
+        cells = _parse_table_cells(body[0])
+        for idx, header in enumerate(table_headers):
+            if header == "parallel" and idx < len(cells):
+                if cells[idx].strip().lower() in ("yes", "true", "1"):
+                    return True
+    return any(PARALLEL_YES_RE.search(line) for line in body)
+
+
+def _has_proof_entries(sections: list[tuple[int, int, str, str, int]], lines: list[str]) -> bool:
+    proof_sections = [s for s in sections if PROOF_HEADING_RE.match(s[3])]
+    for _, start_idx, _, _, end_idx in proof_sections:
+        in_fence = False
+        for idx in range(start_idx + 1, end_idx):
+            line = lines[idx]
+            if line.lstrip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            stripped = re.sub(r"^\s*[-*]\s*(?:\[[ xX]\]\s*)?", "", line).strip()
+            if stripped and stripped.lower() not in PLACEHOLDER_BAR_VALUES and not TODO_RE.search(stripped):
+                return True
+    return False
 
 
 def _finding(code: str, message: str, line: int | None = None) -> dict[str, Any]:
@@ -139,17 +227,20 @@ def _line_unresolved_marker(line: str) -> str | None:
     return None
 
 
-def _split_slices(section_lines: list[tuple[int, str]]) -> list[tuple[int, list[str]]]:
-    slices: list[tuple[int, list[str]]] = []
+def _split_slices(
+    section_lines: list[tuple[int, str]],
+) -> list[tuple[int, list[str], list[str] | None]]:
+    slices: list[tuple[int, list[str], list[str] | None]] = []
     current_line: int | None = None
     current_body: list[str] = []
     in_fence = False
     table_seen = False
+    table_headers: list[str] | None = None
 
     def flush() -> None:
         nonlocal current_line, current_body
         if current_line is not None and current_body:
-            slices.append((current_line, current_body))
+            slices.append((current_line, current_body, None))
         current_line = None
         current_body = []
 
@@ -164,6 +255,7 @@ def _split_slices(section_lines: list[tuple[int, str]]) -> list[tuple[int, list[
         if re.match(r"^###\s+", text):
             flush()
             table_seen = False
+            table_headers = None
             current_line = line_no
             current_body = [text]
             continue
@@ -174,12 +266,14 @@ def _split_slices(section_lines: list[tuple[int, str]]) -> list[tuple[int, list[
                 continue
             if not table_seen:
                 table_seen = True
+                table_headers = [cell.lower() for cell in _parse_table_cells(stripped)]
                 continue
             flush()
-            slices.append((line_no, [text]))
+            slices.append((line_no, [text], table_headers))
             continue
 
         table_seen = False
+        table_headers = None
         if SLICE_LIST_START_RE.match(text):
             flush()
             current_line = line_no
@@ -191,7 +285,7 @@ def _split_slices(section_lines: list[tuple[int, str]]) -> list[tuple[int, list[
     return slices
 
 
-def check_plan_text(text: str) -> list[dict[str, Any]]:
+def check_plan_text(text: str, *, strict: bool = False) -> list[dict[str, Any]]:
     """Validate plan markdown content and return structured findings."""
     lines = text.splitlines()
     sections = _iter_sections(lines)
@@ -205,7 +299,9 @@ def check_plan_text(text: str) -> list[dict[str, Any]]:
             )
 
     review_sections = [
-        s for s in sections if "review" in s[3] or (re.search(r"(?:§\s*7|\b7\.)", s[2]) and "review" in s[2].lower())
+        s
+        for s in sections
+        if "review" in s[3] or (re.search(r"(?:§\s*7|\b7\.)", s[2]) and "review" in s[2].lower())
     ]
     if not review_sections:
         findings.append(
@@ -231,12 +327,12 @@ def check_plan_text(text: str) -> list[dict[str, Any]]:
                         )
                     )
 
-    slice_sections = [
-        s for s in top_sections if re.match(r"^(?:slices|checkpoints)\b", s[3])
-    ]
+    parallel_slices: list[tuple[int, set[str]]] = []
+    any_parallel = False
+    slice_sections = [s for s in top_sections if re.match(r"^(?:slices|checkpoints)\b", s[3])]
     for _, start_idx, _, _, end_idx in slice_sections:
         section_lines = [(idx + 1, lines[idx]) for idx in range(start_idx + 1, end_idx)]
-        for slice_line, body in _split_slices(section_lines):
+        for slice_line, body, headers in _split_slices(section_lines):
             modules = _extract_source_modules(body)
             if len(modules) > 2:
                 listed = ", ".join(sorted(modules))
@@ -247,19 +343,66 @@ def check_plan_text(text: str) -> list[dict[str, Any]]:
                         slice_line,
                     )
                 )
+            is_par = _slice_is_parallel(body, headers)
+            if is_par:
+                any_parallel = True
+                parallel_slices.append((slice_line, _extract_code_paths(body)))
+            if (strict or is_par) and not _slice_has_bar(body, headers):
+                findings.append(
+                    _finding(
+                        "missing_bar",
+                        "slice is missing a proving bar command (add '| <cmd>' or 'bar: <cmd>')",
+                        slice_line,
+                    )
+                )
+
+    for i in range(len(parallel_slices)):
+        line_a, files_a = parallel_slices[i]
+        for j in range(i + 1, len(parallel_slices)):
+            line_b, files_b = parallel_slices[j]
+            overlap = sorted(files_a & files_b)
+            if overlap:
+                findings.append(
+                    _finding(
+                        "parallel_file_overlap",
+                        f"parallel slices at lines {line_a} and {line_b} share file(s): {', '.join(overlap)}",
+                        line_b,
+                    )
+                )
+
+    if (strict or any_parallel) and not _has_proof_entries(sections, lines):
+        findings.append(
+            _finding(
+                "missing_proof",
+                "missing '## Proof' (mutations) entries required for parallel/strict plans",
+                None,
+            )
+        )
 
     return findings
 
 
-def check_plan_file(path: Path) -> dict[str, Any]:
+def check_plan_file(path: Path, *, strict: bool = False) -> dict[str, Any]:
     """Read and check a single plan file."""
     content = path.read_text(encoding="utf-8")
-    findings = check_plan_text(content)
+    findings = check_plan_text(content, strict=strict)
     return {
         "path": str(path),
         "ok": len(findings) == 0,
         "findings": findings,
     }
+
+
+def format_findings_text(result: dict[str, Any], mode: str) -> list[str]:
+    """Format check findings for human-readable CLI output."""
+    if result["ok"]:
+        return [f"OK: {result['path']}"]
+    prefix = "OBSERVE: would block" if mode == "observe" else "ERROR:"
+    lines: list[str] = []
+    for finding in result["findings"]:
+        loc = f"{result['path']}:{finding['line']}" if finding["line"] else result["path"]
+        lines.append(f"{prefix} {loc}: {finding['code']} — {finding['message']}")
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -277,6 +420,11 @@ def main(argv: list[str] | None = None) -> int:
         "--enforce",
         action="store_true",
         help="Shorthand for --mode enforce.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Require bar commands and ## Proof entries on all slices, not only parallel plans.",
     )
     parser.add_argument(
         "--json",
@@ -301,7 +449,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: plan file not found: {p}", file=sys.stderr)
         return 2
 
-    results = [check_plan_file(Path(p)) for p in args.plans]
+    try:
+        results = [check_plan_file(Path(p), strict=args.strict) for p in args.plans]
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"ERROR: failed to read plan file: {exc}", file=sys.stderr)
+        return 2
+
     has_findings = any(not r["ok"] for r in results)
 
     if args.json:
@@ -313,13 +466,8 @@ def main(argv: list[str] | None = None) -> int:
             )
     else:
         for result in results:
-            if result["ok"]:
-                print(f"OK: {result['path']}")
-                continue
-            prefix = "OBSERVE: would block" if mode == "observe" else "ERROR:"
-            for finding in result["findings"]:
-                loc = f"{result['path']}:{finding['line']}" if finding["line"] else result["path"]
-                print(f"{prefix} {loc}: {finding['code']} — {finding['message']}")
+            for line in format_findings_text(result, mode):
+                print(line)
 
     if mode == "enforce" and has_findings:
         return 1

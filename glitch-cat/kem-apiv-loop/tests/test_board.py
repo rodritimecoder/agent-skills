@@ -278,6 +278,117 @@ class TestBoardCLI(unittest.TestCase):
         self.assertIn("[x] 1. a.py — done", res_with_plan.stdout)
         self.assertIn("[ ] 2. b.py — next", res_with_plan.stdout)
 
+    def test_mentions_ignore_emails_and_reject_empty_inputs(self):
+        run_board("init", str(self.board))
+        bad_text = run_board("post", str(self.board), "--from", "s1", "--text", "   ")
+        self.assertEqual(bad_text.returncode, 2)
+        bad_from = run_board("post", str(self.board), "--from", "   ", "--text", "hi")
+        self.assertEqual(bad_from.returncode, 2)
+
+        posted = run_board(
+            "post",
+            str(self.board),
+            "--from",
+            "s1",
+            "--text",
+            "@Verifier mail=user@example.com dup @verifier",
+        )
+        self.assertEqual(posted.returncode, 0, posted.stderr)
+        entry = json.loads(posted.stdout)
+        self.assertEqual(entry["mentions"], ["verifier"])
+
+        status = json.loads(run_board("status", str(self.board), "--json").stdout)
+        self.assertEqual(status["unanswered_total"], 1)
+        self.assertEqual(status["waiting_on"], ["verifier"])
+        plain = run_board("status", str(self.board)).stdout
+        self.assertIn("waiting_on: @verifier", plain)
+
+    def test_bounded_read_max_chars_and_all(self):
+        run_board("init", str(self.board))
+        for i in range(1, 26):
+            res = run_board("post", str(self.board), "--from", "s1", "--text", f"msg {i}")
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+        default_tail = json.loads(run_board("read", str(self.board), "--json").stdout)
+        self.assertTrue(default_tail["truncated"])
+        self.assertEqual(default_tail["matched"], 25)
+        self.assertEqual(len(default_tail["messages"]), 20)
+        self.assertEqual(default_tail["messages"][0]["seq"], 6)
+        self.assertEqual(default_tail["messages"][-1]["seq"], 25)
+
+        full = json.loads(run_board("read", str(self.board), "--all", "--json").stdout)
+        self.assertFalse(full["truncated"])
+        self.assertEqual(len(full["messages"]), 25)
+
+        capped = run_board("read", str(self.board), "--max-chars", "80")
+        self.assertEqual(capped.returncode, 0, capped.stderr)
+        self.assertIn("truncated", capped.stdout)
+
+        bad_since = run_board("read", str(self.board), "--since", "-1")
+        self.assertEqual(bad_since.returncode, 2)
+        bad_chars = run_board("read", str(self.board), "--max-chars", "0")
+        self.assertEqual(bad_chars.returncode, 2)
+
+    def test_stall_detector_and_fail_closed_symlink_corrupt_jsonl(self):
+        h2 = chr(35) * 2
+        plan = Path(self.tmpdir.name) / "plan.md"
+        plan.write_text(f"{h2} Slices\n- [ ] 1. src/a.py\n", encoding="utf-8")
+
+        missing_plan = Path(self.tmpdir.name) / "missing.md"
+        run_board("init", str(self.board))
+        bad_plan = run_board("stall", str(self.board), "--plan", str(missing_plan))
+        self.assertEqual(bad_plan.returncode, 2)
+
+        empty_stall = run_board("stall", str(self.board), "--json")
+        self.assertEqual(empty_stall.returncode, 0, empty_stall.stderr)
+        self.assertTrue(json.loads(empty_stall.stdout)["dormant"])
+
+        run_board("post", str(self.board), "--from", "lead", "--text", "@s1 start")
+        run_board("post", str(self.board), "--from", "s1", "--text", "@reviewer [done] green")
+        unans = run_board("stall", str(self.board), "--plan", str(plan), "--json")
+        self.assertEqual(unans.returncode, 1)
+        self.assertTrue(
+            any(f["kind"] == "unanswered_mention" and f["target"] == "reviewer" for f in json.loads(unans.stdout)["findings"])
+        )
+
+        run_board("done", str(self.board), "--from", "reviewer", "--summary", "verified")
+        unaddr = run_board("stall", str(self.board), "--plan", str(plan), "--json")
+        self.assertEqual(unaddr.returncode, 1)
+        self.assertTrue(any(f["kind"] == "unaddressed_result" for f in json.loads(unaddr.stdout)["findings"]))
+
+        run_board("done", str(self.board), "--from", "lead", "--summary", "shipped")
+        dormant = run_board("stall", str(self.board), "--plan", str(plan), "--json")
+        self.assertEqual(dormant.returncode, 0, dormant.stderr)
+        self.assertTrue(json.loads(dormant.stdout)["dormant"])
+
+        cycle_board = Path(self.tmpdir.name) / "cycle.jsonl"
+        run_board("init", str(cycle_board))
+        run_board("post", str(cycle_board), "--from", "s1", "--text", "@reviewer check")
+        run_board("post", str(cycle_board), "--from", "reviewer", "--text", "@s1 clarify")
+        cyc = run_board("stall", str(cycle_board), "--json")
+        self.assertEqual(cyc.returncode, 1)
+        self.assertTrue(any(f["kind"] == "circular_wait" for f in json.loads(cyc.stdout)["findings"]))
+
+        idle_board = Path(self.tmpdir.name) / "idle.jsonl"
+        run_board("init", str(idle_board))
+        run_board("post", str(idle_board), "--from", "lead", "--text", "working")
+        idle = run_board("stall", str(idle_board), "--plan", str(plan), "--json")
+        self.assertEqual(idle.returncode, 1)
+        self.assertTrue(any(f["kind"] == "idle_unfinished" for f in json.loads(idle.stdout)["findings"]))
+
+        self.board.write_text("{not-json\n", encoding="utf-8")
+        corrupt = run_board("status", str(self.board))
+        self.assertEqual(corrupt.returncode, 1)
+        self.assertIn("corrupt JSONL", corrupt.stderr)
+
+        self.board.unlink()
+        outside = Path(self.tmpdir.name) / "outside.jsonl"
+        outside.write_text("", encoding="utf-8")
+        self.board.symlink_to(outside)
+        sym = run_board("read", str(self.board))
+        self.assertEqual(sym.returncode, 1)
+        self.assertIn("symlink", sym.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
