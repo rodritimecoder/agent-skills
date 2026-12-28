@@ -6,8 +6,8 @@ allowed-tools: "Bash(git:*) Bash(cmake:*) Bash(python3:*) Read"
 
 # llama-build — upstream llama.cpp & llama-server builds
 
-Intent first: *why call this?* Because the rig must run a `llama-server` built
-from the current upstream commit — a stale binary silently loses fixes, and a
+Intent first: *why call this?* Because the model slots must run a
+`llama-server` built from the current upstream commit — a stale binary silently loses fixes, and a
 broken binary (missing shared libs) leaves slots dead for no visible reason.
 This skill is the safety surface for that problem. It is **read-only unless you
 ask it to change something**, and even then it refuses to clobber local work.
@@ -21,7 +21,7 @@ progress and errors always go to stderr. Exit codes are distinct — see below.
 - [D] Status/map checkout and builds — `scripts/llama_build.py`
 - [P] Judge stale/broken/drift from status output
 - [D] Update/rebuild ff-only tree — `scripts/llama_build.py`
-- [H] Clean checkout; approve rebuild and rig flip
+- [H] Clean checkout; approve rebuild and launcher repoint
 
 ## Available scripts
 
@@ -54,12 +54,8 @@ The main safety surface. Reports:
 - **every `*/bin/llama-server` build tree** with the commit and build number
   from its `--version`, whether it matches HEAD, and flags for `stale` (different
   commit) and `broken` (won't execute — e.g. a missing `libhipblas.so.3`).
-- **which binary the rig config resolves to** (`server_upstream_vulkan` in
-  `hardware/model-layer/config/llama-swap.yaml`) and whether *that one* is
-  current. It reports the rig path but never edits it.
-
-When stale/broken builds exist, they are listed explicitly; `clean` is true only
-when the rig binary is current, no tree is stale or broken, and drift is 0/0.
+When stale/broken builds exist, they are listed explicitly; `clean` is true
+only when no tree is stale or broken and drift is 0/0.
 
 ```sh
 python3 scripts/llama_build.py status
@@ -93,15 +89,14 @@ python3 scripts/llama_build.py --json update
 The answer to *where do my builds live and which one serves this slot?* It
 scans the declared roots (`MAP_ROOTS`, never the whole disk), resolves every
 `llama-server` to its nearest checkout, probes `--version`, and joins it with
-the launchers in `sh/` and `launchers/` plus the `macros:` block of
-`llama-swap.yaml`. Output is the same object with or without `--json`: builds
-(commit, backend, provenance `upstream`/`fork`/`dist`/`source`), consumers
-(each launcher and rig macro with its target), `drift`, `dead` (target missing),
-`unwired` (no consumer) and `orphans`.
+the launchers in `sh/` and `launchers/`. Output is the same object with or
+without `--json`: builds (commit, backend, provenance
+`upstream`/`fork`/`dist`/`source`), consumers (each launcher with its target),
+`drift`, `dead` (target missing), `unwired` (no consumer) and `orphans`.
 
 `--render` rewrites only the generated block in [CONTEXT.md](CONTEXT.md);
 `--check` exits non-zero (5) when that block no longer matches the machine.
-Neither touches a build or the rig config.
+Neither touches a build or a launcher.
 
 ```sh
 python3 scripts/llama_build.py map
@@ -138,8 +133,8 @@ Trees are sibling CMake build directories in the checkout
 (`/run/media/rodri/AI/llama.cpp`). The live set changes; this is the shape, not
 a promise — run `status` and `map` for the current truth.
 
-- `build-vulkan` — the rig macro (`server_upstream_vulkan`) and `llama-router`
-  point here; `update` rebuilds it by default.
+- `build-vulkan` — `llama-router` and several launchers point here; `update`
+  rebuilds it by default.
 - `build-rocm10` — HIP build of the same checkout, used by
   `luffy-hermes-mtp-vulkan.sh`. It needs
   `LD_LIBRARY_PATH=/opt/rocm/core-10.0/lib`; without it `--version` fails with
@@ -152,8 +147,8 @@ a promise — run `status` and `map` for the current truth.
 
 A build is **current** when its `--version` commit equals *its own* checkout's
 HEAD. Upstream freshness is separate: `status --fetch` compares that HEAD to
-`origin/master`. This skill never auto-flips the rig config; the
-`server_upstream_vulkan` macro is a deliberate, separate edit.
+`origin/master`. This skill never edits launchers or configs; repointing a slot
+to a rebuilt binary is a deliberate, separate edit.
 
 ## Rules
 
@@ -161,8 +156,8 @@ HEAD. Upstream freshness is separate: `status --fetch` compares that HEAD to
   broken / missing a fix".
 - An update needs a clean checkout; if the user has local work, stop and let
   them commit or stash it. No force / reset / branch switches.
-- The **rig config, slot roster, and port assignments are owned by
-  `model-layer`** — this skill only reads the config path and reports it. Do not
-  come here to add models, aliases, or ports; go to `model-layer` / `ports.py`.
+- The **slot roster and port assignments are owned by `model-layer`** — this
+  skill only reads launchers and reports what they resolve to. Do not come here
+  to add models, aliases, or ports; go to `model-layer` / `ports.py`.
 - Patches are recorded with the model and symptom so future rebuilds can tell
   whether upstream fixed them; keep ledger and patch files in sync via the CLI.

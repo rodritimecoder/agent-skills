@@ -4,7 +4,7 @@
 Safety contract:
   - read-only unless an explicit mutating subcommand is given (update, patch record)
   - never force, never reset, never commit, never switch branches
-  - never rewrites the llama-swap rig config; it only reports what it resolves to
+  - never edits launchers or build config; it only reports what they resolve to
 
 Usage notes:
   - global --json (before or after the subcommand) gives clean JSON on stdout;
@@ -37,11 +37,6 @@ EXIT_EXTERNAL = 5
 CHECKOUT = os.environ.get(
     "LLAMA_CHECKOUT", "/run/media/rodri/AI/llama.cpp"
 )
-RIG_CONFIG = os.environ.get(
-    "LLAMA_SWAP_CONFIG",
-    "/home/rodri/src/my-agent-skills/hardware/model-layer/config/llama-swap.yaml",
-)
-RIG_MACRO = "server_upstream_vulkan"
 DEFAULT_TREE = "build-vulkan"
 ROCM_LIB = os.environ.get("LLAMA_ROCM_LIB", "/opt/rocm/core-10.0/lib")
 
@@ -81,10 +76,6 @@ GIT_REMOTE_RE = re.compile(r"[:/](?P<owner>[^/:]+)/(?P<repo>[^/\s]+?)(?:\.git)?$
 
 VERSION_COMMIT_RE = re.compile(r"commit\s+([0-9a-fA-F]{7,40})")
 VERSION_BUILD_RE = re.compile(r"build\s+(\d+)")
-RIG_MACRO_RE = re.compile(
-    r'^\s*' + re.escape(RIG_MACRO) + r'\s*:\s*["\']?([^"\'\s#]+)',
-    re.MULTILINE,
-)
 
 _JSON = False
 
@@ -241,19 +232,6 @@ def discover_builds():
     return found
 
 
-def rig_binary():
-    """Resolve server_upstream_vulkan from the llama-swap config."""
-    try:
-        with open(RIG_CONFIG, "r", encoding="utf-8") as handle:
-            text = handle.read()
-    except OSError as exc:
-        return None, f"cannot read rig config {RIG_CONFIG}: {exc}"
-    match = RIG_MACRO_RE.search(text)
-    if not match:
-        return None, f"macro {RIG_MACRO} not found in {RIG_CONFIG}"
-    return match.group(1), None
-
-
 # --- status -----------------------------------------------------------------
 def cmd_status(args):
     if not os.path.isdir(os.path.join(CHECKOUT, ".git")):
@@ -318,37 +296,6 @@ def cmd_status(args):
             broken.append(tree)
         builds.append(info)
 
-    rig_path, rig_err = rig_binary()
-    rig = {
-        "config": RIG_CONFIG,
-        "macro": RIG_MACRO,
-        "path": rig_path,
-        "tree": None,
-        "commit": None,
-        "build_number": None,
-        "broken": False,
-        "matches_head": False,
-        "current": False,
-        "needs_library_path": False,
-        "error": rig_err,
-    }
-    if rig_path:
-        for tree, binary in discover_builds():
-            if binary == rig_path:
-                rig["tree"] = tree
-                break
-        if rig["tree"] is None and rig_path.startswith(CHECKOUT + os.sep):
-            rel = os.path.relpath(rig_path, CHECKOUT)
-            rig["tree"] = rel.split(os.sep)[0]
-        rig_probe = probe_binary(rig_path)
-        rig["commit"] = rig_probe["commit"]
-        rig["build_number"] = rig_probe["build_number"]
-        rig["broken"] = rig_probe["broken"]
-        rig["needs_library_path"] = rig_probe["needs_library_path"]
-        rig["error"] = rig_probe["error"] or rig_err
-        rig["matches_head"] = rig["commit"] is not None and rig["commit"] == head
-        rig["current"] = rig["matches_head"] and not rig["broken"]
-
     result = {
         "command": "status",
         "checkout": CHECKOUT,
@@ -359,21 +306,16 @@ def cmd_status(args):
         "drift": drift,
         "fetched": fetched,
         "builds": builds,
-        "rig": rig,
         "stale": stale,
         "broken": broken,
         "clean": bool(
-            rig["current"]
-            and not stale
+            not stale
             and not broken
             and drift["ahead"] == 0
             and drift["behind"] == 0
         ),
     }
     log(f"[status] HEAD {head} on {branch}; {len(builds)} build trees inspected")
-    if rig_path:
-        log(f"[status] rig {RIG_MACRO} -> {rig_path} "
-            f"({'current' if rig['current'] else 'NOT current'})")
     log(f"[status] stale={stale} broken={broken}")
     emit(result)
     return 0
@@ -860,41 +802,8 @@ def launcher_consumers():
     return list(consumers.values())
 
 
-def rig_macro_consumers():
-    try:
-        with open(RIG_CONFIG, "r", encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
-    except OSError:
-        return []
-    consumers = []
-    in_macros = False
-    for line in lines:
-        if re.match(r"^macros:\s*$", line):
-            in_macros = True
-            continue
-        if not in_macros:
-            continue
-        if line and not line.startswith((" ", "\t")):
-            break
-        match = re.match(r'^\s{2}([A-Za-z0-9_]+):\s*"?([^"\s#]+)"?', line)
-        if not match:
-            continue
-        target = os.path.normpath(match.group(2))
-        if not target.endswith("llama-server"):
-            continue
-        consumers.append({
-            "kind": "rig_macro",
-            "name": match.group(1),
-            "path": RIG_CONFIG,
-            "target": target,
-            "target_exists": os.path.isfile(target),
-            "ld_library_path": False,
-        })
-    return consumers
-
-
 def map_payload():
-    consumers = launcher_consumers() + rig_macro_consumers()
+    consumers = launcher_consumers()
     referenced = {c["target"] for c in consumers if c["target"]}
     builds = []
     for binary in discover_servers():
@@ -1023,7 +932,7 @@ def render_map(payload):
     lines += ["", f"### Unwired ({len(payload['unwired'])})", ""]
     if payload["unwired"]:
         for binary in sorted(payload["unwired"]):
-            lines.append(f"- `{short_path(binary)}` — no launcher or rig macro names it.")
+            lines.append(f"- `{short_path(binary)}` — no launcher names it.")
     else:
         lines.append("None: every binary has a consumer.")
     return "\n".join(lines)
@@ -1150,7 +1059,7 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_status = sub.add_parser(
-        "status", help="report checkout HEAD, drift, build trees and rig binary"
+        "status", help="report checkout HEAD, drift and build trees"
     )
     p_status.add_argument(
         "--fetch", action="store_true",

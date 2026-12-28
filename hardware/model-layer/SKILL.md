@@ -1,6 +1,6 @@
 ---
 name: model-layer
-description: "Local model servers, launchers, health, VRAM (:8000)."
+description: "Local model servers, launchers, health, VRAM (:8080-8091)."
 metadata:
   bins: llama-rig
 allowed-tools: "Bash(llama-rig:*) Bash(python3:*) Bash(ports.py:*) Read"
@@ -17,15 +17,11 @@ the manifest; missing candidate weights are warnings (`check` exits 0 with
 warnings — 14 warnings at last verify, 2026-12-10).
 
 Candidate structured fields (`id`, `kind`, `ctx`, `gpu`, plus optional
-`aliases`, `swap`, `pi`) live in `ports.json` next to each candidate. After
-editing candidate fields on slots 8080/8091, also run
+`aliases`, `pi`) live in `ports.json` next to each candidate. After editing
+candidate fields on slots 8080/8091, also run
 `hardware/model-layer/scripts/render_local_models.py`, which renders pi's
 local providers (orchid-pi `agent/models.json`, from candidates carrying a
-`pi` block) and the GENERATED `:8080` llm block in
-`hardware/model-layer/config/llama-swap.yaml` (launcher-delegated entries;
-everything outside the markers is hand-kept). `--check` exits 1 on drift.
-Validate swap edits with `llama-swap -validate -config <yaml>`; that proves
-syntax only — `ports.py check` proves the swap matrix still resolves.
+`pi` block). `--check` exits 1 on drift.
 
 ## Step map (D/P/H)
 
@@ -39,7 +35,7 @@ syntax only — `ports.py check` proves the swap matrix still resolves.
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
-- `scripts/llama_rig.py` — llama_rig.py — Smart GPU VRAM, Port Switcher & llama-swap Controller.
+- `scripts/llama_rig.py` — llama_rig.py — Smart GPU VRAM & Port Switcher.
 
 ## How to use this skill
 
@@ -68,20 +64,8 @@ for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
 
   `--dry-run` prints the whole plan and writes nothing.
 
-## The rig — llama-swap (:8000)
+## The rig — llama-rig
 
-Beyond the slots sits the swapping rig, operated by `llama-rig`
-([scripts/llama_rig.py](scripts/llama_rig.py), config in [config/](config/)):
-
-- **`:8000` llama-swap** — a Go model-swapping proxy. One model is pinned (the
-  llm slot's king holds the VRAM); auxiliary models are evicted and restored on
-  demand. Start/inspect/stop with `llama-rig llama-swap-up | llama-swap-status
-  | llama-swap-down`; it watches [config/llama-swap.yaml](config/llama-swap.yaml).
-  It fronts **chat-completions models only** — `/v1/embeddings`, `/v1/rerank`,
-  `/v1/audio/*`, `/ocr/pipeline` and `/v1/systemone` stay direct slots, because a
-  router fits a uniform contract with many candidates, not a "type".
-  `llama-swap -validate` only proves the file parses; `ports.py check` proves every
-  model's weights exist and the swap matrix resolves.
 - **Headroom & Dynamic Swapping:** `llama-rig status` (VRAM + every slot's state),
   `llama-rig up <slot|port> [candidate]` (or `swap`), `llama-rig down <slot|port>` (or `kill`),
   and `llama-rig evict-all` (free every non-pinned port to reclaim headroom). Target
@@ -110,14 +94,14 @@ Beyond the slots sits the swapping rig, operated by `llama-rig`
   rewrites the manifest: it prints the divergence and the `ports.py swap` command
   that would persist it.
 
-The rig is `infra` in `ports.json` (owned by this skill); the slots above are
-the models it swaps. Note: `qwen3.6-35b` is backed by the Hermes MTP MXFP4 weights on the AI volume.
+`llama-rig` operates the slots above; it reads the manifest and treats
+`port_registry.json` as a rendered cache.
 
-- **The `llama-server` binaries behind the rig** (`server_upstream_vulkan` in
-  [config/llama-swap.yaml](config/llama-swap.yaml)) are tracked by the separate
-  [llama-build](../llama-build/SKILL.md) skill — see it before updating or
-  rebuilding llama.cpp or checking whether a build is stale. This skill still
-  owns the slot roster; llama-build only reads the config path.
+- **The `llama-server` binaries behind the slots** (each launcher's `SERVER`
+  line) are tracked by the separate [llama-build](../llama-build/SKILL.md)
+  skill — see it before updating or rebuilding llama.cpp or checking whether a
+  build is stale. This skill owns the slot roster; llama-build maps the
+  launchers to their binaries.
 
 ## Rules
 

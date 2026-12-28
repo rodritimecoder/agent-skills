@@ -8,9 +8,8 @@ axis only.
 **Contract**
 
 - **Reads:** the declared scan roots (`MAP_ROOTS` in
-  [`scripts/llama_build.py`](scripts/llama_build.py)), the launchers in
-  `/run/media/rodri/AI/sh/` and `launchers/`, and the `macros:` block of
-  [`../model-layer/config/llama-swap.yaml`](../model-layer/config/llama-swap.yaml).
+  [`scripts/llama_build.py`](scripts/llama_build.py)) and the launchers in
+  `/run/media/rodri/AI/sh/` and `launchers/`.
 - **Does:** resolves each `llama-server` to its nearest checkout, probes
   `--version`, and classifies it as upstream / fork / dist / source.
 - **Writes:** the block between the `builds` markers below, via
@@ -27,11 +26,11 @@ axis only.
 $AI/
 ├── llama.cpp/                        canonical upstream clone (ggml-org/llama.cpp)
 │   ├── build/                        legacy; bge-small + lighton-ocr still point here
-│   ├── build-vulkan/                 rig macro + llama-router
+│   ├── build-vulkan/                 llama-router + slot launchers
 │   └── build-rocm10/                 luffy launcher (HIP)
 ├── llama-raon.cpp/                   KRAFTON fork, branch raon-1-nano ............ :8085
 ├── llama.cpp-sensenova-loop/         GuideboardLabs fork ................. SenseNova candidate
-├── ROCmFPX/                          charlie12345 fork (FP4/FPX kernels) ... gemma4-26b rig model
+├── ROCmFPX/                          charlie12345 fork (FP4/FPX kernels) ... gemma4-26b candidate
 ├── ROCmFPX-HarshaVardhan3002/        HarshaVardhan3002 fork ................... Clover candidate
 ├── llama-b11729-bin-ubuntu-vulkan-x64/  upstream release dist ................. vllm-d3-mini
 ├── unsloth_llamacpp-linux-x64-vulkan/   Unsloth release dist ................... embeddinggemma-2
@@ -46,20 +45,18 @@ $AI/
 └── Avalon/                           freriadoc/Avalon, llama.cpp rebrand (unwired)
 ```
 
-## Three routes to the same model
+## Two routes to the same model
 
 A slot does not have one binary; it has one *resolver*. The same weights can be
-served by three different builds depending on how the server was started:
+served by different builds depending on how the server was started:
 
 | Route | Resolver | What it reads | Example |
 | :--- | :--- | :--- | :--- |
-| `:8000` llama-swap | `llama-swap` + `${macros}` | `llama-swap.yaml` | `qwen3.6-35b` → `server_upstream_vulkan` |
 | `llama-rig up <slot>` | `ports.json` → `launchers/<launcher>.sh` | the launcher's `SERVER` line | `llm` → `luffy-hermes-mtp-vulkan.sh` |
 | hand-run | the script itself | its own `SERVER` line | `gemma_rocm_split.sh` |
 
-`llama-rig` never reads the swap YAML for a slot candidate, and `llama-swap`
-never reads `ports.json`. That is why a binary can be "the rig's" in one route
-and "stale" in another; the map records both.
+`llama-rig` always goes through the launcher, so a launcher pointed at an old
+build shows up as stale in the map.
 
 To go from a **port** to a **binary**: `ports.json` names the slot's launcher,
 the consumers table below names that launcher's binary. Two reads, no disk scan.
@@ -74,27 +71,18 @@ the consumers table below names that launcher's binary. Two reads, no disk scan.
    `/opt/rocm/core-10.0/lib`, which is outside `ldconfig`. Every HIP launcher
    must export `LD_LIBRARY_PATH` itself; `status` reports
    `needs_library_path: true` instead of calling the binary dead.
-3. **One macro, many models.** `server_upstream_vulkan` and
-   `server_vulkan_rocm` in `llama-swap.yaml` are global defaults. Repointing a
-   macro moves every model that interpolates it — check
-   [`ports.py`](../../ports.py) and the map before editing.
-4. **A new fork** is: clone under `$AI`, build into `build-<backend>/`, add the
+3. **A new fork** is: clone under `$AI`, build into `build-<backend>/`, add the
    launcher in `sh/`, add the candidate in `ports.json`, run
    `sync-skills propagate`, then `llama_build.py map --render`.
-5. **Never hand-edit the block below.** It is generated; run
+4. **Never hand-edit the block below.** It is generated; run
    `llama_build.py map --check` after adding, moving or removing a build, and in
    any review that touches a launcher.
-6. **Not every build must be wired.** `unwired` is a label, not a bug: those
+5. **Not every build must be wired.** `unwired` is a label, not a bug: those
    trees are benchmark scaffolding or half-finished forks. Deleting one is the
    owner's call, never an agent's.
 
 ## Known divergences (hand-written, not generated)
 
-- `llama-swap.yaml` runs `qwen3.6-35b` with 65536 context and no
-  `--spec-type draft-mtp`, while `luffy-hermes-mtp-vulkan.sh` runs 131072
-  context with MTP. Same weights, different flags and different binaries
-  (`build-vulkan` vs `build-rocm10`). Unifying them is a benchmarking decision,
-  not a map edit.
 - `bge-small.sh` and `lighton-ocr.sh` still pin `llama.cpp/build` (b11382),
   the oldest live tree. They work; they are simply not on the newer build.
 - `cafe-llama.cpp` is a PR checkout kept for reference; no launcher names it.
@@ -139,7 +127,7 @@ the consumers table below names that launcher's binary. Two reads, no disk scan.
 <!-- builds:begin -->
 _Generated by `llama_build.py map --render`. Do not hand-edit._ `$AI` = `/run/media/rodri/AI`.
 
-### Binaries (27)
+### Binaries (30)
 
 | Tree | Binary | Backend | Version | Provenance | State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -155,7 +143,8 @@ _Generated by `llama_build.py map --render`. Do not hand-edit._ `$AI` = `/run/me
 | `unsloth-llama-b12651-rocm-gfx120X` | `~/build/unsloth-llama-b12651-rocm-gfx120X/llama-server` | hip | `d426a3774` (b12651) | source | unwired |
 | `unsloth-llama-b13042-rocm-gfx120X` | `~/build/unsloth-llama-b13042-rocm-gfx120X/llama-server` | hip | `68f578885` (b13042) | source | unknown |
 | `unsloth-llama-b13042-vulkan` | `~/build/unsloth-llama-b13042-vulkan/llama-server` | vulkan | `68f578885` (b13042) | source | unwired |
-| `build` | `~/src/Avalon/build/bin/llama-server` | other | `e09e775` (b475) | fork | unwired · needs `LD_LIBRARY_PATH` |
+| `build-stale-nov12` | `~/src/Avalon/build-stale-nov12/bin/llama-server` | other | `a96f1eae7` (b12469) | fork | unwired · needs `LD_LIBRARY_PATH` |
+| `build` | `~/src/Avalon/build/bin/llama-server` | other | `a96f1eae7` (b12469) | fork | unwired · needs `LD_LIBRARY_PATH` |
 | `build-vulkan` | `~/src/cafe-llama.cpp/build-vulkan/bin/llama-server` | vulkan | `f8ed252` (b1) | fork | unwired |
 | `build-hip` | `~/src/llama-ocr2/upstream/build-hip/bin/llama-server` | hip | `7aca0d2` (b274) | fork | unwired · needs `LD_LIBRARY_PATH` |
 | `build` | `~/src/llama-ocr2/upstream/build/bin/llama-server` | other | `7aca0d2` (b274) | fork | unwired |
@@ -168,10 +157,12 @@ _Generated by `llama_build.py map --render`. Do not hand-edit._ `$AI` = `/run/me
 | `build-vulkan` | `$AI/llama.cpp/build-vulkan/bin/llama-server` | vulkan | `7a4117eef` (b12536) | upstream | stale |
 | `build` | `$AI/llama.cpp/build/bin/llama-server` | other | `11fe02151` (b11382) | upstream | stale |
 | `unsloth_llamacpp-b12966-linux-x64-vulkan` | `$AI/unsloth_llamacpp-b12966-linux-x64-vulkan/llama-server` | vulkan | `8c5da94e7` (b12966) | dist | unknown |
+| `unsloth_llamacpp-b13171-mix-036ab38-linux-x64-rocm-gfx120X` | `$AI/unsloth_llamacpp-b13171-mix-036ab38-linux-x64-rocm-gfx120X/llama-server` | hip | `368fbb730` (b13171) | dist | unknown |
+| `unsloth_llamacpp-b13171-mix-036ab38-linux-x64-vulkan` | `$AI/unsloth_llamacpp-b13171-mix-036ab38-linux-x64-vulkan/llama-server` | vulkan | `368fbb730` (b13171) | dist | unwired |
 | `unsloth_llamacpp-linux-x64-vulkan` | `$AI/unsloth_llamacpp-linux-x64-vulkan/llama-server` | vulkan | `4021fda1a` (b11443) | dist | unknown |
 | `valen-gguf-runtime-0.2.0-linux-x86_64` | `$AI/valen-runtime/valen-gguf-runtime-0.2.0-linux-x86_64/bin/llama-server` | other | — | dist | broken |
 
-### Consumers (37)
+### Consumers (36)
 
 | Consumer | Kind | Target | State |
 | :--- | :--- | :--- | :--- |
@@ -193,6 +184,7 @@ _Generated by `llama_build.py map --render`. Do not hand-edit._ `$AI` = `/run/me
 | `lighton-ocr.sh` | launcher | `$AI/llama.cpp/build/bin/llama-server` | ok |
 | `llama-router.sh` | launcher | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
 | `luffy-hermes-mtp-vulkan.sh` | launcher | `$AI/llama.cpp/build-rocm10/bin/llama-server` | ok · sets `LD_LIBRARY_PATH` |
+| `muse-glimmer-1.5-30b.sh` | launcher | `$AI/unsloth_llamacpp-b13171-mix-036ab38-linux-x64-rocm-gfx120X/llama-server` | ok |
 | `nemotron-embed.sh` | launcher | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
 | `nemotron-rerank.sh` | launcher | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
 | `pplx-decider-flash.sh` | launcher | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
@@ -210,31 +202,33 @@ _Generated by `llama_build.py map --render`. Do not hand-edit._ `$AI` = `/run/me
 | `thinkingcap-27b-heretic-q4km-vision-dual-gpu-server.sh` | launcher | `~/build/llama.cpp-ggml/build-rocm/bin/llama-server` | ok · sets `LD_LIBRARY_PATH` |
 | `vesper-26b-a4b-nocturne-vulkan.sh` | launcher | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
 | `vllm-d3-mini.sh` | launcher | `$AI/llama-b11729-bin-ubuntu-vulkan-x64/llama-b11729/llama-server` | ok |
-| `server_upstream_vulkan` | rig_macro | `$AI/llama.cpp/build-vulkan/bin/llama-server` | ok |
-| `server_vulkan_rocm` | rig_macro | `$AI/ROCmFPX/build-vulkan-linux/bin/llama-server` | ok |
 
-### Drift (5)
+### Drift (7)
 
 - `~/build/rocmfpx/build-hip/bin/llama-server` — `bc1e8ca` vs repo HEAD `7bbc092`, 1 commits behind.
+- `~/src/Avalon/build-stale-nov12/bin/llama-server` — `a96f1eae7` vs repo HEAD `73fda389e`, 1 commits behind.
+- `~/src/Avalon/build/bin/llama-server` — `a96f1eae7` vs repo HEAD `73fda389e`, 1 commits behind.
 - `~/src/cafe-llama.cpp/build-vulkan/bin/llama-server` — `f8ed252` vs repo HEAD `438e778`, 1 commits behind.
 - `$AI/llama.cpp/build-rocm10/bin/llama-server` — `6f311d7ad` vs repo HEAD `212c547fe`, 131 commits behind.
 - `$AI/llama.cpp/build-vulkan/bin/llama-server` — `7a4117eef` vs repo HEAD `212c547fe`, 116 commits behind.
 - `$AI/llama.cpp/build/bin/llama-server` — `11fe02151` vs repo HEAD `212c547fe`, 1270 commits behind.
 
-### Unwired (14)
+### Unwired (16)
 
-- `~/build/llama-inkling-rocm/bin/llama-server` — no launcher or rig macro names it.
-- `~/build/llama-inkling2-loop/build-vulkan/bin/llama-server` — no launcher or rig macro names it.
-- `~/build/llama-main-rocm/build-hip/bin/llama-server` — no launcher or rig macro names it.
-- `~/build/llama.cpp-dspark-rocm/build-rocm-dual/bin/llama-server` — no launcher or rig macro names it.
-- `~/build/rocmfpx/build-hip/bin/llama-server` — no launcher or rig macro names it.
-- `~/build/unsloth-b12966-mix-rocm/app/llama-server` — no launcher or rig macro names it.
-- `~/build/unsloth-llama-b12588-rocm-gfx120X/llama-server` — no launcher or rig macro names it.
-- `~/build/unsloth-llama-b12651-rocm-gfx120X/llama-server` — no launcher or rig macro names it.
-- `~/build/unsloth-llama-b13042-vulkan/llama-server` — no launcher or rig macro names it.
-- `~/src/Avalon/build/bin/llama-server` — no launcher or rig macro names it.
-- `~/src/cafe-llama.cpp/build-vulkan/bin/llama-server` — no launcher or rig macro names it.
-- `~/src/llama-ocr2/upstream/build-hip/bin/llama-server` — no launcher or rig macro names it.
-- `~/src/llama-ocr2/upstream/build/bin/llama-server` — no launcher or rig macro names it.
-- `$AI/valen-runtime/valen-gguf-runtime-0.2.0-linux-x86_64/bin/llama-server` — no launcher or rig macro names it.
+- `~/build/llama-inkling-rocm/bin/llama-server` — no launcher names it.
+- `~/build/llama-inkling2-loop/build-vulkan/bin/llama-server` — no launcher names it.
+- `~/build/llama-main-rocm/build-hip/bin/llama-server` — no launcher names it.
+- `~/build/llama.cpp-dspark-rocm/build-rocm-dual/bin/llama-server` — no launcher names it.
+- `~/build/rocmfpx/build-hip/bin/llama-server` — no launcher names it.
+- `~/build/unsloth-b12966-mix-rocm/app/llama-server` — no launcher names it.
+- `~/build/unsloth-llama-b12588-rocm-gfx120X/llama-server` — no launcher names it.
+- `~/build/unsloth-llama-b12651-rocm-gfx120X/llama-server` — no launcher names it.
+- `~/build/unsloth-llama-b13042-vulkan/llama-server` — no launcher names it.
+- `~/src/Avalon/build-stale-nov12/bin/llama-server` — no launcher names it.
+- `~/src/Avalon/build/bin/llama-server` — no launcher names it.
+- `~/src/cafe-llama.cpp/build-vulkan/bin/llama-server` — no launcher names it.
+- `~/src/llama-ocr2/upstream/build-hip/bin/llama-server` — no launcher names it.
+- `~/src/llama-ocr2/upstream/build/bin/llama-server` — no launcher names it.
+- `$AI/unsloth_llamacpp-b13171-mix-036ab38-linux-x64-vulkan/llama-server` — no launcher names it.
+- `$AI/valen-runtime/valen-gguf-runtime-0.2.0-linux-x86_64/bin/llama-server` — no launcher names it.
 <!-- builds:end -->

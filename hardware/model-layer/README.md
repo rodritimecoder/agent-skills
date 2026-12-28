@@ -1,6 +1,6 @@
 # model-layer — The model layer of this machine
 
-The model layer of this machine: every local model server — llm (:8080), audio (:8081), ocr (:8082), decision (:8083/:8089), embed (:8084), llm-aux (:8091) — with its launcher script, weights files, health check, quirks and the skills that consume it, plus the llama-swap rig (:8000) via llama-rig. Use this skill when you need to start, stop, swap, debug or health-check a local model server, or before writing code that calls one — MUST READ first.
+The model layer of this machine: every local model server — llm (:8080), audio (:8081), ocr (:8082), decision (:8083/:8089), embed (:8084), llm-aux (:8091) — with its launcher script, weights files, health check, quirks and the skills that consume it, plus the llama-rig slot switcher (:8080-:8091). Use this skill when you need to start, stop, swap, debug or health-check a local model server, or before writing code that calls one — MUST READ first.
 
 ## Use
 
@@ -16,7 +16,6 @@ model-layer/
 ├── README.md
 ├── config/
 │   ├── llama-router.ini
-│   ├── llama-swap.yaml
 │   └── port_registry.json
 ├── scripts/
 │   └── llama_rig.py

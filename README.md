@@ -57,7 +57,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`embed-rerank`](hardware/embed-rerank/SKILL.md) — Local embeddings, rerank, ColBERT skill router.
 - [`llama-build`](hardware/llama-build/SKILL.md) — Track/rebuild upstream llama.cpp trees and patches.
 - [`local-llm`](hardware/local-llm/SKILL.md) — Query offline local LLM coder/writer on :8080.
-- [`model-layer`](hardware/model-layer/SKILL.md) — Local model servers, launchers, health, VRAM (:8000).
+- [`model-layer`](hardware/model-layer/SKILL.md) — Local model servers, launchers, health, VRAM (:8080-8091).
 - [`skill-catalog`](hardware/skill-catalog/SKILL.md) — Build/search static frontmatter skill catalog (:8091).
 - [`tailscale-ops`](hardware/tailscale-ops/SKILL.md) — Tailnet nodes, serve exposure, file transfer.
 

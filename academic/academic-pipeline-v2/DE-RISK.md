@@ -95,8 +95,8 @@ PORT   SLOT             CARD         DEFAULT                    ROLE
 8082   ocr              single (1)   LightOnOCR-3-0.8B          Documents, PDFs and slides — fast prefill, high-throughput markdown
 8084   embed            one-of-many (2) bge-small-en-v1.5          Vector embeddings for RAG and semantic caching
 8091   llm-aux          single (1)   LFM3-1.7B-Uncensored-AD    Secondary generative LLM — uncensored roleplay and short-form creative
-4000   litellm          infra        LiteLLM gateway            OpenAI-compatible failover gateway; routes to llama-swap
-8000   llama-swap       infra        llama-swap                 Model multiplexer behind LiteLLM; swaps models in/out of VRAM
+4000   litellm          infra        LiteLLM gateway            OpenAI-compatible failover gateway; routes to local model slots
+8000   sillytavern      infra        SillyTavern 1.20.1         Local chat/roleplay web UI; loopback + tailnet (whitelisted CIDRs)
 3010   kasmvnc          infra        KasmVNC (podman)           Live interactive web desktop for browser inspection
 9222   cdp              infra        Chromium DevTools          CDP endpoint used by agent-browser and verify-app
 9223   cdp-internal     infra        labwc forwarder            Container-internal forwarder 0.0.0.0:9222 -> 127.0.0.1:9223

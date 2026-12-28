@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-llama_rig.py — Smart GPU VRAM, Port Switcher & llama-swap Controller
-Manages llama-swap (port 8000) and direct ports 8080-8091.
+llama_rig.py — Smart GPU VRAM & Port Switcher
+Manages the direct model-server ports 8080-8091.
 """
 
 import argparse
@@ -23,7 +23,6 @@ REPO_ROOT = BASE_DIR.parent.parent
 REGISTRY_PATH = BASE_DIR / "config" / "port_registry.json"
 MANIFEST_PATH = REPO_ROOT / "ports.json"
 LAUNCH_ROOT = REPO_ROOT / "launchers"
-LLAMA_SWAP_CONFIG = BASE_DIR / "config" / "llama-swap.yaml"
 LOG_DIR = Path("/tmp/local-llm-ports")
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -398,48 +397,15 @@ def kill_port(target_arg):
     return True
 
 
-def get_llama_swap_info(port=8000):
-    if not is_port_open(port):
-        return {"status": "OFFLINE", "port": port, "running_models": [], "configured_models": []}
-
-    running = []
-    configured = []
-    try:
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/running", headers={"User-Agent": "llama-rig"})
-        with urllib.request.urlopen(req, timeout=2) as resp:
-            data = json.loads(resp.read().decode())
-            running = data if isinstance(data, list) else data.get("models", [])
-    except Exception:
-        pass
-
-    try:
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/models", headers={"User-Agent": "llama-rig"})
-        with urllib.request.urlopen(req, timeout=2) as resp:
-            data = json.loads(resp.read().decode())
-            configured = [m.get("id") for m in data.get("data", [])]
-    except Exception:
-        pass
-
-    return {
-        "status": "ONLINE",
-        "port": port,
-        "running_models": running,
-        "configured_models": configured
-    }
-
-
 def cmd_status():
     registry = load_registry()
     slots, _ = load_slots()
     low, high = port_bounds(registry, slots)
     vram = get_vram_info()
     active = get_listening_ports(low, high)
-    swap_info = get_llama_swap_info(8000)
-
     pinned_port = registry.get("pinned_port", "8080")
     report = {
         "vram": vram,
-        "llama_swap_8000": swap_info,
         "pinned_king_port": pinned_port,
         "port_range": [low, high],
         "ports_8080_8091": {},
@@ -495,52 +461,6 @@ def _spawn_detached(cmd, out, description):
         except OSError:
             pass
     return subprocess.Popen(cmd, shell=True, stdout=out, stderr=out, start_new_session=True)
-
-
-def cmd_llama_swap_up(port=8000):
-    if is_port_open(port):
-        print(f"ℹ️  llama-swap is already listening on port {port}.")
-        return
-
-    if not LLAMA_SWAP_CONFIG.is_file():
-        sys.exit(f"❌ Error: Config file not found at {LLAMA_SWAP_CONFIG}")
-
-    log_file = LOG_DIR / f"llama_swap_{port}.log"
-    cmd = f"llama-swap -listen 127.0.0.1:{port} -config {LLAMA_SWAP_CONFIG} -watch-config"
-    print(f"🚀 Starting llama-swap on port {port} (Logs: {log_file})...")
-    with open(log_file, "ab") as out:
-        _spawn_detached(cmd, out, f"llama-rig llama-swap :{port}")
-
-    for _ in range(20):
-        time.sleep(0.3)
-        if is_port_open(port):
-            print(f"✅ SUCCESS: llama-swap running on http://127.0.0.1:{port}")
-            info = get_llama_swap_info(port)
-            print(f"   Configured models: {', '.join(info.get('configured_models', []))}")
-            return
-
-    print(f"⚠️  Started llama-swap, waiting for port {port} to bind. Check logs: {log_file}")
-
-
-def cmd_llama_swap_down(port=8000):
-    if not is_port_open(port):
-        print(f"ℹ️  llama-swap is not running on port {port}.")
-        return
-
-    # Gracefully unload models via API first
-    try:
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/models/unload", method="POST")
-        urllib.request.urlopen(req, timeout=3)
-    except Exception:
-        pass
-
-    kill_port(str(port))
-    print(f"✅ llama-swap on port {port} stopped.")
-
-
-def cmd_llama_swap_status(port=8000):
-    info = get_llama_swap_info(port)
-    print(json.dumps(info, indent=2))
 
 
 def _pick_by_dim(slot: dict, dim: int):
@@ -749,7 +669,7 @@ def cmd_ensure(target, timeout=30, json_out=False):
 
 OMNI_SCHEMA = {
     "name": "llama-rig",
-    "description": "GPU VRAM, slot/port switcher and llama-swap controller",
+    "description": "GPU VRAM and slot/port switcher",
     "version": 1,
     "flags": [
         {"name": "--json", "kind": "bool", "help": "Emit structured JSON (tool schema when no subcommand)"},
@@ -757,7 +677,7 @@ OMNI_SCHEMA = {
     ],
     "commands": [
         {"name": "status", "json": True, "mutating": False,
-         "help": "VRAM, llama-swap and port status as JSON"},
+         "help": "VRAM and port status as JSON"},
         {"name": "evict-all", "json": True, "mutating": True,
          "help": "Stop every auxiliary port except the pinned king"},
         {"name": "up", "args": ["target", "candidate"], "flags": ["--port", "--dry-run", "--dim"],
@@ -773,9 +693,6 @@ OMNI_SCHEMA = {
          "help": "Stop a service (alias for kill)"},
         {"name": "kill", "args": ["target"], "flags": ["--port"], "json": True, "mutating": True,
          "help": "Stop a service by port, slot id or alias"},
-        {"name": "llama-swap-up", "flags": ["--port"], "mutating": True},
-        {"name": "llama-swap-down", "flags": ["--port"], "mutating": True},
-        {"name": "llama-swap-status", "flags": ["--port"], "json": True, "mutating": False},
     ],
 }
 
@@ -785,7 +702,7 @@ def cmd_omni_schema() -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(epilog='Exit codes: 0 success; 1 runtime/validation error; 2 invalid arguments (usage error); other non-zero values are script-specific.', description="GPU VRAM & Port Switcher with llama-swap")
+    parser = argparse.ArgumentParser(epilog='Exit codes: 0 success; 1 runtime/validation error; 2 invalid arguments (usage error); other non-zero values are script-specific.', description="GPU VRAM & Port Switcher")
     parser.add_argument("--json", action="store_true",
                         help="Emit structured JSON (tool schema when no subcommand is given)")
     parser.add_argument("--omni-schema", action="store_true",
@@ -794,15 +711,6 @@ if __name__ == "__main__":
 
     sub.add_parser("status")
     sub.add_parser("evict-all")
-
-    p_swap_up = sub.add_parser("llama-swap-up")
-    p_swap_up.add_argument("--port", type=int, default=8000)
-
-    p_swap_down = sub.add_parser("llama-swap-down")
-    p_swap_down.add_argument("--port", type=int, default=8000)
-
-    p_swap_status = sub.add_parser("llama-swap-status")
-    p_swap_status.add_argument("--port", type=int, default=8000)
 
     p_kill = sub.add_parser("kill", help="Stop a service by port, slot id, or alias (e.g. 8082, ocr, asr)")
     p_kill.add_argument("target", nargs="?", help="Port, slot id, or alias")
@@ -865,9 +773,3 @@ if __name__ == "__main__":
         ok = cmd_ensure(args.target, args.timeout,
                         json_out=(args.json or getattr(args, "ensure_json", False)))
         sys.exit(0 if ok else 1)
-    elif args.action == "llama-swap-up":
-        cmd_llama_swap_up(args.port)
-    elif args.action == "llama-swap-down":
-        cmd_llama_swap_down(args.port)
-    elif args.action == "llama-swap-status":
-        cmd_llama_swap_status(args.port)
