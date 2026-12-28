@@ -33,5 +33,10 @@ The `Then` column names principles to read alongside the primary in `Load first`
 | Parallel agents with overlapping files | `one-lens-per-agent` | `isolate-before-fan-out`, `contain-the-swarm` |
 | Claiming a multi-agent system beats one model call | `always-run-the-control` | `measure-then-claim`, `start-low-step-up` |
 | Reaching for a subagent for a tiny job | `no-subagent-for-tiny-jobs` | `code-decides`, `context-is-a-budget` |
+| Maintaining folders/notes memory without graph bloat | `native-memory-maintenance` | `context-is-a-budget`, `model-the-domain`, `foundations-over-shiny-objects` |
+| Starting work before intent is restated and agreed | `align-before-planning` | `define-done-first`, `fail-back-to-align`, `pass-state-not-summary` |
+| Building a custom screen over a headless agent engine | `screen-is-the-harness` | `give-it-hands-and-eyes`, `rules-in-code-not-context`, `guard-hooks` |
+| Designing visuals, motion, or creative UI | `references-over-words` | `give-it-hands-and-eyes`, `fix-the-measuring-not-the-results` |
+| Pushing past cautious 10% tweaks on a measurable target | `delusional-prompting` | `define-done-first`, `measure-then-claim`, `fix-the-measuring-not-the-results` |
 
 Every principle above has at least one row. When no row fits, name the principle directly: the table is the default route, not a whitelist.

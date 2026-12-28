@@ -10,18 +10,21 @@ argument. A principle survived if it appeared as a rule he states, not as an exa
 passes through. Where the paraphrase and the quote disagree, the quote wins.
 
 **Coverage note:** the principle set is derived from the entries mined through
-**2026-11-17**, plus `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`,
-`2026-12-09_video_by_kem_glitch_DguyuIaA-hN`,
-`2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq`, and
-`2026-12-27_video_by_kem_glitch_DhdMSgPtvgn`. Entries mined between 2026-11-18 and 2026-11-30 are not yet
-folded into the principles; the 2026-11-30 pstack reel contributed the catalogue mechanism
-(recorded under "Mechanism provenance") and the principle `no-code-comments`. The 2026-12-09 reel
-added a second verbatim quote to `tag-every-step`; no new principle. `observability-trace` was
-minted 2026-12-13 from recurrence across `DgIQsbqNxdf` (2026-11-24), `DguyuIaA-hN` (2026-12-09)
-and `Dg5J76ytJ6S` (2026-12-13), promoting the vault's `candidate:observability-trace` with
-operator approval. `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` minted `swarm-when-it-splits`.
-`2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` minted `measure-rank-split-improve`, promoting
-the vault's `candidate:measure-rank-split-improve` with operator approval.
+**2026-11-17**, plus the post-2026-11-17 entries listed under `Talks mined` and the
+`observability-trace` recurrences (`DgIQsbqNxdf`, `Dg5J76ytJ6S`). The remaining entries mined
+since 2026-11-18 are not yet folded into the principles; the 2026-11-30 pstack reel contributed
+the catalogue mechanism (recorded under "Mechanism provenance") and the principle
+`no-code-comments`. The 2026-12-09 reel added a second verbatim quote to `tag-every-step`; no
+new principle. `observability-trace` was minted 2026-12-13 from recurrence across `DgIQsbqNxdf`
+(2026-11-24), `DguyuIaA-hN` (2026-12-09) and `Dg5J76ytJ6S` (2026-12-13), promoting the vault's
+`candidate:observability-trace` with operator approval. `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq`
+minted `swarm-when-it-splits`. `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` minted
+`measure-rank-split-improve`, promoting the vault's `candidate:measure-rank-split-improve` with
+operator approval. On 2026-12-28, operator approval promoted five further vault candidates:
+`native-memory-maintenance` (`DcI_-FStEqz`, `DezGALzNCuf`, `Dfr4vU4tkTO`),
+`align-before-planning` (`DgAgLrRAbga`, `DgFpBfqtyqH`), `screen-is-the-harness`
+(`DgaZAnMtWq5`, `Dg2kHl_Ntic`), `references-over-words` (`DfPlX30teKG`, `Dg2kHl_Ntic`), and
+`delusional-prompting` (`DgpsiYcgOqp`).
 
 **Transcript fidelity note:** reel ASR is rough (stutters, misheard words, dropped articles).
 A quote is still verbatim, warts included: a transcription fault is resolved in `[brackets]` or in a
@@ -80,6 +83,16 @@ ellipsis and cite each fragment; do not shorten the words to fit.
 | `observability-trace` | Agent Observability: Traces, Debugging, and Evaluation | `DgIQsbqNxdf` | 00:00 | `2026-11-24_video_by_kem_glitch_DgIQsbqNxdf` |
 | `swarm-when-it-splits` | Swarm the Planet | `DhNvRPGt7Aq` | 01:30 | `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` |
 | `measure-rank-split-improve` | Performance Optimization: Measure, Rank, Split, Improve | `DhdMSgPtvgn` | 01:24 | `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` |
+| `native-memory-maintenance` | Do You Need a Graph? | `DcI_-FStEqz` | 01:42 | `2026-08-17_do_you_need_a_graph_short_answer_prob_not_DcI_-FStEqz` |
+| `native-memory-maintenance` | SQLite FTS Index for Native Memory Search | `DezGALzNCuf` | 00:44 | `2026-10-22_sqlite_fts_index_for_native_memory_search_DezGALzNCuf` |
+| `native-memory-maintenance` | Tier List for My Reels | `Dfr4vU4tkTO` | 00:56 | `2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliab_Dfr4vU4tkTO` |
+| `align-before-planning` | Heart to Heart About Alignment and Intent | `DgAgLrRAbga` | 00:18 | `2026-11-21_lets_have_a_heart_to_heart_about_alignment_and_int_DgAgLrRAbga` |
+| `align-before-planning` | Simple Multi-Agent Orchestration | `DgFpBfqtyqH` | 00:00 | `2026-11-23_as_promised_here_is_the_explanation_on_how_to_do_t_DgFpBfqtyqH` |
+| `screen-is-the-harness` | Design Your Own Screen for Claude Code | `DgaZAnMtWq5` | 00:00 | `2026-12-01_design_your_own_screen_for_claude_code_DgaZAnMtWq5` |
+| `screen-is-the-harness` | Astra 6.3 Design Benchmarks | `Dg2kHl_Ntic` | 01:05 | `2026-12-12_video_by_kem_glitch_Dg2kHl_Ntic` |
+| `references-over-words` | Design Pack Workflow | `DfPlX30teKG` | 00:22 | `2026-11-02_design_pack_workflow_DfPlX30teKG` |
+| `references-over-words` | Astra 6.3 Design Benchmarks | `Dg2kHl_Ntic` | 00:19 | `2026-12-12_video_by_kem_glitch_Dg2kHl_Ntic` |
+| `delusional-prompting` | Delusional Prompting | `DgpsiYcgOqp` | 00:45 | `2026-12-07_video_by_kem_glitch_DgpsiYcgOqp` |
 
 ### `Dfhog8VtWDx` additional feeds
 
@@ -142,9 +155,18 @@ This reel summarises Addy Osmani's `claude.dev` article (https://claude.dev/blog
 
 ## Talks mined
 
-Every vault entry that produced at least one principle is listed below (45 rows, including this
-reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. Apart from `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`,
+Every vault entry that produced at least one principle is listed below (52 rows, including this
+reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_glitch/`. Apart from
+`2026-11-21_lets_have_a_heart_to_heart_about_alignment_and_int_DgAgLrRAbga`,
+`2026-11-23_as_promised_here_is_the_explanation_on_how_to_do_t_DgFpBfqtyqH`,
+`2026-11-24_video_by_kem_glitch_DgIQsbqNxdf` (cited in `observability-trace` above),
+`2026-11-29_pstack_verification_and_principle_skills_DgVK_JVtzDU`,
+`2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv`,
+`2026-12-01_design_your_own_screen_for_claude_code_DgaZAnMtWq5`,
+`2026-12-07_video_by_kem_glitch_DgpsiYcgOqp`,
 `2026-12-09_video_by_kem_glitch_DguyuIaA-hN`,
+`2026-12-12_video_by_kem_glitch_Dg2kHl_Ntic`,
+`2026-12-13_video_by_kem_glitch_Dg5J76ytJ6S` (cited in `observability-trace` above),
 `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq`, and
 `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn`, the entries mined since 2026-11-18 are not yet folded into the principle set:
 
@@ -180,7 +202,7 @@ reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_g
 | `2026-11-03_mutation_testing_for_ai_code_DfSJyHpNyBe` | Mutation testing for AI code, breaking code on purpose, sycophantic test detection | `mutate-the-test`, `hold-out-the-tests`, `measure-then-claim` |
 | `2026-11-04_hill_climbing_loops_lets_begin_DfUt_qCNo9c` | Hill-climbing loops, Anthropic 4 scoring methods, steadiness test, Pareto tension | `fix-the-measuring-not-the-results`, `fresh-context-judges`, `give-it-hands-and-eyes` |
 | `2026-11-09_how_i_develop_with_ai_and_when_i_look_for_somethin_Dfhog8VtWDx` | APIV methodology: align, plan, implement, verify in a loop from intent | `define-done-first`, `hold-out-the-tests`, `fresh-context-judges` |
-| `2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliab_Dfr4vU4tkTO` | 117 reels ranked on output gain; S-tier is the development workflow starting with alignment | `foundations-over-shiny-objects`, `fail-back-to-align` |
+| `2026-11-13_tier_list_for_my_reels_based_on_what_builds_reliab_Dfr4vU4tkTO` | 117 reels ranked on output gain; S-tier is the development workflow starting with alignment | `foundations-over-shiny-objects`, `fail-back-to-align`, `native-memory-maintenance` |
 | `2026-11-14_an_edit_from_the_live_design_lab_we_had_this_week_DfudeDMtl2P` | Comparison beats words; a behaviour checker presses every button and checks latency | `fix-the-measuring-not-the-results`, `give-it-hands-and-eyes` |
 | `2026-11-16_hill_climbing_with_ai_model_councils_worth_it_DfzniXyNI_i` | Model councils measured: seven runs and nearly twice as long vs one model, one pass with good context; climbs only the hill you put it on | `foundations-over-shiny-objects`, `fix-the-measuring-not-the-results` |
 | `2026-11-17_do_you_really_understand_attention_and_how_it_impa_Df2XtROtvML` | Attention as a measured weight, context rot, a single distractor token flipping the answer | `context-is-a-budget`, `context-poisoning`, `the-poison-sits-upstream` |
@@ -188,30 +210,37 @@ reel's mechanism provenance), all under `/run/media/rodri/AI/creator-vault/kem_g
 | `2026-11-30_verification_stack_never_mark_own_work_DgXrTEBAGWv` | The verification stack: property and differential tests, per-commit verification stamp, immutable reviewer rules, incident replay, rule adoption and pruning | `define-done-first`, `the-old-system-is-the-oracle`, `verified-commit`, `earn-the-rule`, `state-the-invariant-first`, plus `"WATCH, THEN BLOCK"` folded into `gates-can-fail` |
 | `2026-10-28_build_your_own_verification_skill_DfCsHxbtV3J` | A generator skill that builds a project's own verification skill, tool-approval card, breaks one feature on purpose before hand-over (reel `DfCsHxbtV3J`) | `give-it-hands-and-eyes`, `mutate-the-test` |
 | `2026-10-31_model_swap_after_first_edit_DfKd11FNwNW` | Mid-session model swap re-benchmarked on SWE-bench Pro: the saving is starting cheap, not swapping (reel `DfKd11FNwNW`) | `start-low-step-up` |
-| `2026-08-17_do_you_need_a_graph_short_answer_prob_not_DcI_-FStEqz` | The retrieval cost ladder: folders and keyword, index file, RAG, graph (reel `DcI_-FStEqz`) | `foundations-over-shiny-objects` |
+| `2026-08-17_do_you_need_a_graph_short_answer_prob_not_DcI_-FStEqz` | The retrieval cost ladder: folders and keyword, index file, RAG, graph (reel `DcI_-FStEqz`) | `foundations-over-shiny-objects`, `native-memory-maintenance` |
 | `2026-08-30_free_cerberus_rag_system_DcqtyTStpsw` | Index the question, one exact quote per entry, 67 MB embedding beats 640 MB (reel `DcqtyTStpsw`) | `foundations-over-shiny-objects`, `cite-what-you-claim` |
 | `2026-10-04_glitch_orchestra_conductor_rotation_DeEyZPEtkyH` | State, board and cache; rotate the conductor instead of compacting (reel `DeEyZPEtkyH`) | `pass-state-not-summary`, `contain-the-swarm` |
 | `2026-10-06_glitch_orchestra_alignment_first_DeKBMCQNRXU` | Alignment phase and references before any worker builds, still experimental (reel `DeKBMCQNRXU`) | `define-done-first` |
 | `2026-12-09_video_by_kem_glitch_DguyuIaA-hN` | Skills as a chain of D/P/H steps; turn deterministic steps into in-skill scripts; Langfuse traces, verification skill, hooks over repeated instructions (reel `DguyuIaA-hN`) | `tag-every-step` |
 | `2026-12-21_video_by_kem_glitch_DhNvRPGt7Aq` | Swarm the Planet: swarms multiply verifiable work, not create it; CPU/memory/tokens/sandbox/test cost per agent; trust ladder (reel `DhNvRPGt7Aq`) | `swarm-when-it-splits` |
 | `2026-12-27_video_by_kem_glitch_DhdMSgPtvgn` | Performance optimization: measure, rank, split, improve; bigger target + verification; parallel fixes with serialized tests under a lead; audit older-model builds (reel `DhdMSgPtvgn`) | `measure-rank-split-improve` |
+| `2026-10-22_sqlite_fts_index_for_native_memory_search_DezGALzNCuf` | SQLite FTS index for native memory search: incremental timer refresh + search-first rule (reel `DezGALzNCuf`) | `native-memory-maintenance` |
+| `2026-11-02_design_pack_workflow_DfPlX30teKG` | Design pack workflow: images and mood boards over written design briefs (reel `DfPlX30teKG`) | `references-over-words` |
+| `2026-11-21_lets_have_a_heart_to_heart_about_alignment_and_int_DgAgLrRAbga` | Alignment and intent: restate goal in model's own words before planning; sycophancy caveat (reel `DgAgLrRAbga`) | `align-before-planning` |
+| `2026-11-23_as_promised_here_is_the_explanation_on_how_to_do_t_DgFpBfqtyqH` | Simple multi-agent orchestration: align first, one plan file, fresh lead session (reel `DgFpBfqtyqH`) | `align-before-planning` |
+| `2026-12-01_design_your_own_screen_for_claude_code_DgaZAnMtWq5` | Headless `stream-json` events, custom UI surface, permission cards, subscription terms (reel `DgaZAnMtWq5`) | `screen-is-the-harness` |
+| `2026-12-07_video_by_kem_glitch_DgpsiYcgOqp` | Delusional prompting: 10× target forces redesign, spike distilled to lean diff, measure the right metric (reel `DgpsiYcgOqp`) | `delusional-prompting` |
+| `2026-12-12_video_by_kem_glitch_Dg2kHl_Ntic` | Visual references over hand-typed SVG coordinates; temporality and motion vs stills (reel `Dg2kHl_Ntic`) | `references-over-words`, `screen-is-the-harness` |
 
 ## Known gaps
 
-Seven reels are catalogued in `creator-vault/kem_glitch/REELS_LEDGER.md` but still unmined:
+Eight confirmed reels are catalogued in `creator-vault/kem_glitch/REELS_LEDGER.md` but still unmined:
 `DcYcP6Jt1Dt`, `DeCFmY4Nav7`, `DePJAUftlJD`, `DdZHdUENhZw`, `DcimG9JtYGp`, `DdoXhBeggot`,
-`Dd6Zhg-tdP0`, plus the YouTube short `vON6uszVf3M` ("The AI DEATH Loop and Adversarials"),
+`Dd6Zhg-tdP0`, and `DeMSV1jNYem`, plus an unidentified ~2026-11-01 design reel and the YouTube
+short `vON6uszVf3M` ("The AI DEATH Loop and Adversarials"),
 which is likely architecturally dense. When these are mined, expect additions around
 adversarial loops, knowledge-graph setup, and data-safety tooling — and expect this suite's
 principle set to be revised upward rather than rewritten.
 
-Five further vault entries are on disk but cited by no principle. Four were read for
+Three further vault entries are on disk but cited by no principle. Two were read for
 principles and added none, because their substance lives in a skill: the graph-hype inaugural
-post (`2026-10-16_inaugural_post_unidentified`, covered by `model-the-domain`), the JEV capture
-duplicate (`2026-10-16_unmatched_fast_frontend_uat_jev_capture`, `jev-decision` and
-`frontend-uat`), the FTS index reel (`2026-10-22_sqlite_fts_index_for_native_memory_search_DezGALzNCuf`,
-`notes-index`) and the design pack reel (`2026-11-02_design_pack_workflow_DfPlX30teKG`, `design-pack`).
-Only `2026-10-25_ai_practitioner_summit` (two event recordings, 19 KB of notes) is still
+post (`2026-10-16_inaugural_post_unidentified`, identified 2026-12-11 as `DaCtZ6FtkjI`, covered by
+`model-the-domain`) and the JEV capture duplicate
+(`2026-10-16_unmatched_fast_frontend_uat_jev_capture`, `jev-decision` *(archived)* and
+`frontend-uat` *(archived)*). Only `2026-10-25_ai_practitioner_summit` (two event recordings, 19 KB of notes) is still
 unreviewed in depth.
 
 ## Mechanism provenance

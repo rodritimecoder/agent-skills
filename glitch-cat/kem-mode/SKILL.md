@@ -8,7 +8,7 @@ description: "Kem operating front door, principles, triggers (/kem-mode)."
 Kem's Law: **a skill is instructions the model may follow; a hook is code that ALWAYS runs.**
 His Second Law: **code decides wherever it can; a model should only judge when it's absolutely necessary.**
 
-This skill folds `kem-thought` into Kem's active operating mode: the 39 steering principles
+This skill folds `kem-thought` into Kem's active operating mode: the 44 steering principles
 (all quotes and sources in `SOURCES.md`), the trigger table across the active `glitch-cat/`
 suite, the `/kem-mode` contract, deterministic citation/usage gates, and OpenCode + Antigravity
 hooks (with `references/voice.md` for prose style).
@@ -80,6 +80,9 @@ skill/principle in the prompt so `kem-mode`'s hook injects it JIT:
 | Refusing destructive shell commands, protecting sensitive files, or gating diffs | `guard-hooks` | Pre-execution shell safety checks, file locks (`STATE.md`, `.env`), and `check-comments` diff gate |
 | Local Langfuse v4 tracing for OpenCode, Pi, and Antigravity turns | `kem-observe` | Starting, checking, proving, or disabling local Langfuse observability |
 | Stripping code comments, excuse-comments, or comments coming back after cleanup | `kem-no-comments` | Fresh read-only comment reviewer, Matt's four-category sort, constraint encodings, lint + census-baseline ratchet |
+| Auditing or patching a `SKILL.md` across the 6 tiers | `kem-skill-fix` | Six-tier audit (tag/scriptify, trace, verify, fresh judge, prune, hooks), decided `apply`, `.skill-fix-state.json` ledger |
+| Checking repo routing, README drift, hooks, or comment baselines | `repo-doctor` | ICM routing/README/bundle audit, dry-run `apply`, calls `kem-skill-fix` over subprocess |
+| Opt-in OKF ontology graph recall (when folders+FTS aren't enough) | `kem-graph-memory` | Deterministic SQLite k-hop graph + stale/poison gates + optional RAG (C-tier) |
 | Mutation testing a module to prove its tests can fail | `scripts/mutate.py` | Break code on purpose and exit 1 on any surviving mutant |
 
 ### Principle routing & catalogue

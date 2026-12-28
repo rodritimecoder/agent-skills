@@ -46,7 +46,7 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`kem-mrsi-loop`](glitch-cat/kem-mrsi-loop/SKILL.md) — MRSI performance loop: measure, rank, split, improve.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant code comments; encode as types/tests.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Local Langfuse tracing across harnesses.
-- [`kem-skill-fix`](glitch-cat/kem-skill-fix/SKILL.md) — Audit a SKILL.md with the six-tier fix-your-harness pipeline (tag/scriptify, trace, verify-for-real, fresh judge, prune, hooks), apply decided tag/prune/ hook fixes from a decisions.json, and maintain the per-skill .skill-fix- state.json ledger. Use for "audit this skill", "tag my SKILL.md", "fix your harness", "skill-fix this", or "which bundled scripts does this skill never name". The script never decides tags or prunes itself — an agent or the operator decides, kem-skill-fix applies and verifies.
+- [`kem-skill-fix`](glitch-cat/kem-skill-fix/SKILL.md) — Six-tier SKILL.md audit, tag/prune apply, and state ledger.
 - [`repo-doctor`](glitch-cat/repo-doctor/SKILL.md) — Audit/scaffold repo routing, README drift, hooks, and comment baselines.
 - [`verification`](glitch-cat/verification/SKILL.md) — Verification runner: UI checks, diffs, probes, replay.
 

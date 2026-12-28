@@ -1,13 +1,6 @@
 ---
 name: kem-skill-fix
-description: >
-  Audit a SKILL.md with the six-tier fix-your-harness pipeline (tag/scriptify,
-  trace, verify-for-real, fresh judge, prune, hooks), apply decided tag/prune/
-  hook fixes from a decisions.json, and maintain the per-skill .skill-fix-
-  state.json ledger. Use for "audit this skill", "tag my SKILL.md", "fix your
-  harness", "skill-fix this", or "which bundled scripts does this skill never
-  name". The script never decides tags or prunes itself — an agent or the
-  operator decides, kem-skill-fix applies and verifies.
+description: "Six-tier SKILL.md audit, tag/prune apply, and state ledger."
 compatibility: "Requires Python 3.10+. Stdlib only. Imports tag_steps from the kem-mode skill (shared step-tag gate); reads guard-hooks via hook_audit.py."
 ---
 

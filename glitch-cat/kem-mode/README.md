@@ -3,7 +3,7 @@
 Skill contract: [SKILL.md](./SKILL.md).
 
 Kem Glitch's operating front door (folded together with the former `kem-thought` library) —
-39 steering principles distilled from Glitch Cat Club transcripts, the unified Kem-skill
+44 steering principles distilled from Glitch Cat Club transcripts, the unified Kem-skill
 trigger table, deterministic hooks for OpenCode and Antigravity, and `/kem-mode`.
 
 Lineage: Lauren Tan's `pstack` packages principles and operational skills behind `poteto-mode`
@@ -24,7 +24,7 @@ kem-mode/
 ├── opencode-plugin/
 │   └── kem-mode.js           # OpenCode V2 context + prompt hook (preamble + JIT injection)
 ├── harnesses/                # Host harness bindings (t3-code, gemini-antigravity, opencode, etc.)
-├── principles/               # 39 principles, one file each
+├── principles/               # 44 principles, one file each
 │   ├── INDEX.md              # generated catalogue: slug, when it applies, source reel
 │   ├── code-decides.md
 │   ├── ...
@@ -40,11 +40,11 @@ kem-mode/
 │   ├── test_loader_budget.py      # gates every skill/principle loader against silent truncation
 │   ├── test_mode_cite.py          # the citation gate's own tests
 │   ├── test_mutate.py             # mutation tester unit tests
-│   ├── test_routing_coverage.py   # 39/39 routes, zero dangling slugs, SKILL.md byte budget
+│   ├── test_routing_coverage.py   # 44/44 routes, zero dangling slugs, SKILL.md byte budget
 │   ├── test_tag_steps.py          # the D/P/H step-tag gate's own tests (incl. the real SKILL.md)
 │   └── test_skill_usage.py
 └── references/
-    ├── routing.md            # 26-row task-shape → principle routing matrix (all 39 covered)
+    ├── routing.md            # 31-row task-shape → principle routing matrix (all 44 covered)
     └── voice.md              # how Kem speaks: structure, metaphors, sign-off
 ```
 
@@ -61,22 +61,22 @@ The H1 must contain every word of its slug, enforced by `test_principle_heading_
 `no-subagent-for-tiny-jobs`
 
 **Harness & gates** — `start-with-a-workflow` · `tag-every-step` ·
-`gates-can-fail` · `start-low-step-up` · `fail-back-to-align` ·
-`earn-the-rule` · `red-is-red`
+`gates-can-fail` · `start-low-step-up` · `align-before-planning` · `fail-back-to-align` ·
+`screen-is-the-harness` · `earn-the-rule` · `red-is-red`
 
 **Parallelism & state** — `isolate-before-fan-out` · `fresh-context-judges` ·
 `contain-the-swarm` · `swarm-when-it-splits` · `one-lens-per-agent`
 
 **Context & memory** — `context-is-a-budget` · `pass-state-not-summary` ·
-`context-poisoning` · `the-poison-sits-upstream` · `model-the-domain`
+`context-poisoning` · `the-poison-sits-upstream` · `model-the-domain` · `native-memory-maintenance`
 
 **Evidence** — `define-done-first` · `prototype-the-decision` ·
 `give-it-hands-and-eyes` · `hold-out-the-tests` · `mutate-the-test` · `measure-then-claim` ·
 `cite-what-you-claim` · `fix-the-measuring-not-the-results` · `the-old-system-is-the-oracle` ·
 `verified-commit` · `state-the-invariant-first` · `check-the-judge` · `always-run-the-control` ·
-`observability-trace` · `measure-rank-split-improve`
+`observability-trace` · `measure-rank-split-improve` · `delusional-prompting`
 
-**Craft & coordination** — `label-provenance` · `foundations-over-shiny-objects` · `no-code-comments`
+**Craft & coordination** — `label-provenance` · `foundations-over-shiny-objects` · `no-code-comments` · `references-over-words`
 
 ## Use
 
@@ -93,8 +93,8 @@ measure, then claim — run the control first
 ```
 
 Each principle file is short enough to load on demand. `references/routing.md` holds the full
-26-row task-shape matrix for picking them, backed by a six-bucket quick router in `SKILL.md`:
-all 39 have at least one row, and the table is a default route rather than a whitelist, so
+31-row task-shape matrix for picking them, backed by a six-bucket quick router in `SKILL.md`:
+all 44 have at least one row, and the table is a default route rather than a whitelist, so
 naming a principle always works.
 
 ## How this was derived

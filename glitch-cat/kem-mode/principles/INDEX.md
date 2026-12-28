@@ -6,6 +6,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 
 | slug | applies when | source reel |
 | :--- | :--- | :--- |
+| `align-before-planning` | Starting a non-trivial build, plan, or spec — make the model restate your goal and problem in its own words before you move to planning or write code. | `DgAgLrRAbga` |
 | `always-run-the-control` | Claiming your agent system beats a simple baseline, where one model call runs the same jobs first. | `DerYoQDt8nI` |
 | `check-the-judge` | Trusting a model's verdict as the final word — verify the judge with code or an independent second check. | `DerYoQDt8nI` |
 | `cite-what-you-claim` | Making a claim or quoting a source — name the file and quote it verbatim before you answer. | `DfFSZDvN6oV` |
@@ -14,6 +15,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `context-is-a-budget` | Loading context into the window — spend tokens deliberately, put critical instructions at the sinks, and clear stale ones. | `DdME5hsNRju` |
 | `context-poisoning` | Pulling superseded facts into context — treat retrieved context as untrusted and kill the stale version at the source. | `DdME5hsNRju` |
 | `define-done-first` | Starting a build — write the test jobs and acceptance criteria, awkward ones included, before any code. | `DerYoQDt8nI` |
+| `delusional-prompting` | Optimizing speed, size, or architecture against a measurable benchmark — ask for a 10× redesign target instead of a cautious 10% tweak, then distill the experiment back to the minimal change that matters. | `DgpsiYcgOqp` |
 | `earn-the-rule` | Adding or retiring a reviewer or lint rule after a miss — require a repeated diff-identifiable failure, three adversarial checks, human approval, and routine pruning. | `DgXrTEBAGWv` |
 | `fail-back-to-align` | Verification finds something off — reopen the intent and align again; never patch the output in place. | `Dfhog8VtWDx` |
 | `fix-the-measuring-not-the-results` | Your eye catches a flaw the automated score missed — fix the measuring harness, not the single result. | `DfUt_qCNo9c` |
@@ -28,6 +30,7 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `measure-then-claim` | Reporting a speed or quality win — give the baseline, method, metrics, and cost, and say whether it is a benchmark or an eval. | `DdWLJa2tjq6` |
 | `model-the-domain` | Filling a store or graph with data — decide the ontology and schema first and gate entity creation. | `DcTIPKyt7Am` |
 | `mutate-the-test` | Calling code or a test done — break the code on purpose and watch the test go red. | `DfSJyHpNyBe` |
+| `native-memory-maintenance` | Building or tending a folder-based agent memory or notes store — use structured folders, keyword search or a small local FTS index, explicit rules, and scheduled staleness cleanup before reaching for a graph or LLM wiki. | `DcI_-FStEqz` |
 | `no-code-comments` | Writing or reviewing code — before adding a comment, or when the `check-comments` gate names one. | `DgVK_JVtzDU` |
 | `no-subagent-for-tiny-jobs` | Reaching for a subagent, where a script or local model handles the job when it is small and deterministic. | `DejvUBotWJD` |
 | `observability-trace` | Debugging or trusting an agent run — open the failed run's trace before reprompting, and judge reliability across runs, not one trace. | `DgIQsbqNxdf` |
@@ -35,7 +38,9 @@ principle and the reel id in `SOURCES.md`. Do not edit by hand; run
 | `pass-state-not-summary` | Handing off or compacting state — pass the state file, one line per fact superseded in place; never a summary. | `DdyqnietB8C` |
 | `prototype-the-decision` | Unsure which way to go on reversible work — build a throwaway spike to prove the choice instead of asking. | `DgXrTEBAGWv` |
 | `red-is-red` | Watching a check come back red, where you hold red as red and no model may relabel it old or not-mine. | `DeuDOdTNhuu` |
+| `references-over-words` | Asking a model to design visual interfaces, illustrations, motion, or creative styling — lead with real images, mood boards, and rendered artifacts instead of prose descriptions. | `DfPlX30teKG` |
 | `rules-in-code-not-context` | A rule must always happen — implement it as a hook, not a prompt the model may forget. | `DclKZARteCP` |
+| `screen-is-the-harness` | Designing or customizing the operator interface over an agent CLI, or reviewing motion/interactive behavior that static frames hide. | `DgaZAnMtWq5` |
 | `start-low-step-up` | Running a task — start on the cheapest model at lowest effort and step up only when the automated test fails. | `De4PXaltWfP` |
 | `start-with-a-workflow` | Choosing how to orchestrate — write the known steps as a workflow and add autonomy only where it breaks. | `DerYoQDt8nI` |
 | `state-the-invariant-first` | Writing tests for a business rule — state the invariant as one falsifiable sentence before picking examples, then let a property generator attack it. | `DgXrTEBAGWv` |
