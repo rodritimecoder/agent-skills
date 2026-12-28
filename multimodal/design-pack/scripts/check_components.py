@@ -35,66 +35,17 @@ RUNNER = HERE / "check_runner.mjs"
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from design_pack import infer_look_from_paths, load_look_config  # noqa: E402
-
-NEUTRAL_CHECK_CONFIG = {
-    "viewports": ["375x812", "768x1024", "1280x800", "1440x900"],
-    "theme_variants": [],
-    "min_type_px": 10.0,
-    "min_contrast": 3.0,
-    "max_press_ms": 100.0,
-    "fallback_bg": None,
-    "clip_selectors": [],
-    "group_selectors": ["[data-dp-group]"],
-    "forbidden_selectors": [],
-    "forbidden_reason": "forbidden element {el}",
-    "skip_contrast_selectors": [
-        '[aria-hidden="true"]',
-        ".is-disabled",
-        "[disabled]",
-        '[aria-disabled="true"]',
-    ],
-    "shortcut_selector": None,
-    "tab_stop_selectors": [
-        "a[href]",
-        "button",
-        "input",
-        "select",
-        "textarea",
-        "[tabindex]",
-        '[role="switch"]',
-        '[role="tab"]',
-    ],
-    "interactive_selectors": [
-        "a[href]",
-        "button:not([disabled])",
-        '[role="switch"]:not([aria-disabled="true"])',
-        '[role="tab"]:not([aria-disabled="true"])',
-    ],
-    "text_selectors": [
-        "p",
-        "span",
-        "div",
-        "a",
-        "b",
-        "figcaption",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "code",
-        "button",
-        "label",
-        "li",
-        "td",
-        "th",
-    ],
-}
+from design_pack import NEUTRAL_LOOK_CONFIG, infer_look_from_paths, load_look_config  # noqa: E402
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self) -> None:
+        if self.path.split("?", 1)[0] == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
+
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
 
@@ -137,7 +88,6 @@ def _collect_targets(inputs: list[str]) -> tuple[list[tuple[str, Path | str]], P
     if file_targets:
         common = os.path.commonpath([str(p.parent) for p in file_targets])
         root = Path(common)
-        # Walk up if a parent contains shared tokens.css, look.json, or SKILL.md
         for candidate in [root, *root.parents]:
             if (
                 (candidate / "tokens.css").exists()
@@ -147,9 +97,7 @@ def _collect_targets(inputs: list[str]) -> tuple[list[tuple[str, Path | str]], P
                 root = candidate
                 break
 
-    targets: list[tuple[str, Path | str]] = [(str(p), p) for p in file_targets]
-    targets.extend([(u, u) for u in url_targets])
-    return targets, root
+    return [(str(p), p) for p in file_targets] + [(u, u) for u in url_targets], root
 
 
 def run_check(
@@ -172,7 +120,7 @@ def run_check(
         return 3
 
     resolved_look = look or infer_look_from_paths(inputs)
-    cfg = copy.deepcopy(NEUTRAL_CHECK_CONFIG)
+    cfg = copy.deepcopy(NEUTRAL_LOOK_CONFIG["check"])
     if resolved_look:
         look_check = load_look_config(resolved_look).get("check", {})
         if isinstance(look_check, dict):
@@ -260,19 +208,16 @@ def run_check(
             total_issues += 1
             print(f"      [{iss['viewport']}] {iss['check']}: {iss['detail']}")
 
-    verdict = "PASS" if data.get("pass") else "FAIL"
+    passed = bool(data.get("pass"))
+    verdict = "PASS" if passed else "FAIL"
     n_targets = len(data.get("targets", []))
-    if data.get("pass"):
-        print(
-            f"\n{verdict}{look_note}  {n_targets} target(s) · {vp_count} viewports{theme_note}"
-            " · 0 issues — human sign-off still required before shipping."
-        )
-    else:
-        print(
-            f"\n{verdict}{look_note}  {n_targets} target(s) · {vp_count} viewports{theme_note}"
-            f" · {total_issues} issue(s)"
-        )
-    return 0 if data.get("pass") else 1
+    tail = (
+        "0 issues — human sign-off still required before shipping."
+        if passed
+        else f"{total_issues} issue(s)"
+    )
+    print(f"\n{verdict}{look_note}  {n_targets} target(s) · {vp_count} viewports{theme_note} · {tail}")
+    return 0 if passed else 1
 
 
 def main() -> int:

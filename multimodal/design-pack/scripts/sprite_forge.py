@@ -114,20 +114,11 @@ def components(mask: bytearray, w: int, h: int) -> list[list[int]]:
         while stack:
             j = stack.pop()
             pts.append(j)
-            x = j % w
-            y = j // w
-            if x and mask[j - 1] and not seen[j - 1]:
-                seen[j - 1] = 1
-                stack.append(j - 1)
-            if x + 1 < w and mask[j + 1] and not seen[j + 1]:
-                seen[j + 1] = 1
-                stack.append(j + 1)
-            if y and mask[j - w] and not seen[j - w]:
-                seen[j - w] = 1
-                stack.append(j - w)
-            if y + 1 < h and mask[j + w] and not seen[j + w]:
-                seen[j + w] = 1
-                stack.append(j + w)
+            x, y = j % w, j // w
+            for ok, nj in ((x, j - 1), (x + 1 < w, j + 1), (y, j - w), (y + 1 < h, j + w)):
+                if ok and mask[nj] and not seen[nj]:
+                    seen[nj] = 1
+                    stack.append(nj)
         out.append(pts)
     return out
 
@@ -159,115 +150,126 @@ def border_bg(px, cw: int, ch: int, tol: int) -> list:
     return palette(Counter(modes), tol, 0.0)[0][0]
 
 
-def measure(frame: Path, w: int, h: int, tol: int) -> dict:
-    im = Image.open(frame).convert("RGB")
-    cw, ch = im.size
+def _fg_mask(path: Path, tol: int) -> tuple[Image.Image, object, int, int, list, bytearray]:
+    im = Image.open(path).convert("RGB")
     px = im.load()
+    w, h = im.size
+    bg = border_bg(px, w, h, tol)
+    mask = bytearray(w * h)
+    for y in range(h):
+        base = y * w
+        for x in range(w):
+            mask[base + x] = 1 if dist(px[x, y], bg) > tol else 0
+    return im, px, w, h, bg, mask
 
-    bg = border_bg(px, cw, ch, tol)
-    raw = Counter(dict((c, n) for n, c in im.getcolors(1 << 24)))
+
+def _bbox_of(part: list[int], w: int) -> tuple[int, int, int, int]:
+    xs = [p % w for p in part]
+    ys = [p // w for p in part]
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def _largest_bbox(mask: bytearray, w: int, h: int) -> tuple[int, int, int, int] | None:
+    parts = components(mask, w, h)
+    return _bbox_of(max(parts, key=len), w) if parts else None
+
+
+def _vote_cells(px, cw: int, ch: int, x0: int, y0: int, w: int, h: int,
+                pitch_x: float, pitch_y: float, palette_rgb: list) -> list[list[int | None]]:
+    def nearest(colour) -> int:
+        return min(range(len(palette_rgb)), key=lambda i: dist(palette_rgb[i], colour))
+
+    out: list[list[int | None]] = []
+    for r in range(h):
+        row: list[int | None] = []
+        for c in range(w):
+            ax0 = x0 + int(c * pitch_x + pitch_x * 0.2)
+            ax1 = max(x0 + int(c * pitch_x + pitch_x * 0.8), ax0 + 1)
+            ay0 = y0 + int(r * pitch_y + pitch_y * 0.2)
+            ay1 = max(y0 + int(r * pitch_y + pitch_y * 0.8), ay0 + 1)
+            votes: Counter = Counter()
+            for yy in range(ay0, min(ay1, ch)):
+                for xx in range(ax0, min(ax1, cw)):
+                    votes[nearest(px[xx, yy])] += 1
+            row.append(votes.most_common(1)[0][0] if votes else None)
+        out.append(row)
+    return out
+
+
+def _pixel_error(ap, rp, bbox: list[int], cw: int, ch: int) -> float:
+    x0, y0, bw, bh = bbox
+    bad = inside = 0
+    for yy in range(y0, min(y0 + bh, ch)):
+        for xx in range(x0, min(x0 + bw, cw)):
+            inside += 1
+            if dist(ap[xx, yy], rp[xx, yy]) > EDGE_TOL:
+                bad += 1
+    return round(bad / inside, 4) if inside else 1.0
+
+
+def measure(frame: Path, w: int, h: int, tol: int) -> dict:
+    im, px, cw, ch, bg, mask = _fg_mask(frame, tol)
+    raw = Counter({c: n for n, c in im.getcolors(1 << 24)})
     share = sum(n for c, n in raw.items() if dist(c, bg) <= tol) / (cw * ch)
     if share < 0.25:
         sys.exit(f"sprite-forge: the crop border is not background ({share:.0%} of it is). "
                  f"Widen --rect so the sprite does not touch the edge.")
 
-    mask = bytearray(cw * ch)
-    for y in range(ch):
-        row = y * cw
-        for x in range(cw):
-            mask[row + x] = 1 if dist(px[x, y], bg) > tol else 0
-
-    parts = components(mask, cw, ch)
-    if not parts:
+    bounds = _largest_bbox(mask, cw, ch)
+    if bounds is None:
         sys.exit("sprite-forge: nothing but background in the crop")
-    biggest = max(parts, key=len)
-    xs = [p % cw for p in biggest]
-    ys = [p // cw for p in biggest]
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    x0, x1, y0, y1 = bounds
     bw, bh = x1 - x0 + 1, y1 - y0 + 1
 
     pitch_x, pitch_y = bw / w, bh / h
     drift = abs(pitch_x / pitch_y - 1) if pitch_y else 1.0
 
-    sprite_pixels: Counter = Counter()
-    for yy in range(y0, y1 + 1):
-        for xx in range(x0, x1 + 1):
-            sprite_pixels[px[xx, yy]] += 1
+    sprite_pixels = Counter(px[xx, yy] for yy in range(y0, y1 + 1) for xx in range(x0, x1 + 1))
     cols = palette(sprite_pixels, tol, 0.02)
     bg_index = min(range(len(cols)), key=lambda i: dist(cols[i][0], bg))
     cols = [cols[bg_index]] + [c for i, c in enumerate(cols) if i != bg_index]
     bg_index = 0
 
-    def nearest(colour) -> int:
-        return min(range(len(cols)), key=lambda i: dist(cols[i][0], colour))
-
-    def cell_vote(c: int, r: int) -> int:
-        ax0 = x0 + int(c * pitch_x + pitch_x * 0.2)
-        ax1 = max(x0 + int(c * pitch_x + pitch_x * 0.8), ax0 + 1)
-        ay0 = y0 + int(r * pitch_y + pitch_y * 0.2)
-        ay1 = max(y0 + int(r * pitch_y + pitch_y * 0.8), ay0 + 1)
-        votes: Counter = Counter()
-        for yy in range(ay0, min(ay1, ch)):
-            for xx in range(ax0, min(ax1, cw)):
-                votes[nearest(px[xx, yy])] += 1
-        return votes.most_common(1)[0][0] if votes else bg_index
-
-    cell_index = [[cell_vote(c, r) for c in range(w)] for r in range(h)]
+    voted = _vote_cells(px, cw, ch, x0, y0, w, h, pitch_x, pitch_y, [c[0] for c in cols])
+    cell_index = [[v if v is not None else bg_index for v in row] for row in voted]
     used = sorted({bg_index} | {i for row in cell_index for i in row})
     if len(used) > len(CHARS):
         sys.exit(f"sprite-forge: {len(used)} colours in a {w}x{h} map — too many for "
                  f"single characters; lower --tol or the sprite is not pixel art")
     remap = {old: new for new, old in enumerate(used)}
     cols = [cols[i] for i in used]
-    cell_index = [[remap[i] for i in row] for row in cell_index]
-    rows = ["".join(CHARS[i] for i in row) for row in cell_index]
-
-    render = Image.new("RGB", (cw, ch), tuple(cols[bg_index][0]))
-    rp = render.load()
-    for r in range(h):
-        for c in range(w):
-            colour = tuple(cols[cell_index[r][c]][0])
-            ax0 = x0 + round(c * pitch_x)
-            ax1 = x0 + round((c + 1) * pitch_x)
-            ay0 = y0 + round(r * pitch_y)
-            ay1 = y0 + round((r + 1) * pitch_y)
-            for yy in range(max(0, ay0), min(ay1, ch)):
-                for xx in range(max(0, ax0), min(ax1, cw)):
-                    rp[xx, yy] = colour
-
-    bad = inside = 0
-    for yy in range(y0, min(y1 + 1, ch)):
-        for xx in range(x0, min(x1 + 1, cw)):
-            inside += 1
-            if dist(px[xx, yy], rp[xx, yy]) > EDGE_TOL:
-                bad += 1
-
-    return {
+    rows = ["".join(CHARS[remap[i]] for i in row) for row in cell_index]
+    bbox = [x0, y0, bw, bh]
+    result = {
         "crop": [cw, ch],
         "background": hexed(bg),
-        "bbox": [x0, y0, bw, bh],
+        "bbox": bbox,
         "map": [w, h],
-        "pitch": [round(pitch_x, 3), round(pitch_y, 3)],
+        "pitch": [pitch_x, pitch_y],
         "aspect_drift": round(drift, 4),
         "palette": [
-            {"hex": hexed(c[0]), "pixels": c[1], "char": CHARS[i],
-             "background": i == bg_index}
+            {"hex": hexed(c[0]), "pixels": c[1], "char": CHARS[i], "background": i == bg_index}
             for i, c in enumerate(cols)
         ],
         "rows": rows,
         "cell_error": 0.0,
-        "pixel_error": round(bad / inside, 4) if inside else 1.0,
+        "pixel_error": 0.0,
         "clipped": bool(x0 <= 1 or y0 <= 1 or x1 >= cw - 2 or y1 >= ch - 2),
     }
+    result["pixel_error"] = _pixel_error(px, render_from(rows, result).load(), bbox, cw, ch)
+    result["pitch"] = [round(pitch_x, 3), round(pitch_y, 3)]
+    return result
 
 
-def load_stage(stage: Path) -> tuple[dict, dict]:
+def load_stage(stage: Path, require_grid: bool = False) -> tuple[dict, dict]:
     meta = stage / "crop.json"
     grid = stage / "grid.json"
     if not meta.exists():
         sys.exit(f"sprite-forge: {stage} has no crop.json — run `crop` first")
-    crop = json.loads(meta.read_text())
-    return crop, json.loads(grid.read_text()) if grid.exists() else {}
+    data = json.loads(grid.read_text()) if grid.exists() else {}
+    if require_grid and not data:
+        sys.exit(f"sprite-forge: {stage} has no grid.json — run `grid` first")
+    return json.loads(meta.read_text()), data
 
 
 def cmd_crop(args) -> int:
@@ -331,9 +333,7 @@ def cmd_grid(args) -> int:
 
 def cmd_map(args) -> int:
     stage = Path(args.stage)
-    _, grid = load_stage(stage)
-    if not grid:
-        sys.exit(f"sprite-forge: {stage} has no grid.json — run `grid` first")
+    _, grid = load_stage(stage, require_grid=True)
     rows = grid["rows"]
     name = args.name or Path(stage).name
     body = ",\n".join(f'      "{row}"' for row in rows)
@@ -390,9 +390,7 @@ def render_from(rows: list[str], grid: dict) -> Image.Image:
 def cmd_verify(args) -> int:
     stage = Path(args.stage)
     label = stage.resolve().name
-    crop, grid = load_stage(stage)
-    if not grid:
-        sys.exit(f"sprite-forge: {stage} has no grid.json — run `grid` first")
+    crop, grid = load_stage(stage, require_grid=True)
 
     reel = Path(args.reel or crop["reel"])
     if reel.exists():
@@ -446,36 +444,15 @@ def compare(source: Path, grid: dict, limit: float,
 
     palette_rgb = [rgb(e["hex"]) for e in grid["palette"]]
     chars = [e["char"] for e in grid["palette"]]
-
-    def nearest(colour) -> str:
-        return chars[min(range(len(palette_rgb)), key=lambda i: dist(colour, palette_rgb[i]))]
-
-    x0, y0, bw, bh = grid["bbox"]
+    x0, y0 = grid["bbox"][0], grid["bbox"][1]
     pitch_x, pitch_y = grid["pitch"]
-    wrong = 0
-    for r in range(h):
-        for c in range(w):
-            ax0 = x0 + int(c * pitch_x + pitch_x * 0.2)
-            ax1 = max(x0 + int(c * pitch_x + pitch_x * 0.8), ax0 + 1)
-            ay0 = y0 + int(r * pitch_y + pitch_y * 0.2)
-            ay1 = max(y0 + int(r * pitch_y + pitch_y * 0.8), ay0 + 1)
-            votes: Counter = Counter()
-            for yy in range(ay0, min(ay1, ch)):
-                for xx in range(ax0, min(ax1, cw)):
-                    votes[nearest(ap[xx, yy])] += 1
-            if votes and votes.most_common(1)[0][0] != tested[r][c]:
-                wrong += 1
+    voted = _vote_cells(ap, cw, ch, x0, y0, w, h, pitch_x, pitch_y, palette_rgb)
+    wrong = sum(
+        1 for r in range(h) for c in range(w)
+        if voted[r][c] is not None and chars[voted[r][c]] != tested[r][c]
+    )
     cell_error = round(wrong / (w * h), 4)
-
-    render = render_from(tested, grid)
-    rp = render.load()
-    bad = inside = 0
-    for yy in range(y0, min(y0 + bh, ch)):
-        for xx in range(x0, min(x0 + bw, cw)):
-            inside += 1
-            if dist(ap[xx, yy], rp[xx, yy]) > EDGE_TOL:
-                bad += 1
-    pixel_error = round(bad / inside, 4) if inside else 1.0
+    pixel_error = _pixel_error(ap, render_from(tested, grid).load(), grid["bbox"], cw, ch)
     return cell_error <= limit, cell_error, pixel_error, mutate
 
 
@@ -494,31 +471,23 @@ def extract_range(reel: Path, t0: float, t1: float, rect, outdir: Path) -> list[
     return files
 
 
+def _validate_window_args(args) -> tuple[Path, tuple[int, int, int, int], int, int, float]:
+    reel = Path(args.reel)
+    if not reel.exists():
+        sys.exit(f"sprite-forge: no such reel: {reel}")
+    if args.to <= args.from_:
+        sys.exit("sprite-forge: --to must be after --from")
+    return reel, parse_rect(args.rect), *parse_map(args.map), probe(reel).get("fps") or 30.0
+
+
 def frame_metrics(path: Path, tol: int) -> dict | None:
-    im = Image.open(path).convert("RGB")
-    px = im.load()
-    w, h = im.size
-    bg = border_bg(px, w, h, tol)
-    mask = bytearray(w * h)
-    for y in range(h):
-        base = y * w
-        for x in range(w):
-            mask[base + x] = 1 if dist(px[x, y], bg) > tol else 0
-    parts = components(mask, w, h)
-    if not parts:
+    _, px, w, h, _, mask = _fg_mask(path, tol)
+    bounds = _largest_bbox(mask, w, h)
+    if bounds is None:
         return None
-    big = max(parts, key=len)
-    xs = [p % w for p in big]
-    ys = [p // w for p in big]
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    votes: Counter = Counter()
-    for yy in range(y0, y1 + 1):
-        base = yy * w
-        for xx in range(x0, x1 + 1):
-            if mask[base + xx]:
-                votes[px[xx, yy]] += 1
-    colour = votes.most_common(1)[0][0]
-    return {"bbox": [x0, y0, x1 - x0 + 1, y1 - y0 + 1], "colour": colour}
+    x0, x1, y0, y1 = bounds
+    votes = Counter(px[xx, yy] for yy in range(y0, y1 + 1) for xx in range(x0, x1 + 1) if mask[yy * w + xx])
+    return {"bbox": [x0, y0, x1 - x0 + 1, y1 - y0 + 1], "colour": votes.most_common(1)[0][0]}
 
 
 def run_lengths(values: list) -> list[list]:
@@ -575,15 +544,7 @@ def classify_colour(values: list, absent: int) -> dict:
 
 def cmd_motion(args) -> int:
     stage = Path(args.out) if args.out else Path(".")
-    reel = Path(args.reel)
-    if not reel.exists():
-        sys.exit(f"sprite-forge: no such reel: {reel}")
-    if args.to <= args.from_:
-        sys.exit("sprite-forge: --to must be after --from")
-    rect = parse_rect(args.rect)
-    w, h = parse_map(args.map)
-    info = probe(reel)
-    fps = info.get("fps") or 30.0
+    reel, rect, w, h, fps = _validate_window_args(args)
 
     with tempfile.TemporaryDirectory() as tmp:
         files = extract_range(reel, args.from_, args.to, rect, Path(tmp))
@@ -591,19 +552,15 @@ def cmd_motion(args) -> int:
         present = [m for m in metrics if m]
         if len(present) < 4:
             sys.exit("sprite-forge: fewer than 4 frames with a sprite in this window")
-        absent = sum(1 for m in metrics if not m)
+        absent = len(metrics) - len(present)
 
         ref = max(present, key=lambda m: m["bbox"][2])
         grid = measure(files[metrics.index(ref)], w, h, args.tol)
         pitch = ref["bbox"][2] / w
 
-        tops = [m["bbox"][1] if m else None for m in metrics]
-        heights = [m["bbox"][3] if m else None for m in metrics]
-        colours = [m["colour"] if m else None for m in metrics]
-        keep = [i for i, m in enumerate(metrics) if m]
-        bottoms = [metrics[i]["bbox"][1] + metrics[i]["bbox"][3] for i in keep]
-        heights = [heights[i] for i in keep]
-        colours = [colours[i] for i in keep]
+        bottoms = [m["bbox"][1] + m["bbox"][3] for m in present]
+        heights = [m["bbox"][3] for m in present]
+        colours = [m["colour"] for m in present]
         bottom = sorted(bottoms)[len(bottoms) // 2]
 
         offset_px = [bottom - b for b in bottoms]
@@ -716,34 +673,22 @@ def cmd_motion_verify(args) -> int:
 
 def frame_particles(path: Path, tol: int, min_size: int, max_cells: float,
                     pitch: float) -> list[dict]:
-    im = Image.open(path).convert("RGB")
-    px = im.load()
-    w, h = im.size
-    bg = border_bg(px, w, h, tol)
-    mask = bytearray(w * h)
-    for y in range(h):
-        base = y * w
-        for x in range(w):
-            mask[base + x] = 1 if dist(px[x, y], bg) > tol else 0
+    _, px, w, h, _, mask = _fg_mask(path, tol)
     dets = []
     for part in components(mask, w, h):
         if len(part) < min_size:
             continue
-        xs = [p % w for p in part]
-        ys = [p // w for p in part]
-        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        x0, x1, y0, y1 = _bbox_of(part, w)
         if x0 <= 1 or y0 <= 1 or x1 >= w - 2 or y1 >= h - 2:
             continue
         bw, bh = x1 - x0 + 1, y1 - y0 + 1
-        if bw < 3 or bh < 3:
+        if bw < 3 or bh < 3 or bw > max_cells * pitch or bh > max_cells * pitch:
             continue
-        if bw > max_cells * pitch or bh > max_cells * pitch:
-            continue
-        votes: Counter = Counter(px[p % w, p // w] for p in part)
+        votes = Counter(px[p % w, p // w] for p in part)
         dets.append({
             "bbox_px": [x0, y0, bw, bh],
-            "cx_px": round(sum(xs) / len(xs), 2),
-            "cy_px": round(sum(ys) / len(ys), 2),
+            "cx_px": round(sum(p % w for p in part) / len(part), 2),
+            "cy_px": round(sum(p // w for p in part) / len(part), 2),
             "area": len(part),
             "hex": hexed(votes.most_common(1)[0][0]),
         })
@@ -855,21 +800,13 @@ def build_sheet(files: list[Path], series: list[list[dict]], steps: list[dict],
 
 
 def cmd_particles(args) -> int:
-    reel = Path(args.reel)
-    if not reel.exists():
-        sys.exit(f"sprite-forge: no such reel: {reel}")
-    if args.to <= args.from_:
-        sys.exit("sprite-forge: --to must be after --from")
-    rect = parse_rect(args.rect)
-    w, h = parse_map(args.map)
-    info = probe(reel)
-    fps = info.get("fps") or 30.0
+    reel, rect, w, h, fps = _validate_window_args(args)
 
     with tempfile.TemporaryDirectory() as tmp:
         files = extract_range(reel, args.from_, args.to, rect, Path(tmp) / "frames")
         metrics = [frame_metrics(f, args.tol) for f in files]
         present = [m for m in metrics if m]
-        absent = sum(1 for m in metrics if not m)
+        absent = len(metrics) - len(present)
         if present:
             ox = sorted(m["bbox"][0] for m in present)
             oy = sorted(m["bbox"][1] for m in present)
@@ -895,7 +832,6 @@ def cmd_particles(args) -> int:
             stage.mkdir(parents=True, exist_ok=True)
             build_sheet(files, series, steps, stage / "sheet.png")
 
-    total = sum(s["holds"] for s in steps)
     particles = {
         "stage": {"reel": str(reel.resolve()), "rect": list(rect), "map": [w, h]},
         "window": {"from": args.from_, "to": args.to, "frames": len(series),
@@ -1022,13 +958,16 @@ def main() -> int:
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_verify)
 
+    def add_window_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("reel")
+        p.add_argument("--rect", required=True)
+        p.add_argument("--from", dest="from_", type=float, required=True)
+        p.add_argument("--to", type=float, required=True)
+        p.add_argument("--map", required=True)
+        p.add_argument("--tol", type=int, default=BG_TOL)
+
     p = sub.add_parser("motion", help="recover per-channel tracks over a window")
-    p.add_argument("reel")
-    p.add_argument("--rect", required=True)
-    p.add_argument("--from", dest="from_", type=float, required=True)
-    p.add_argument("--to", type=float, required=True)
-    p.add_argument("--map", required=True)
-    p.add_argument("--tol", type=int, default=BG_TOL)
+    add_window_args(p)
     p.add_argument("--channels", default="offset,height,tint",
                    help="which channels to model (default: offset,height,tint)")
     p.add_argument("-o", "--out")
@@ -1043,12 +982,7 @@ def main() -> int:
     p.set_defaults(func=cmd_motion_verify)
 
     p = sub.add_parser("particles", help="track notes/dots/stars above a body over a window")
-    p.add_argument("reel")
-    p.add_argument("--rect", required=True)
-    p.add_argument("--from", dest="from_", type=float, required=True)
-    p.add_argument("--to", type=float, required=True)
-    p.add_argument("--map", required=True)
-    p.add_argument("--tol", type=int, default=BG_TOL)
+    add_window_args(p)
     p.add_argument("--pitch", type=float,
                    help="art-cell pitch in px (default: from the widest body bbox)")
     p.add_argument("--min-size", type=int, default=12,

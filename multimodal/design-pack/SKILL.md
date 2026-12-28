@@ -1,7 +1,7 @@
 ---
 name: design-pack
 description: "Strict design packs: tokens, states, drift gates."
-compatibility: "Python 3.8+ for the static verifier (stdlib only), Pillow + ffmpeg/ffprobe for extraction, and Node + Playwright/Chromium for design-pack check, motion-forge verify/capture/inspect and screenshot proofs (exit 3 when absent). No server, no network."
+compatibility: "Python 3.8+ for the static verifier (stdlib only), Pillow + ffmpeg/ffprobe for extraction, and Node + Playwright/Chromium (via DESIGN_PACK_CHROME / CHROME_PATH / AGENT_BROWSER_CHROME / ~/.agent-browser/browsers/chrome-*/chrome, else Playwright default) for design-pack check, motion-forge verify/capture/inspect and screenshot proofs (exit 3 when absent). No server, no network."
 allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---
 
@@ -53,6 +53,7 @@ The bare commands `design-pack`, `sprite-forge`, and `motion-forge` are `~/.loca
 wrappers installed by `sync-skills propagate`; on a fresh checkout invoke
 `python3 scripts/<script>.py` from the skill root instead.
 
+- `scripts/browser_launch.mjs` — Portable Playwright loader and Chromium executable resolver (env overrides, `agent-browser` Chrome cache, Playwright fallback).
 - `scripts/check_components.py` — check_components — the look-driven behavioural & structural gate for design-pack.
 - `scripts/check_runner.mjs` — Behavioural check runner driving rendered components and Light/Dark themes in headless Chromium.
 - `scripts/design_pack.py` — design-pack — the static token/motion gate and look policy loader (`look.json`).
@@ -95,6 +96,7 @@ looks/pi-console/         shipped look 3 — dark mono TUI for Pi, 80/100/120-co
   profiles/               ghostty.md substrate profile
   examples/               config.html · guard.html · session.html
   states.html             state matrix for design review
+scripts/browser_launch.mjs  portable Playwright loader & Chromium executable resolver
 scripts/design_pack.py    look · tokens · sprite · verify · check
 scripts/check_components.py  Playwright behaviour & layout gate (per-look viewports, themes, <=100ms, contrast)
 scripts/check_runner.mjs  Playwright driver for rendered components and Light/Dark themes
@@ -108,7 +110,7 @@ references/handoff-glitch-console.md  handoff notes for the glitch-console look
 references/method.md      the five zones + 8-section template, with provenance
 references/taste-extraction.md  one source -> look, evidence contract, versioned refinement
 references/video-to-js.md Reference Video -> JS workflow, OpenFilm compatibility, and motion-forge guide
-tests/                    fail_control.html · fail_control_m3.html · test_gates.py
+tests/                    fail_control.html · fail_control_m3.html · fail_control_pi.html · test_gates.py
 ```
 
 ## Shipped looks & `look.json` policy contract

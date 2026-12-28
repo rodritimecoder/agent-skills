@@ -1,4 +1,27 @@
-# REVIEW — design-pack drift & nits cleanup
+# REVIEW — design-pack Chrome wiring & Tier A slimming
+
+**Verdict: pass (all static + Chromium gates green)** — wired `agent-browser`'s Chrome for Testing 159 portably via `scripts/browser_launch.mjs` (no hardcoded nvm path), returned HTTP `204` for `/favicon.ico` in `_QuietHandler`, fixed the missing `import tempfile` bug in `motion_loop.py`, and slimmed `scripts/` from **8,262L → 7,393L (−869L, −10.5%)** with zero behavior changes.
+
+## Evidence run (command — outcome)
+
+- `python3 -m py_compile multimodal/design-pack/scripts/*.py && node --check multimodal/design-pack/scripts/*.mjs` — exit 0.
+- `python3 -m unittest discover -s multimodal/design-pack/tests -v` — exit 0, **37 pass / 0 fail / 0 skip** in `264.24s` (baseline #8: `24/13/0` in `81.86s`, all 13 failures were `/favicon.ico` 404).
+- `python3 multimodal/design-pack/scripts/design_pack.py verify multimodal/design-pack/looks/{glitch-console,material3-expressive,pi-console} --json` — exit 0 ×3 (`exact_match=True` vs baseline); 3 `fail_control*.html` controls — exit 1 ×3 (`fail=10, 11, 1`).
+- `python3 multimodal/design-pack/scripts/design_pack.py check multimodal/design-pack/looks/{glitch-console,material3-expressive,pi-console} --json` — exit 0 ×3 (`0` issues across all 7/4/6 targets; `8.13s`/`7.88s`/`6.83s`); 3 `fail_control*.html` controls — exit 1 ×3 (`62`, `93`, `14` issues).
+- `python3 orchestration/readme-check/readme_check.py --config readme-check.json` — exit 0 (`69 readmes, 42 skills, 6 domains`).
+- `python3 context_check.py --json` — exit 0 (`PASS=5 FAIL=0 INFO=2`).
+- `python3 glitch-cat/kem-no-comments/scripts/comment_census.py census multimodal/design-pack/scripts` — `12` comment lines (down from `23`).
+
+## Findings
+
+Blocking findings: none. Fixed: latent `NameError` in `motion_loop.py` (`import tempfile`), `/favicon.ico` HTTP 404 in `_QuietHandler` (`check_components.py`, `motion_forge.py`), hardcoded `/home/rodri/.nvm/.../playwright` path in `motion_capture.mjs`/`check_runner.mjs`, duplicate `NEUTRAL_CHECK_CONFIG` in `check_components.py`, dead locals `tops`/`total` in `sprite_forge.py`, 32× `chr(35)` escape artifacts, and internal duplication across `motion_forge.py` (`-318L`), `motion_loop.py` (`-279L`), `check_runner.mjs` (`-167L`), `motion_capture.mjs` (`-73L`), `sprite_forge.py` (`-66L`), `check_components.py` (`-55L`). `SKILL.md` and `README.md` updated for `browser_launch.mjs` (`fit3d.py` added to `README.md` Layout, `fail_control_pi.html` added to `SKILL.md` Layout).
+
+principle: measure-then-claim — changed: captured full frozen baseline before slimming and re-verified all 37 tests, 3 looks, and 3 negative controls after merging
+principle: gates-can-fail — changed: all 3 `verify` and all 3 `check` negative controls still exit 1 with real issue counts unchanged
+
+---
+
+# Prior review — design-pack drift & nits cleanup
 
 **Verdict: pass (static gates); browser gates not run** — removed the scrubbed `apiv-engine persist` composition (`01073315`, root `REVIEW.md:84`), closed all 7 recorded nits, and repaired 2 broken relative links to `kem-apiv-loop` in `references/video-to-js.md`.
 

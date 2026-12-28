@@ -57,7 +57,7 @@ DEFAULT_MIN_AUDIO_ONSET_LIFT = 1.15
 DEFAULT_AUDIO_LAG_FRAMES = 1
 VALID_INSPECT_VIEWS = ("default", "front", "right", "top", "iso")
 VALID_INSPECT_MODES = ("shaded", "normals", "wire")
-FEEDBACK_LINE_RE = re.compile(rf"^\s*-\s*\[([ xX])\]\s*(?:{chr(35)}(\d+)\s+)?(.+?)\s*$")
+FEEDBACK_LINE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s*(?:#(\d+)\s+)?(.+?)\s*$")
 
 
 def default_determinism_frame(n_frames: int) -> int:
@@ -108,17 +108,23 @@ def require_binary(name: str) -> str:
     return found
 
 
-def probe_video(video: Path) -> dict:
+def _ffprobe_streams(media: Path, select: str, entries: str) -> tuple[int, list[dict], str]:
     ffprobe = require_binary("ffprobe")
     cmd = [
-        ffprobe, "-v", "error", "-select_streams", "v:0",
-        "-show_entries", "stream=width,height,r_frame_rate,avg_frame_rate",
-        "-of", "json", str(video),
+        ffprobe, "-v", "error", "-select_streams", select,
+        "-show_entries", f"stream={entries}",
+        "-of", "json", str(media),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        fail_usage(f"ffprobe failed on {video.name}: {proc.stderr.strip()}")
-    streams = json.loads(proc.stdout or "{}").get("streams") or []
+        return proc.returncode, [], proc.stderr.strip()
+    return 0, json.loads(proc.stdout or "{}").get("streams") or [], ""
+
+
+def probe_video(video: Path) -> dict:
+    rc, streams, err = _ffprobe_streams(video, "v:0", "width,height,r_frame_rate,avg_frame_rate")
+    if rc != 0:
+        fail_usage(f"ffprobe failed on {video.name}: {err}")
     if not streams:
         fail_usage(f"no video stream in {video.name}")
     s = streams[0]
@@ -126,28 +132,16 @@ def probe_video(video: Path) -> dict:
     if rate_str in ("0/0", "0/1", ""):
         rate_str = s.get("r_frame_rate") or "30/1"
     num_s, _, den_s = rate_str.partition("/")
-    num = float(num_s or 30.0)
     den = float(den_s or 1.0)
-    fps = round(num / den, 4) if den else 30.0
-    if fps <= 0:
-        fps = 30.0
-    return {"width": int(s["width"]), "height": int(s["height"]), "fps": fps}
+    fps = round(float(num_s or 30.0) / den, 4) if den else 30.0
+    return {"width": int(s["width"]), "height": int(s["height"]), "fps": fps if fps > 0 else 30.0}
 
 
 def probe_audio(media: Path) -> bool:
     if not media.exists():
         return False
-    ffprobe = require_binary("ffprobe")
-    cmd = [
-        ffprobe, "-v", "error", "-select_streams", "a:0",
-        "-show_entries", "stream=codec_type",
-        "-of", "json", str(media),
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        return False
-    streams = json.loads(proc.stdout or "{}").get("streams") or []
-    return bool(streams)
+    rc, streams, _ = _ffprobe_streams(media, "a:0", "codec_type")
+    return rc == 0 and bool(streams)
 
 
 def extract_audio_track(
@@ -346,6 +340,15 @@ def _connected_components_1bit(mask_bytes: bytearray, w: int, h: int, target: in
     return comps
 
 
+def _median_rgb(colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
+    mid = len(colors) // 2
+    return (
+        sorted(c[0] for c in colors)[mid],
+        sorted(c[1] for c in colors)[mid],
+        sorted(c[2] for c in colors)[mid],
+    )
+
+
 def border_bg_stats(im: Image.Image) -> tuple[tuple[int, int, int], int]:
     w, h = im.size
     px = im.load()
@@ -364,13 +367,9 @@ def border_bg_stats(im: Image.Image) -> tuple[tuple[int, int, int], int]:
             border.append(px[x1, y])
     if not border:
         return (0, 0, 0), 0
-    n = len(border)
-    rs = sorted(c[0] for c in border)
-    gs = sorted(c[1] for c in border)
-    bs = sorted(c[2] for c in border)
-    bg = (rs[n // 2], gs[n // 2], bs[n // 2])
+    bg = _median_rgb(border)
     devs = sorted(l_inf(c, bg) for c in border)
-    p95 = devs[min(n - 1, int(n * 0.95))]
+    p95 = devs[min(len(border) - 1, int(len(border) * 0.95))]
     return bg, int(p95)
 
 
@@ -604,12 +603,7 @@ def cluster_palette(counts: Counter, tol: int = PALETTE_TOL, floor: float = 0.01
 
 
 def aggregate_palette(work_ims: list[Image.Image], bg_rgbs: list[tuple[int, int, int]], bg_tol: int) -> dict:
-    n = len(bg_rgbs)
-    bg_rgb = (
-        sorted(c[0] for c in bg_rgbs)[n // 2],
-        sorted(c[1] for c in bg_rgbs)[n // 2],
-        sorted(c[2] for c in bg_rgbs)[n // 2],
-    )
+    bg_rgb = _median_rgb(bg_rgbs)
     step = max(1, len(work_ims) // 12)
     fg_counts: Counter = Counter()
     bg_lumas: list[float] = []
@@ -757,32 +751,45 @@ def _sheet_indices(n: int, max_tiles: int = 12) -> list[int]:
     return [round(i * (n - 1) / (max_tiles - 1)) for i in range(max_tiles)]
 
 
-def make_contact_sheet(frame_files: list[Path], fps: float, out: Path, max_tiles: int = 12) -> None:
-    n = len(frame_files)
+def _render_frame_sheet(
+    frame_files: list[Path],
+    fps: float,
+    out: Path,
+    *,
+    tile_w: int,
+    quality: int,
+    max_tiles: int = 12,
+    series: list[dict] | None = None,
+) -> None:
+    n = min(len(frame_files), len(series)) if series is not None else len(frame_files)
     if n == 0:
         return
     indices = _sheet_indices(n, max_tiles)
-
-    sample = Image.open(frame_files[0]).convert("RGB")
-    sw, sh = sample.size
-    tile_w = 240
+    sw, sh = Image.open(frame_files[0]).convert("RGB").size
     tile_h = max(48, round(tile_w * sh / sw))
     cols = 4
     rows = (len(indices) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * tile_w, rows * tile_h), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
-
     for k, fi in enumerate(indices):
         tile = Image.open(frame_files[fi]).convert("RGB").resize((tile_w, tile_h), Image.Resampling.BILINEAR)
-        x0 = (k % cols) * tile_w
-        y0 = (k // cols) * tile_h
+        if series is not None:
+            entry = series[fi]
+            tile = draw_bbox_overlay(tile, entry, src_wh=(sw, sh))
+            frame_no = int(entry.get("frame") or fi + 1)
+            t_sec = float(entry.get("t_sec") if entry.get("t_sec") is not None else fi / fps)
+        else:
+            frame_no, t_sec = fi + 1, fi / fps
+        x0, y0 = (k % cols) * tile_w, (k // cols) * tile_h
         sheet.paste(tile, (x0, y0))
-        label = f"f{fi + 1:03d} {fi / fps:4.2f}s"
         draw.rectangle([x0 + 4, y0 + 4, x0 + 108, y0 + 20], fill=(24, 24, 28))
-        draw.text((x0 + 8, y0 + 6), label, fill=(240, 239, 237))
-
+        draw.text((x0 + 8, y0 + 6), f"f{frame_no:03d} {t_sec:4.2f}s", fill=(240, 239, 237))
     out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out, quality=85)
+    sheet.save(out, quality=quality)
+
+
+def make_contact_sheet(frame_files: list[Path], fps: float, out: Path, max_tiles: int = 12) -> None:
+    _render_frame_sheet(frame_files, fps, out, tile_w=240, quality=85, max_tiles=max_tiles)
 
 
 def select_hero_indices(series: list[dict]) -> list[tuple[int, list[str]]]:
@@ -875,31 +882,7 @@ def draw_bbox_overlay(im: Image.Image, entry: dict, src_wh: tuple[int, int] | No
 
 
 def make_bbox_sheet(frame_files: list[Path], series: list[dict], fps: float, out: Path, max_tiles: int = 12) -> None:
-    n = min(len(frame_files), len(series))
-    if n == 0:
-        return
-    indices = _sheet_indices(n, max_tiles)
-    sample = Image.open(frame_files[0]).convert("RGB")
-    sw, sh = sample.size
-    tile_w = 300
-    tile_h = max(48, round(tile_w * sh / sw))
-    cols = 4
-    rows = (len(indices) + cols - 1) // cols
-    sheet = Image.new("RGB", (cols * tile_w, rows * tile_h), (24, 24, 28))
-    draw = ImageDraw.Draw(sheet)
-    for k, fi in enumerate(indices):
-        tile = Image.open(frame_files[fi]).convert("RGB").resize((tile_w, tile_h), Image.Resampling.BILINEAR)
-        tile = draw_bbox_overlay(tile, series[fi], src_wh=(sw, sh))
-        x0 = (k % cols) * tile_w
-        y0 = (k // cols) * tile_h
-        sheet.paste(tile, (x0, y0))
-        frame_no = int(series[fi].get("frame") or fi + 1)
-        t_sec = float(series[fi].get("t_sec") if series[fi].get("t_sec") is not None else fi / fps)
-        label = f"f{frame_no:03d} {t_sec:4.2f}s"
-        draw.rectangle([x0 + 4, y0 + 4, x0 + 108, y0 + 20], fill=(24, 24, 28))
-        draw.text((x0 + 8, y0 + 6), label, fill=(240, 239, 237))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out, quality=88)
+    _render_frame_sheet(frame_files, fps, out, tile_w=300, quality=88, max_tiles=max_tiles, series=series)
 
 
 def _zoom_crop_rect(entry: dict, frame_wh: tuple[int, int], margin: float = 0.15) -> tuple[int, int, int, int]:
@@ -985,22 +968,7 @@ def silhouette_diff_image(
     out_buf = bytearray(out_wh[0] * out_wh[1] * 3)
     j = 0
     for a, b in zip(rb, gb):
-        if a and b:
-            out_buf[j] = 96
-            out_buf[j + 1] = 98
-            out_buf[j + 2] = 108
-        elif a and not b:
-            out_buf[j] = 235
-            out_buf[j + 1] = 64
-            out_buf[j + 2] = 64
-        elif not a and b:
-            out_buf[j] = 56
-            out_buf[j + 1] = 210
-            out_buf[j + 2] = 235
-        else:
-            out_buf[j] = 24
-            out_buf[j + 1] = 24
-            out_buf[j + 2] = 28
+        out_buf[j:j + 3] = (96, 98, 108) if (a and b) else (235, 64, 64) if a else (56, 210, 235) if b else (24, 24, 28)
         j += 3
     return Image.frombytes("RGB", out_wh, bytes(out_buf))
 
@@ -1220,121 +1188,43 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
         body_src = """  const VALID_VIEWS = ["default", "front", "right", "top", "iso"];
   const VALID_MODES = ["shaded", "normals", "wire"];
   const DEFAULT_PARAMS = { scale: 1.0, depthScale: 1.0, yawOffsetDeg: 0.0, lightIntensity: 0.10 };
-  const activeParams = Object.assign({}, DEFAULT_PARAMS);
-
-  function getParams() {
-    return Object.assign({}, activeParams);
-  }
-
-  function setParams(overrides) {
-    if (!overrides || typeof overrides !== "object") {
-      return getParams();
-    }
-    if (typeof overrides.scale === "number" && Number.isFinite(overrides.scale)) {
-      activeParams.scale = Math.max(0.05, overrides.scale);
-    }
-    if (typeof overrides.depthScale === "number" && Number.isFinite(overrides.depthScale)) {
-      activeParams.depthScale = Math.max(0.0, overrides.depthScale);
-    }
-    if (typeof overrides.yawOffsetDeg === "number" && Number.isFinite(overrides.yawOffsetDeg)) {
-      activeParams.yawOffsetDeg = overrides.yawOffsetDeg;
-    }
-    if (typeof overrides.lightIntensity === "number" && Number.isFinite(overrides.lightIntensity)) {
-      activeParams.lightIntensity = Math.min(1.0, Math.max(0.0, overrides.lightIntensity));
-    }
-    return getParams();
-  }
+  const { active: activeParams, get: getParams, set: setParams } = createParamState(DEFAULT_PARAMS, {
+    scale: [0.05, Infinity], depthScale: [0.0, Infinity], yawOffsetDeg: [-Infinity, Infinity], lightIntensity: [0.0, 1.0],
+  });
 
   function parseHexRgb(hex) {
-    const clean = hex.replace(/[^0-9a-f]/gi, "");
-    const n = parseInt(clean.padEnd(6, "0").slice(0, 6), 16);
+    const n = parseInt(hex.replace(/[^0-9a-f]/gi, "").padEnd(6, "0").slice(0, 6), 16);
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   }
 
   function mat4Perspective(fovRad, aspect, near, far) {
-    const f = 1.0 / Math.tan(fovRad * 0.5);
-    const nf = 1.0 / (near - far);
-    return new Float32Array([
-      f / Math.max(1e-4, aspect), 0, 0, 0,
-      0, f, 0, 0,
-      0, 0, (far + near) * nf, -1,
-      0, 0, 2 * far * near * nf, 0,
-    ]);
+    const f = 1.0 / Math.tan(fovRad * 0.5), nf = 1.0 / (near - far);
+    return new Float32Array([f / Math.max(1e-4, aspect), 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
   }
-
   function mat4Ortho(l, r, b, t, n, f) {
-    const rl = 1.0 / (r - l);
-    const tb = 1.0 / (t - b);
-    const fn = 1.0 / (f - n);
-    return new Float32Array([
-      2 * rl, 0, 0, 0,
-      0, 2 * tb, 0, 0,
-      0, 0, -2 * fn, 0,
-      -(r + l) * rl, -(t + b) * tb, -(f + n) * fn, 1,
-    ]);
+    const rl = 1.0 / (r - l), tb = 1.0 / (t - b), fn = 1.0 / (f - n);
+    return new Float32Array([2 * rl, 0, 0, 0, 0, 2 * tb, 0, 0, 0, 0, -2 * fn, 0, -(r + l) * rl, -(t + b) * tb, -(f + n) * fn, 1]);
   }
-
-  function mat4Translate(tx, ty, tz) {
-    return new Float32Array([
-      1, 0, 0, 0,
-      0, 1, 0, 0,
-      0, 0, 1, 0,
-      tx, ty, tz, 1,
-    ]);
-  }
-
+  const mat4Translate = (tx, ty, tz) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, ty, tz, 1]);
+  const mat4Scale = (sx, sy, sz) => new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, 0, 0, 0, 1]);
   function mat4RotateX(rad) {
-    const c = Math.cos(rad);
-    const s = Math.sin(rad);
-    return new Float32Array([
-      1, 0, 0, 0,
-      0, c, s, 0,
-      0, -s, c, 0,
-      0, 0, 0, 1,
-    ]);
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
   }
-
   function mat4RotateY(rad) {
-    const c = Math.cos(rad);
-    const s = Math.sin(rad);
-    return new Float32Array([
-      c, 0, -s, 0,
-      0, 1, 0, 0,
-      s, 0, c, 0,
-      0, 0, 0, 1,
-    ]);
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
   }
-
-  function mat4Scale(sx, sy, sz) {
-    return new Float32Array([
-      sx, 0, 0, 0,
-      0, sy, 0, 0,
-      0, 0, sz, 0,
-      0, 0, 0, 1,
-    ]);
-  }
-
   function mat4Mul(a, b) {
     const out = new Float32Array(16);
     for (let c = 0; c < 4; c++) {
       for (let r = 0; r < 4; r++) {
-        out[c * 4 + r] =
-          a[r] * b[c * 4] +
-          a[4 + r] * b[c * 4 + 1] +
-          a[8 + r] * b[c * 4 + 2] +
-          a[12 + r] * b[c * 4 + 3];
+        out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
       }
     }
     return out;
   }
-
-  function mat3FromMat4Upper(m) {
-    return new Float32Array([
-      m[0], m[1], m[2],
-      m[4], m[5], m[6],
-      m[8], m[9], m[10],
-    ]);
-  }
+  const mat3FromMat4Upper = (m) => new Float32Array([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]]);
 
   const GL_STATE = new WeakMap();
 
@@ -1419,13 +1309,10 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
     let o = 0;
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      const ca = Math.cos(a);
-      const sa = Math.sin(a);
+      const ca = Math.cos(a), sa = Math.sin(a);
       const zOut = 0.05 * R * Math.sin(a * 2 + twist);
       const zIn = -0.025 * R * Math.sin(a * 2 + twist);
-      const nx = ca * 0.25;
-      const ny = sa * 0.25;
-      const nz = 0.94;
+      const nx = ca * 0.25, ny = sa * 0.25, nz = 0.94;
       verts[o++] = R * ca;
       verts[o++] = R * sa;
       verts[o++] = zOut;
@@ -1447,14 +1334,8 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
     const out = new Float32Array(tris * 6 * 6);
     let o = 0;
     for (let k = 0; k < tris; k++) {
-      const pairs = [
-        [k, k + 1],
-        [k + 1, k + 2],
-        [k + 2, k],
-      ];
-      for (let p = 0; p < 3; p++) {
-        const aBase = pairs[p][0] * 6;
-        const bBase = pairs[p][1] * 6;
+      for (const [ai, bi] of [[k, k + 1], [k + 1, k + 2], [k + 2, k]]) {
+        const aBase = ai * 6, bBase = bi * 6;
         for (let f = 0; f < 6; f++) out[o++] = meshData[aBase + f];
         for (let f = 0; f < 6; f++) out[o++] = meshData[bBase + f];
       }
@@ -1463,18 +1344,13 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
   }
 
   function computeMeshStats(meshData, vertCount, objMat, drawCalls, viewName, modeName) {
-    let nanVertices = 0;
+    let nanVertices = 0, hasFinite = false;
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-    let hasFinite = false;
     for (let i = 0; i < vertCount; i++) {
-      const base = i * 6;
-      const px = meshData[base];
-      const py = meshData[base + 1];
-      const pz = meshData[base + 2];
-      const nx = meshData[base + 3];
-      const ny = meshData[base + 4];
-      const nz = meshData[base + 5];
+      const b = i * 6;
+      const px = meshData[b], py = meshData[b + 1], pz = meshData[b + 2];
+      const nx = meshData[b + 3], ny = meshData[b + 4], nz = meshData[b + 5];
       if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz) ||
           !Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz)) {
         nanVertices++;
@@ -1488,32 +1364,16 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
         continue;
       }
       hasFinite = true;
-      if (wx < minX) minX = wx;
-      if (wy < minY) minY = wy;
-      if (wz < minZ) minZ = wz;
-      if (wx > maxX) maxX = wx;
-      if (wy > maxY) maxY = wy;
-      if (wz > maxZ) maxZ = wz;
+      if (wx < minX) minX = wx; if (wy < minY) minY = wy; if (wz < minZ) minZ = wz;
+      if (wx > maxX) maxX = wx; if (wy > maxY) maxY = wy; if (wz > maxZ) maxZ = wz;
     }
     const rnd = (v) => Math.round(v * 10000) / 10000;
     const bounds = hasFinite
-      ? {
-          min: [rnd(minX), rnd(minY), rnd(minZ)],
-          max: [rnd(maxX), rnd(maxY), rnd(maxZ)],
-          size: [rnd(maxX - minX), rnd(maxY - minY), rnd(maxZ - minZ)],
-        }
+      ? { min: [rnd(minX), rnd(minY), rnd(minZ)], max: [rnd(maxX), rnd(maxY), rnd(maxZ)], size: [rnd(maxX - minX), rnd(maxY - minY), rnd(maxZ - minZ)] }
       : { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] };
     return {
-      renderer: "webgl",
-      vertices: vertCount,
-      triangles: Math.max(0, vertCount - 2),
-      drawCalls,
-      nanVertices,
-      bounds,
-      view: viewName,
-      mode: modeName,
-      views: VALID_VIEWS.slice(),
-      modes: VALID_MODES.slice(),
+      renderer: "webgl", vertices: vertCount, triangles: Math.max(0, vertCount - 2), drawCalls,
+      nanVertices, bounds, view: viewName, mode: modeName, views: VALID_VIEWS.slice(), modes: VALID_MODES.slice(),
     };
   }
 
@@ -1528,313 +1388,166 @@ def _js_source(trace: dict, mode: str, period_sec: float, renderer: str = "canva
     gl.clearDepth(1.0);
     gl.clearColor(st.bg[0], st.bg[1], st.bg[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const fov = 28 * Math.PI / 180;
-    const camZ = 6.0;
-    const halfH = camZ * Math.tan(fov * 0.5);
+    const fov = 28 * Math.PI / 180, camZ = 6.0, halfH = camZ * Math.tan(fov * 0.5);
     const aspectCanvas = width / Math.max(1, height);
     const pixelAspect = (state.w * width) / Math.max(1e-4, state.h * height);
-    const minR = (8 / Math.max(1, Math.max(width, height))) * halfH;
-    const R = Math.max(minR, state.h * halfH);
-    const hr = state.holeRatio > 0.08 ? state.holeRatio : 0.0;
-    const rIn = R * hr;
+    const R = Math.max((8 / Math.max(1, Math.max(width, height))) * halfH, state.h * halfH);
+    const rIn = R * (state.holeRatio > 0.08 ? state.holeRatio : 0.0);
     const yaw = pixelAspect <= 1.0 ? Math.acos(Math.min(1.0, Math.max(0.05, pixelAspect))) : 0.0;
-    const yawOffRad = activeParams.yawOffsetDeg * Math.PI / 180;
-    const sx = pixelAspect <= 1.0 ? 1.0 : pixelAspect;
     const sc = activeParams.scale;
-    const depthSc = activeParams.depthScale;
+    const sx = pixelAspect <= 1.0 ? 1.0 : pixelAspect;
     const tx = (state.cx * 2 - 1) * halfH * aspectCanvas;
     const ty = (1 - state.cy * 2) * halfH;
-    const objMat = mat4Mul(mat4RotateY(yaw + yawOffRad), mat4Scale(sx * sc, sc, sc * depthSc));
-    let modelView;
-    let proj;
-    if (viewName === "front") {
-      modelView = mat4Mul(mat4Translate(0, 0, -camZ), objMat);
-      proj = mat4Ortho(-halfH * aspectCanvas, halfH * aspectCanvas, -halfH, halfH, 0.5, 24.0);
-    } else if (viewName === "right") {
-      modelView = mat4Mul(mat4Mul(mat4Translate(0, 0, -camZ), mat4RotateY(-Math.PI * 0.5)), objMat);
-      proj = mat4Ortho(-halfH * aspectCanvas, halfH * aspectCanvas, -halfH, halfH, 0.5, 24.0);
-    } else if (viewName === "top") {
-      modelView = mat4Mul(mat4Mul(mat4Translate(0, 0, -camZ), mat4RotateX(Math.PI * 0.5)), objMat);
-      proj = mat4Ortho(-halfH * aspectCanvas, halfH * aspectCanvas, -halfH, halfH, 0.5, 24.0);
-    } else if (viewName === "iso") {
-      modelView = mat4Mul(
-        mat4Mul(mat4Translate(0, 0, -camZ), mat4Mul(mat4RotateX(25 * Math.PI / 180), mat4RotateY(-35 * Math.PI / 180))),
-        objMat
-      );
-      proj = mat4Perspective(fov, aspectCanvas, 0.5, 24.0);
-    } else {
-      modelView = mat4Mul(mat4Translate(tx, ty, -camZ), objMat);
-      proj = mat4Perspective(fov, aspectCanvas, 0.5, 24.0);
-    }
-    const mvp = mat4Mul(proj, modelView);
-    const normalMat = mat3FromMat4Upper(modelView);
+    const objMat = mat4Mul(mat4RotateY(yaw + activeParams.yawOffsetDeg * Math.PI / 180), mat4Scale(sx * sc, sc, sc * activeParams.depthScale));
+    const ortho = () => mat4Ortho(-halfH * aspectCanvas, halfH * aspectCanvas, -halfH, halfH, 0.5, 24.0);
+    const persp = () => mat4Perspective(fov, aspectCanvas, 0.5, 24.0);
+    const tZ = mat4Translate(0, 0, -camZ);
+    const viewSpec = {
+      front: [mat4Mul(tZ, objMat), ortho],
+      right: [mat4Mul(mat4Mul(tZ, mat4RotateY(-Math.PI * 0.5)), objMat), ortho],
+      top: [mat4Mul(mat4Mul(tZ, mat4RotateX(Math.PI * 0.5)), objMat), ortho],
+      iso: [mat4Mul(mat4Mul(tZ, mat4Mul(mat4RotateX(25 * Math.PI / 180), mat4RotateY(-35 * Math.PI / 180))), objMat), persp],
+      default: [mat4Mul(mat4Translate(tx, ty, -camZ), objMat), persp],
+    }[viewName];
+    const [modelView, projFn] = viewSpec;
+    const mvp = mat4Mul(projFn(), modelView);
     const mesh = buildStripMesh(state, width, height, SPEC, R, rIn);
-    const shadeCode = modeName === "wire" ? 2.0 : modeName === "normals" ? 1.0 : 0.0;
+    const isWire = modeName === "wire";
     gl.useProgram(st.prog);
     gl.uniformMatrix4fv(st.mvpLoc, false, mvp);
-    gl.uniformMatrix3fv(st.normMatLoc, false, normalMat);
+    gl.uniformMatrix3fv(st.normMatLoc, false, mat3FromMat4Upper(modelView));
     gl.uniform3fv(st.inkLoc, st.ink);
-    gl.uniform1f(st.shadeModeLoc, shadeCode);
+    gl.uniform1f(st.shadeModeLoc, isWire ? 2.0 : modeName === "normals" ? 1.0 : 0.0);
     gl.uniform1f(st.lightIntLoc, activeParams.lightIntensity);
-    if (modeName === "wire") {
-      const wire = buildWireBuffer(mesh.data, mesh.count);
-      gl.bindBuffer(gl.ARRAY_BUFFER, st.wireVbo);
-      gl.bufferData(gl.ARRAY_BUFFER, wire.data, gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(st.posLoc);
-      gl.vertexAttribPointer(st.posLoc, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(st.normLoc);
-      gl.vertexAttribPointer(st.normLoc, 3, gl.FLOAT, false, 24, 12);
-      gl.drawArrays(gl.LINES, 0, wire.count);
-    } else {
-      gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo);
-      gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(st.posLoc);
-      gl.vertexAttribPointer(st.posLoc, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(st.normLoc);
-      gl.vertexAttribPointer(st.normLoc, 3, gl.FLOAT, false, 24, 12);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, mesh.count);
-    }
+    const buf = isWire ? buildWireBuffer(mesh.data, mesh.count) : mesh;
+    gl.bindBuffer(gl.ARRAY_BUFFER, isWire ? st.wireVbo : st.vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, buf.data, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(st.posLoc);
+    gl.vertexAttribPointer(st.posLoc, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(st.normLoc);
+    gl.vertexAttribPointer(st.normLoc, 3, gl.FLOAT, false, 24, 12);
+    gl.drawArrays(isWire ? gl.LINES : gl.TRIANGLE_STRIP, 0, buf.count);
     st.lastStats = computeMeshStats(mesh.data, mesh.count, objMat, 1, viewName, modeName);
     return state;
   }
 
   function mount(canvas, opts) {
-    const options = opts || {};
     const glOpts = { preserveDrawingBuffer: true, antialias: true };
     const gl = canvas.getContext("webgl2", glOpts) || canvas.getContext("webgl", glOpts);
-    if (!gl) {
-      throw new Error("WebGL context unavailable");
-    }
-    const reduced = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let paused = Boolean(reduced || options.paused);
-    let currentT = 0;
-    let activeView = "default";
-    let activeMode = "shaded";
-    let startWall = performance.now();
-    let rafId = 0;
-
-    function drawAt(tSec) {
-      currentT = tSec;
-      renderFrame(gl, tSec, canvas.width, canvas.height, activeView, activeMode);
-      if (typeof options.onFrame === "function") options.onFrame(currentT, paused);
-    }
-
-    function tick(now) {
-      if (!paused) {
-        drawAt((now - startWall) / 1000);
-        rafId = root.requestAnimationFrame(tick);
-      }
-    }
-
-    drawAt(0);
-    if (!paused) rafId = root.requestAnimationFrame(tick);
-
-    return {
-      seek(tSec) {
-        paused = true;
-        if (rafId) root.cancelAnimationFrame(rafId);
-        drawAt(Number(tSec) || 0);
-      },
-      setView(view, mode) {
-        const v = view || "default";
-        const m = mode || "shaded";
+    if (!gl) throw new Error("WebGL context unavailable");
+    let activeView = "default", activeMode = "shaded";
+    return createController(opts, (t) => renderFrame(gl, t, canvas.width, canvas.height, activeView, activeMode), {
+      setView(v, m, redraw) {
         if (!VALID_VIEWS.includes(v) || !VALID_MODES.includes(m)) return false;
-        activeView = v;
-        activeMode = m;
-        drawAt(currentT);
-        return true;
+        activeView = v; activeMode = m; redraw(); return true;
       },
-      setParams(overrides) {
-        const next = setParams(overrides);
-        drawAt(currentT);
-        return next;
-      },
-      getParams() {
-        return getParams();
-      },
-      inspect(tSec) {
-        if (tSec !== undefined && tSec !== null) {
-          paused = true;
-          if (rafId) root.cancelAnimationFrame(rafId);
-          drawAt(Number(tSec) || 0);
-        } else {
-          const cur = GL_STATE.get(gl);
-          if (!cur || !cur.lastStats) drawAt(currentT);
-        }
-        const cur = GL_STATE.get(gl);
+      inspect(redraw) {
+        let cur = GL_STATE.get(gl);
+        if (!cur || !cur.lastStats) { redraw(); cur = GL_STATE.get(gl); }
         return cur && cur.lastStats ? cur.lastStats : null;
       },
-      setPaused(next) {
-        paused = Boolean(next);
-        if (rafId) root.cancelAnimationFrame(rafId);
-        if (!paused) {
-          startWall = performance.now() - currentT * 1000;
-          rafId = root.requestAnimationFrame(tick);
-        }
-      },
-      isPaused() { return paused; },
-      getTime() { return currentT; },
-    };
+    });
   }"""
     else:
-        param_defs = """  const DEFAULT_PARAMS = { scale: 1.0, strokeWidth: 1.0 };
-  const activeParams = Object.assign({}, DEFAULT_PARAMS);
-
-  function getParams() {
-    return Object.assign({}, activeParams);
-  }
-
-  function setParams(overrides) {
-    if (!overrides || typeof overrides !== "object") {
-      return getParams();
-    }
-    if (typeof overrides.scale === "number" && Number.isFinite(overrides.scale)) {
-      activeParams.scale = Math.max(0.05, overrides.scale);
-    }
-    if (typeof overrides.strokeWidth === "number" && Number.isFinite(overrides.strokeWidth)) {
-      activeParams.strokeWidth = Math.max(0.05, overrides.strokeWidth);
-    }
-    return getParams();
-  }
-
-"""
-        if mode == "parametric":
-            draw_fn = param_defs + """  function drawSubject(ctx, state, width, height, spec) {
-    const t = state.tSec;
-    const phase = (t % spec.periodSec) / spec.periodSec;
-    const sc = activeParams.scale;
-    const cx = state.cx * width;
-    const cy = state.cy * height;
-    const rx = Math.max(4, state.w * width * 0.5);
-    const ry = Math.max(4, state.h * height * 0.5);
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.fillStyle = spec.ink;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx * sc, ry * sc, 0, 0, Math.PI * 2);
-    if (state.holeRatio > 0.08) {
-      const hr = state.holeRatio;
-      ctx.ellipse(0, 0, rx * sc * hr, ry * sc * hr, 0, 0, Math.PI * 2, true);
-    }
-    ctx.fill("evenodd");
+        accent_js = """
+    const phase = (state.tSec % spec.periodSec) / spec.periodSec;
     ctx.strokeStyle = spec.bg;
     ctx.lineWidth = Math.max(1.5, Math.min(rx * sc, ry * sc) * 0.06) * activeParams.strokeWidth;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx * sc * 0.72, ry * sc * 0.72, phase * Math.PI * 2, 0.2, 2.2);
-    ctx.stroke();
-    ctx.restore();
-  }"""
-        else:
-            draw_fn = param_defs + """  function drawSubject(ctx, state, width, height, spec) {
+    ctx.stroke();""" if mode == "parametric" else ""
+        body_src = f"""  const DEFAULT_PARAMS = {{ scale: 1.0, strokeWidth: 1.0 }};
+  const {{ active: activeParams, get: getParams, set: setParams }} = createParamState(DEFAULT_PARAMS, {{
+    scale: [0.05, Infinity], strokeWidth: [0.05, Infinity],
+  }});
+
+  function drawSubject(ctx, state, width, height, spec) {{
     const sc = activeParams.scale;
-    const cx = state.cx * width;
-    const cy = state.cy * height;
     const rx = Math.max(4, state.w * width * 0.5);
     const ry = Math.max(4, state.h * height * 0.5);
-
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(state.cx * width, state.cy * height);
     ctx.fillStyle = spec.ink;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx * sc, ry * sc, 0, 0, Math.PI * 2);
-    if (state.holeRatio > 0.08) {
-      const hr = state.holeRatio;
-      ctx.ellipse(0, 0, rx * sc * hr, ry * sc * hr, 0, 0, Math.PI * 2, true);
-    }
-    ctx.fill("evenodd");
+    if (state.holeRatio > 0.08) {{
+      ctx.ellipse(0, 0, rx * sc * state.holeRatio, ry * sc * state.holeRatio, 0, 0, Math.PI * 2, true);
+    }}
+    ctx.fill("evenodd");{accent_js}
     ctx.restore();
-  }"""
+  }}
 
-        body_src = draw_fn + """
-
-  function renderFrame(ctx, tSec, width, height) {
+  function renderFrame(ctx, tSec, width, height) {{
     ctx.fillStyle = SPEC.bg;
     ctx.fillRect(0, 0, width, height);
     const state = sampleState(tSec);
     drawSubject(ctx, state, width, height, SPEC);
     return state;
-  }
+  }}
 
-  function mount(canvas, opts) {
-    const options = opts || {};
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const reduced = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let paused = Boolean(reduced || options.paused);
-    let currentT = 0;
-    let startWall = performance.now();
-    let rafId = 0;
-
-    function drawAt(tSec) {
-      currentT = tSec;
-      renderFrame(ctx, tSec, canvas.width, canvas.height);
-      if (typeof options.onFrame === "function") options.onFrame(currentT, paused);
-    }
-
-    function tick(now) {
-      if (!paused) {
-        drawAt((now - startWall) / 1000);
-        rafId = root.requestAnimationFrame(tick);
-      }
-    }
-
-    drawAt(0);
-    if (!paused) rafId = root.requestAnimationFrame(tick);
-
-    return {
-      seek(tSec) {
-        paused = true;
-        if (rafId) root.cancelAnimationFrame(rafId);
-        drawAt(Number(tSec) || 0);
-      },
-      setView(view, mode) {
-        const v = view || "default";
-        const m = mode || "shaded";
-        return v === "default" && m === "shaded";
-      },
-      setParams(overrides) {
-        const next = setParams(overrides);
-        drawAt(currentT);
-        return next;
-      },
-      getParams() {
-        return getParams();
-      },
-      inspect(tSec) {
-        if (tSec !== undefined && tSec !== null) {
-          paused = true;
-          if (rafId) root.cancelAnimationFrame(rafId);
-          drawAt(Number(tSec) || 0);
-        }
-        return {
-          renderer: "canvas2d",
-          vertices: 0,
-          triangles: 0,
-          drawCalls: 1,
-          nanVertices: 0,
-          view: "default",
-          mode: "shaded",
-          views: ["default"],
-          modes: ["shaded"],
-        };
-      },
-      setPaused(next) {
-        paused = Boolean(next);
-        if (rafId) root.cancelAnimationFrame(rafId);
-        if (!paused) {
-          startWall = performance.now() - currentT * 1000;
-          rafId = root.requestAnimationFrame(tick);
-        }
-      },
-      isPaused() { return paused; },
-      getTime() { return currentT; },
-    };
-  }"""
+  function mount(canvas, opts) {{
+    const ctx = canvas.getContext("2d", {{ willReadFrequently: true }});
+    return createController(opts, (t) => renderFrame(ctx, t, canvas.width, canvas.height), {{
+      setView: (v, m) => v === "default" && m === "shaded",
+      inspect: () => ({{
+        renderer: "canvas2d", vertices: 0, triangles: 0, drawCalls: 1,
+        nanVertices: 0, view: "default", mode: "shaded", views: ["default"], modes: ["shaded"],
+      }}),
+    }});
+  }}"""
 
     return f"""(function (root) {{
   "use strict";
 
   const SPEC = {spec_json};
+
+  function createParamState(defaults, bounds) {{
+    const active = Object.assign({{}}, defaults);
+    const get = () => Object.assign({{}}, active);
+    const set = (overrides) => {{
+      if (overrides && typeof overrides === "object") {{
+        for (const [k, [lo, hi]] of Object.entries(bounds)) {{
+          const v = overrides[k];
+          if (typeof v === "number" && Number.isFinite(v)) active[k] = Math.min(hi, Math.max(lo, v));
+        }}
+      }}
+      return get();
+    }};
+    return {{ active, get, set }};
+  }}
+
+  function createController(opts, draw, hooks) {{
+    const options = opts || {{}};
+    const reduced = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let paused = Boolean(reduced || options.paused), currentT = 0, startWall = performance.now(), rafId = 0;
+    const stop = () => {{ if (rafId) root.cancelAnimationFrame(rafId); }};
+    function drawAt(tSec) {{
+      currentT = tSec;
+      draw(tSec);
+      if (typeof options.onFrame === "function") options.onFrame(currentT, paused);
+    }}
+    function tick(now) {{
+      if (!paused) {{ drawAt((now - startWall) / 1000); rafId = root.requestAnimationFrame(tick); }}
+    }}
+    drawAt(0);
+    if (!paused) rafId = root.requestAnimationFrame(tick);
+    return {{
+      seek(tSec) {{ paused = true; stop(); drawAt(Number(tSec) || 0); }},
+      setView(view, mode) {{ return hooks.setView(view || "default", mode || "shaded", () => drawAt(currentT)); }},
+      setParams(overrides) {{ const next = setParams(overrides); drawAt(currentT); return next; }},
+      getParams,
+      inspect(tSec) {{
+        if (tSec !== undefined && tSec !== null) {{ paused = true; stop(); drawAt(Number(tSec) || 0); }}
+        return hooks.inspect(() => drawAt(currentT));
+      }},
+      setPaused(next) {{
+        paused = Boolean(next); stop();
+        if (!paused) {{ startWall = performance.now() - currentT * 1000; rafId = root.requestAnimationFrame(tick); }}
+      }},
+      isPaused() {{ return paused; }},
+      getTime() {{ return currentT; }},
+    }};
+  }}
 
   function sampleState(tSec) {{
     const series = SPEC.series;
@@ -1887,6 +1600,18 @@ def _html_source(
     period_sec: float,
     mode: str = "keyframe",
 ) -> str:
+    duration_expr = f"maxScrollT || {period_sec}" if mode == "scroll" else f"{period_sec}"
+    film_js = f"""      window.film = {{
+        frame(tSec) {{ ctrl.seek(tSec); }},
+        setView(view, mode) {{ return ctrl.setView ? ctrl.setView(view, mode) : ((view || "default") === "default" && (mode || "shaded") === "shaded"); }},
+        setParams(overrides) {{ return ctrl.setParams ? ctrl.setParams(overrides) : {{}}; }},
+        getParams() {{ return ctrl.getParams ? ctrl.getParams() : {{}}; }},
+        inspect(tSec) {{ return ctrl.inspect ? ctrl.inspect(tSec) : null; }},
+        duration: {duration_expr},
+        width: {w},
+        height: {h},
+      }};
+      window.seek = (tSec) => window.film.frame(tSec);"""
     if mode == "scroll":
         return f"""<!doctype html>
 <html lang="en">
@@ -1952,17 +1677,7 @@ def _html_source(
         applyProgress(p);
       }});
       window.onScrollProgress = (p) => applyProgress(p);
-      window.film = {{
-        frame(tSec) {{ ctrl.seek(tSec); }},
-        setView(view, mode) {{ return ctrl.setView ? ctrl.setView(view, mode) : ((view || "default") === "default" && (mode || "shaded") === "shaded"); }},
-        setParams(overrides) {{ return ctrl.setParams ? ctrl.setParams(overrides) : {{}}; }},
-        getParams() {{ return ctrl.getParams ? ctrl.getParams() : {{}}; }},
-        inspect(tSec) {{ return ctrl.inspect ? ctrl.inspect(tSec) : null; }},
-        duration: maxScrollT || {period_sec},
-        width: {w},
-        height: {h},
-      }};
-      window.seek = (tSec) => window.film.frame(tSec);
+{film_js}
     }})();
   </script>
 </body>
@@ -2058,17 +1773,7 @@ def _html_source(
           btnPlay.textContent = isPaused ? "Play" : "Pause";
         }}
       }});
-      window.film = {{
-        frame(tSec) {{ ctrl.seek(tSec); }},
-        setView(view, mode) {{ return ctrl.setView ? ctrl.setView(view, mode) : ((view || "default") === "default" && (mode || "shaded") === "shaded"); }},
-        setParams(overrides) {{ return ctrl.setParams ? ctrl.setParams(overrides) : {{}}; }},
-        getParams() {{ return ctrl.getParams ? ctrl.getParams() : {{}}; }},
-        inspect(tSec) {{ return ctrl.inspect ? ctrl.inspect(tSec) : null; }},
-        duration: {period_sec},
-        width: {w},
-        height: {h},
-      }};
-      window.seek = (tSec) => window.film.frame(tSec);
+{film_js}
       btnPlay.addEventListener("click", () => ctrl.setPaused(!ctrl.isPaused()));
       document.getElementById("step-back").addEventListener("click", () => ctrl.seek(ctrl.getTime() - 1 / {fps}));
       document.getElementById("step-fwd").addEventListener("click", () => ctrl.seek(ctrl.getTime() + 1 / {fps}));
@@ -2133,6 +1838,13 @@ def cmd_scaffold(args) -> int:
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self) -> None:
+        if self.path.split("?", 1)[0] == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
+
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
 
@@ -2165,23 +1877,7 @@ def _resolve_serve_target(target_html_or_url: str, raise_on_error: bool = False)
     return f"http://127.0.0.1:{port}/{rel}", httpd
 
 
-def resolve_params_path(target_html_or_url: str, explicit_params: str | Path | None = None) -> Path | None:
-    if explicit_params is not None and str(explicit_params) != "":
-        p = Path(explicit_params).resolve()
-        if not p.is_file():
-            fail_usage(f"no such params file: {explicit_params}")
-        try:
-            parsed = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            fail_usage(f"invalid JSON in params file {p}: {exc}")
-        if not isinstance(parsed, dict):
-            fail_usage(f"params JSON must be an object: {p}")
-        return p
-    if str(target_html_or_url).startswith(("http://", "https://")):
-        return None
-    p = Path(target_html_or_url).resolve().with_suffix(".params.json")
-    if not p.is_file():
-        return None
+def _validate_params_json(p: Path) -> Path:
     try:
         parsed = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -2189,6 +1885,18 @@ def resolve_params_path(target_html_or_url: str, explicit_params: str | Path | N
     if not isinstance(parsed, dict):
         fail_usage(f"params JSON must be an object: {p}")
     return p
+
+
+def resolve_params_path(target_html_or_url: str, explicit_params: str | Path | None = None) -> Path | None:
+    if explicit_params is not None and str(explicit_params) != "":
+        p = Path(explicit_params).resolve()
+        if not p.is_file():
+            fail_usage(f"no such params file: {explicit_params}")
+        return _validate_params_json(p)
+    if str(target_html_or_url).startswith(("http://", "https://")):
+        return None
+    p = Path(target_html_or_url).resolve().with_suffix(".params.json")
+    return _validate_params_json(p) if p.is_file() else None
 
 
 def resolve_feedback_path(target: str | Path) -> Path:
@@ -2242,6 +1950,32 @@ def _write_text_atomic(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+def _run_node_capture(
+    target_html_or_url: str,
+    runner_args: list[str],
+    *,
+    params_path: Path | None = None,
+    raise_on_error: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    node = require_binary("node")
+    if not CAPTURE_RUNNER.exists():
+        fail_dep(f"missing capture runner: {CAPTURE_RUNNER}")
+    httpd = None
+    try:
+        url, httpd = _resolve_serve_target(target_html_or_url, raise_on_error=raise_on_error)
+        cmd = [node, str(CAPTURE_RUNNER), "--url", url, *runner_args, "--json"]
+        if params_path is not None:
+            cmd.extend(["--params", str(params_path)])
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+    finally:
+        if httpd is not None:
+            httpd.shutdown()
+            httpd.server_close()
+    if proc.returncode == 3:
+        fail_dep(proc.stderr.strip() or "playwright unavailable")
+    return proc
+
+
 def run_capture_runner(
     target_html_or_url: str,
     rendered_dir: Path,
@@ -2257,49 +1991,29 @@ def run_capture_runner(
     params_path: Path | None = None,
     raise_on_error: bool = False,
 ) -> dict:
-    node = require_binary("node")
-    if not CAPTURE_RUNNER.exists():
-        fail_dep(f"missing capture runner: {CAPTURE_RUNNER}")
-
-    httpd = None
-    try:
-        url, httpd = _resolve_serve_target(target_html_or_url, raise_on_error=raise_on_error)
-
-        cmd = [
-            node, str(CAPTURE_RUNNER),
-            "--url", url,
-            "--out", str(rendered_dir),
-            "--fps", str(fps),
-            "--frames", str(frames),
-            "--width", str(width),
-            "--height", str(height),
-            "--selector", selector,
-            "--json",
-        ]
-        if loop_end_sec is not None:
-            cmd.extend(["--loop-end-sec", str(loop_end_sec)])
-        if determinism_frame is not None:
-            cmd.extend(["--determinism-frame", str(determinism_frame)])
-        if scroll:
-            cmd.append("--scroll")
-        if scroll_max_px is not None:
-            cmd.extend(["--scroll-max-px", str(scroll_max_px)])
-        if params_path is not None:
-            cmd.extend(["--params", str(params_path)])
-
-        proc = subprocess.run(cmd, capture_output=True, text=True)
-        if proc.returncode == 3:
-            fail_dep(proc.stderr.strip() or "playwright unavailable")
-        if proc.returncode != 0:
-            msg = f"capture failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"
-            if raise_on_error:
-                raise CaptureError(msg)
-            fail_usage(msg)
-        return json.loads(proc.stdout)
-    finally:
-        if httpd is not None:
-            httpd.shutdown()
-            httpd.server_close()
+    args = [
+        "--out", str(rendered_dir),
+        "--fps", str(fps),
+        "--frames", str(frames),
+        "--width", str(width),
+        "--height", str(height),
+        "--selector", selector,
+    ]
+    if loop_end_sec is not None:
+        args.extend(["--loop-end-sec", str(loop_end_sec)])
+    if determinism_frame is not None:
+        args.extend(["--determinism-frame", str(determinism_frame)])
+    if scroll:
+        args.append("--scroll")
+    if scroll_max_px is not None:
+        args.extend(["--scroll-max-px", str(scroll_max_px)])
+    proc = _run_node_capture(target_html_or_url, args, params_path=params_path, raise_on_error=raise_on_error)
+    if proc.returncode != 0:
+        msg = f"capture failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"
+        if raise_on_error:
+            raise CaptureError(msg)
+        fail_usage(msg)
+    return json.loads(proc.stdout)
 
 
 def make_inspect_sheet(
@@ -2355,6 +2069,43 @@ def make_inspect_sheet(
         sheet.save(sheet_path)
 
 
+def _inspect_report(
+    target: str,
+    t_sec: float,
+    views: list[str],
+    modes: list[str],
+    eff_params: Path | None,
+    max_triangles: int | None,
+    max_draw_calls: int | None,
+    *,
+    ok: bool,
+    failed_checks: list[str],
+    params_applied: bool = False,
+    sheet: str | None = None,
+    captures: list[dict] | None = None,
+    mesh: dict | None = None,
+    page_errors: list[str] | None = None,
+    console_errors: list[str] | None = None,
+) -> dict:
+    return {
+        "ok": ok,
+        "pass": ok,
+        "target": target,
+        "t_sec": t_sec,
+        "views": list(views),
+        "modes": list(modes),
+        "params_applied": params_applied,
+        "params_file": str(eff_params) if eff_params else None,
+        "sheet": sheet,
+        "captures": captures or [],
+        "mesh": mesh,
+        "budgets": {"max_triangles": max_triangles, "max_draw_calls": max_draw_calls},
+        "failed_checks": failed_checks,
+        "page_errors": page_errors or [],
+        "console_errors": console_errors or [],
+    }
+
+
 def inspect_target(
     target_html_or_url: str,
     out_dir: Path,
@@ -2375,20 +2126,12 @@ def inspect_target(
     if not modes or any(m not in VALID_INSPECT_MODES for m in modes):
         fail_usage(f"--mode entries must be in {','.join(VALID_INSPECT_MODES)}")
 
-    node = require_binary("node")
-    if not CAPTURE_RUNNER.exists():
-        fail_dep(f"missing capture runner: {CAPTURE_RUNNER}")
-
     eff_params = resolve_params_path(target_html_or_url, params_path)
     out_path = Path(out_dir).resolve()
     out_path.mkdir(parents=True, exist_ok=True)
-
-    httpd = None
-    try:
-        url, httpd = _resolve_serve_target(target_html_or_url, raise_on_error=raise_on_capture_error)
-        cmd = [
-            node, str(CAPTURE_RUNNER),
-            "--url", url,
+    proc = _run_node_capture(
+        target_html_or_url,
+        [
             "--out", str(out_path),
             "--width", str(width),
             "--height", str(height),
@@ -2397,18 +2140,10 @@ def inspect_target(
             "--views", ",".join(views),
             "--modes", ",".join(modes),
             "--t", str(t_sec),
-            "--json",
-        ]
-        if eff_params is not None:
-            cmd.extend(["--params", str(eff_params)])
-        proc = subprocess.run(cmd, capture_output=True, text=True)
-    finally:
-        if httpd is not None:
-            httpd.shutdown()
-            httpd.server_close()
-
-    if proc.returncode == 3:
-        fail_dep(proc.stderr.strip() or "playwright unavailable")
+        ],
+        params_path=eff_params,
+        raise_on_error=raise_on_capture_error,
+    )
 
     raw: dict | None = None
     if proc.stdout.strip():
@@ -2423,26 +2158,7 @@ def inspect_target(
             raise CaptureError(err_msg)
         if proc.returncode == 2:
             fail_usage(err_msg)
-        rep = {
-            "ok": False,
-            "pass": False,
-            "target": target_html_or_url,
-            "t_sec": t_sec,
-            "views": list(views),
-            "modes": list(modes),
-            "params_applied": False,
-            "params_file": str(eff_params) if eff_params else None,
-            "sheet": None,
-            "captures": [],
-            "mesh": None,
-            "budgets": {
-                "max_triangles": max_triangles,
-                "max_draw_calls": max_draw_calls,
-            },
-            "failed_checks": [err_msg],
-            "page_errors": [],
-            "console_errors": [],
-        }
+        rep = _inspect_report(target_html_or_url, t_sec, views, modes, eff_params, max_triangles, max_draw_calls, ok=False, failed_checks=[err_msg])
         _write_text_atomic(out_path / "inspect.json", json.dumps(rep, indent=2) + "\n")
         return rep
 
@@ -2452,12 +2168,7 @@ def inspect_target(
     page_errors = list(raw.get("page_errors") or [])
     console_errors = list(raw.get("console_errors") or [])
 
-    failed_checks: list[str] = []
-    for err in page_errors:
-        failed_checks.append(f"pageerror: {err}")
-    for err in console_errors:
-        failed_checks.append(f"console.error: {err}")
-
+    failed_checks = [f"pageerror: {e}" for e in page_errors] + [f"console.error: {e}" for e in console_errors]
     if isinstance(mesh, dict):
         nan_v = int(mesh.get("nanVertices") or 0)
         tris = int(mesh.get("triangles") or 0)
@@ -2490,27 +2201,12 @@ def inspect_target(
     ok = len(failed_checks) == 0
     sheet_path = out_path / "inspect_sheet.jpg"
     make_inspect_sheet(captures, out_path, sheet_path, mesh if isinstance(mesh, dict) else None, "PASS" if ok else "FAIL")
-
-    report = {
-        "ok": ok,
-        "pass": ok,
-        "target": target_html_or_url,
-        "t_sec": t_sec,
-        "views": list(views),
-        "modes": list(modes),
-        "params_applied": bool(raw.get("params_applied")),
-        "params_file": str(eff_params) if eff_params else None,
-        "sheet": str(sheet_path.resolve()) if sheet_path.is_file() else None,
-        "captures": captures,
-        "mesh": mesh,
-        "budgets": {
-            "max_triangles": max_triangles,
-            "max_draw_calls": max_draw_calls,
-        },
-        "failed_checks": failed_checks,
-        "page_errors": page_errors,
-        "console_errors": console_errors,
-    }
+    report = _inspect_report(
+        target_html_or_url, t_sec, views, modes, eff_params, max_triangles, max_draw_calls,
+        ok=ok, failed_checks=failed_checks, params_applied=bool(raw.get("params_applied")),
+        sheet=str(sheet_path.resolve()) if sheet_path.is_file() else None,
+        captures=captures, mesh=mesh, page_errors=page_errors, console_errors=console_errors,
+    )
     _write_text_atomic(out_path / "inspect.json", json.dumps(report, indent=2) + "\n")
     return report
 
@@ -2563,20 +2259,20 @@ def cmd_feedback(args) -> int:
         parsed = parse_feedback_file(fb_path)
         all_ids = [item["id"] for item in parsed["open"] + parsed["done"]]
         next_id = max(all_ids, default=0) + 1
-        line = f"- [ ] {chr(35)}{next_id} {clean_text}\n"
+        line = f"- [ ] #{next_id} {clean_text}\n"
         if fb_path.is_file():
             existing = fb_path.read_text(encoding="utf-8", errors="replace")
             if existing and not existing.endswith("\n"):
                 existing += "\n"
             _write_text_atomic(fb_path, existing + line)
         else:
-            header = f"{chr(35)} Feedback ({fb_path.stem})\n\n"
+            header = f"# Feedback ({fb_path.stem})\n\n"
             _write_text_atomic(fb_path, header + line)
         out = {"action": "added", "id": next_id, "text": clean_text, "file": str(fb_path)}
         if args.json:
             print(json.dumps(out, indent=2))
         else:
-            print(f"added {chr(35)}{next_id} -> {fb_path}")
+            print(f"added #{next_id} -> {fb_path}")
         return 0
 
     if args.done is not None:
@@ -2587,8 +2283,8 @@ def cmd_feedback(args) -> int:
         if match is None:
             closed = next((it for it in parsed["done"] if it["id"] == args.done), None)
             if closed is not None:
-                fail_usage(f"feedback {chr(35)}{args.done} is already closed in {fb_path}")
-            fail_usage(f"feedback {chr(35)}{args.done} not found in {fb_path}")
+                fail_usage(f"feedback #{args.done} is already closed in {fb_path}")
+            fail_usage(f"feedback #{args.done} not found in {fb_path}")
         lines = fb_path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
         idx = match["line"] - 1
         lines[idx] = re.sub(r"^(\s*-\s*)\[\s\]", r"\1[x]", lines[idx], count=1)
@@ -2597,7 +2293,7 @@ def cmd_feedback(args) -> int:
         if args.json:
             print(json.dumps(out, indent=2))
         else:
-            print(f"closed {chr(35)}{args.done} in {fb_path}")
+            print(f"closed #{args.done} in {fb_path}")
         return 0
 
     parsed = parse_feedback_file(fb_path)
@@ -2608,10 +2304,10 @@ def cmd_feedback(args) -> int:
         print(f"feedback  {fb_path}  (no open items)")
         return 0
     for item in parsed["open"]:
-        print(f"[ ] {chr(35)}{item['id']} {item['text']}")
+        print(f"[ ] #{item['id']} {item['text']}")
     if args.all:
         for item in parsed["done"]:
-            print(f"[x] {chr(35)}{item['id']} {item['text']}")
+            print(f"[x] #{item['id']} {item['text']}")
     return 0
 
 
@@ -2666,81 +2362,88 @@ def cmd_capture(args) -> int:
     return 0
 
 
+_SCORE_RULES = (
+    ("silhouette_iou", "min_iou", 0.55, "<", ".4f", 0.35, lambda v, _t: v),
+    ("aspect_mae", "max_aspect_mae", 0.08, ">", ".4f", 0.15, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 4.0 * t))),
+    ("center_err", "max_center_err", 0.08, ">", ".4f", 0.15, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 4.0 * t))),
+    ("palette_err", "max_palette_err", 45, ">", "d", 0.10, lambda v, _t: max(0.0, 1.0 - v / 255.0)),
+    ("pixel_mae", "max_pixel_mae", None, ">", ".4f", 0.10, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 2.0 * t))),
+    ("velocity_mae", "max_velocity_mae", None, ">", ".4f", 0.10, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 2.0 * t))),
+    ("audio_onset_lift", "min_audio_onset_lift", None, "<", ".4f", 0.075, lambda v, t: min(1.0, v / max(1e-6, t))),
+    ("loop_seam_mae", "max_loop_seam", None, ">", ".4f", 0.075, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 4.0 * t))),
+    ("determinism_mae", "max_determinism_mae", None, ">", ".5f", 0.075, lambda v, t: max(0.0, 1.0 - v / max(1e-6, 10.0 * t))),
+)
+
+
 def compute_visual_score(metrics: dict, thresholds: dict) -> tuple[float, list[str]]:
     failed: list[str] = []
-    iou = float(metrics.get("silhouette_iou") or 0.0)
-    min_iou = float(thresholds.get("min_iou") or 0.55)
-    if iou < min_iou:
-        failed.append(f"silhouette_iou {iou:.4f} < {min_iou}")
-
-    aspect_mae = float(metrics.get("aspect_mae") or 0.0)
-    max_aspect = float(thresholds.get("max_aspect_mae") or 0.08)
-    if aspect_mae > max_aspect:
-        failed.append(f"aspect_mae {aspect_mae:.4f} > {max_aspect}")
-    s_aspect = max(0.0, 1.0 - aspect_mae / max(1e-6, 4.0 * max_aspect))
-
-    center_err = float(metrics.get("center_err") or 0.0)
-    max_center = float(thresholds.get("max_center_err") or 0.08)
-    if center_err > max_center:
-        failed.append(f"center_err {center_err:.4f} > {max_center}")
-    s_center = max(0.0, 1.0 - center_err / max(1e-6, 4.0 * max_center))
-
-    pal_err = int(metrics.get("palette_err") or 0)
-    max_pal = int(thresholds.get("max_palette_err") or 45)
-    if pal_err > max_pal:
-        failed.append(f"palette_err {pal_err} > {max_pal}")
-    s_pal = max(0.0, 1.0 - pal_err / 255.0)
-
-    weighted: list[tuple[float, float]] = [
-        (iou, 0.35),
-        (s_aspect, 0.15),
-        (s_center, 0.15),
-        (s_pal, 0.10),
-    ]
-
-    pixel_mae = metrics.get("pixel_mae")
-    max_pix = thresholds.get("max_pixel_mae")
-    if pixel_mae is not None and max_pix is not None:
-        if pixel_mae > max_pix:
-            failed.append(f"pixel_mae {pixel_mae:.4f} > {max_pix}")
-        s_pix = max(0.0, 1.0 - float(pixel_mae) / max(1e-6, 2.0 * float(max_pix)))
-        weighted.append((s_pix, 0.10))
-
-    vel_mae = metrics.get("velocity_mae")
-    max_vel = thresholds.get("max_velocity_mae")
-    if vel_mae is not None and max_vel is not None:
-        if vel_mae > max_vel:
-            failed.append(f"velocity_mae {vel_mae:.4f} > {max_vel}")
-        s_vel = max(0.0, 1.0 - float(vel_mae) / max(1e-6, 2.0 * float(max_vel)))
-        weighted.append((s_vel, 0.10))
-
-    audio_lift = metrics.get("audio_onset_lift")
-    min_lift = thresholds.get("min_audio_onset_lift")
-    if audio_lift is not None and min_lift is not None:
-        if audio_lift < min_lift:
-            failed.append(f"audio_onset_lift {audio_lift:.4f} < {min_lift}")
-        s_aud = min(1.0, float(audio_lift) / max(1e-6, float(min_lift)))
-        weighted.append((s_aud, 0.075))
-
-    loop_seam = metrics.get("loop_seam_mae")
-    max_seam = thresholds.get("max_loop_seam")
-    if loop_seam is not None and max_seam is not None:
-        if loop_seam > max_seam:
-            failed.append(f"loop_seam_mae {loop_seam:.4f} > {max_seam}")
-        s_seam = max(0.0, 1.0 - float(loop_seam) / max(1e-6, 4.0 * float(max_seam)))
-        weighted.append((s_seam, 0.075))
-
-    det_mae = metrics.get("determinism_mae")
-    max_det = thresholds.get("max_determinism_mae")
-    if det_mae is not None and max_det is not None:
-        if det_mae > max_det:
-            failed.append(f"determinism_mae {det_mae:.5f} > {max_det}")
-        s_det = max(0.0, 1.0 - float(det_mae) / max(1e-6, 10.0 * float(max_det)))
-        weighted.append((s_det, 0.075))
-
+    weighted: list[tuple[float, float]] = []
+    for mkey, tkey, tdef, op, fmt, w, scorer in _SCORE_RULES:
+        if tdef is not None:
+            raw_v, raw_t = metrics.get(mkey) or 0, thresholds.get(tkey) or tdef
+            v, t = (int(raw_v), int(raw_t)) if fmt == "d" else (float(raw_v), float(raw_t))
+        else:
+            v, t = metrics.get(mkey), thresholds.get(tkey)
+            if v is None or t is None:
+                continue
+        if (v < t) if op == "<" else (v > t):
+            failed.append(f"{mkey} {v:{fmt}} {op} {t}")
+        weighted.append((scorer(float(v), float(t)), w))
     w_sum = sum(w for _, w in weighted)
     score = round(sum(val * w for val, w in weighted) / w_sum, 4) if w_sum > 0 else 0.0
     return score, failed
+
+
+def _invert_top_half(im: Image.Image) -> Image.Image:
+    mutated = im.copy()
+    lw, lh = mutated.size
+    mutated.paste(ImageChops.invert(mutated.crop((0, 0, lw, max(1, lh // 2)))), (0, 0))
+    return mutated
+
+
+def _apply_mutation(
+    mutate: str | None,
+    rend_ims: list[Image.Image],
+    loop_end_im: Image.Image | None,
+    det_probe_im: Image.Image | None,
+    audio_onsets: list[int],
+    audio_lag_frames: int,
+) -> tuple[list[Image.Image], Image.Image | None, Image.Image | None]:
+    n = len(rend_ims)
+    if mutate == "phase":
+        shift = max(1, n // 4)
+        rend_ims = rend_ims[shift:] + rend_ims[:shift]
+    elif mutate == "palette":
+        rend_ims = [ImageChops.invert(im) for im in rend_ims]
+    elif mutate == "seam" and loop_end_im is not None:
+        loop_end_im = _invert_top_half(loop_end_im)
+    elif mutate == "determinism" and det_probe_im is not None:
+        det_probe_im = _invert_top_half(det_probe_im)
+    elif mutate == "velocity" and n >= 4:
+        mid = n // 2
+        rend_ims = [rend_ims[0]] * mid + [rend_ims[-1]] * (n - mid)
+    elif mutate == "audio-sync":
+        gaps = [audio_onsets[k] - audio_onsets[k - 1] for k in range(1, len(audio_onsets))]
+        half_gap = (sorted(gaps)[len(gaps) // 2] // 2) if gaps else max(3, n // 4)
+        shift = min(max(audio_lag_frames + 2, half_gap), max(1, n - 1))
+        rend_ims = rend_ims[shift:] + rend_ims[:shift]
+    return rend_ims, loop_end_im, det_probe_im
+
+
+def _mean_metrics(
+    idxs: list[int],
+    aspect_errs: list[float],
+    center_errs: list[float],
+    ious: list[float],
+    pixel_maes: list[float],
+) -> tuple[float, float, float, float | None]:
+    cnt = len(idxs)
+    return (
+        round(sum(aspect_errs[i] for i in idxs) / cnt, 4),
+        round(sum(center_errs[i] for i in idxs) / cnt, 4),
+        round(sum(ious[i] for i in idxs) / cnt, 4),
+        round(sum(pixel_maes[i] for i in idxs) / cnt, 4) if pixel_maes else None,
+    )
 
 
 def evaluate_stage(
@@ -2862,31 +2565,9 @@ def evaluate_stage(
             le_path = rend_dir / "f_loop_end.png"
             loop_end_im = Image.open(le_path).convert("RGB") if le_path.exists() else rend_ims[-1]
 
-        if mutate == "phase":
-            shift = max(1, n // 4)
-            rend_ims = rend_ims[shift:] + rend_ims[:shift]
-        elif mutate == "palette":
-            rend_ims = [ImageChops.invert(im) for im in rend_ims]
-        elif mutate == "seam" and loop_end_im is not None:
-            mutated = loop_end_im.copy()
-            lw, lh = mutated.size
-            top = ImageChops.invert(mutated.crop((0, 0, lw, max(1, lh // 2))))
-            mutated.paste(top, (0, 0))
-            loop_end_im = mutated
-        elif mutate == "determinism" and det_probe_im is not None:
-            mutated = det_probe_im.copy()
-            lw, lh = mutated.size
-            top = ImageChops.invert(mutated.crop((0, 0, lw, max(1, lh // 2))))
-            mutated.paste(top, (0, 0))
-            det_probe_im = mutated
-        elif mutate == "velocity" and n >= 4:
-            mid = n // 2
-            rend_ims = [rend_ims[0]] * mid + [rend_ims[-1]] * (n - mid)
-        elif mutate == "audio-sync":
-            gaps = [audio_onsets[k] - audio_onsets[k - 1] for k in range(1, len(audio_onsets))]
-            half_gap = (sorted(gaps)[len(gaps) // 2] // 2) if gaps else max(3, n // 4)
-            shift = min(max(audio_lag_frames + 2, half_gap), max(1, n - 1))
-            rend_ims = rend_ims[shift:] + rend_ims[:shift]
+        rend_ims, loop_end_im, det_probe_im = _apply_mutation(
+            mutate, rend_ims, loop_end_im, det_probe_im, audio_onsets, audio_lag_frames,
+        )
 
         ref_frames_dir = stage / "frames"
         ref_files = sorted(ref_frames_dir.glob("f_*.png")) if ref_frames_dir.is_dir() else []
@@ -2935,10 +2616,7 @@ def evaluate_stage(
         ref_ink = tuple(trace["palette"]["ink_rgb"])
         pal_err = max(l_inf(tuple(rend_pal["background_rgb"]), ref_bg), l_inf(tuple(rend_pal["ink_rgb"]), ref_ink))
 
-        aspect_mae = round(sum(aspect_errs[i] for i in vis_idx) / len(vis_idx), 4)
-        center_err = round(sum(center_errs[i] for i in vis_idx) / len(vis_idx), 4)
-        mean_iou = round(sum(ious[i] for i in vis_idx) / len(vis_idx), 4)
-        pixel_mae = round(sum(pixel_maes[i] for i in vis_idx) / len(vis_idx), 4) if pixel_maes else None
+        aspect_mae, center_err, mean_iou, pixel_mae = _mean_metrics(vis_idx, aspect_errs, center_errs, ious, pixel_maes)
 
         rend_deltas = [0.0] + [
             image_mae(rend_measures[i - 1]["work"], rend_measures[i]["work"])
@@ -2955,22 +2633,20 @@ def evaluate_stage(
 
         holdout_report = None
         if ho_set:
-            ho_aspect_mae = round(sum(aspect_errs[i] for i in ho_set) / len(ho_set), 4)
-            ho_center_err = round(sum(center_errs[i] for i in ho_set) / len(ho_set), 4)
-            ho_iou = round(sum(ious[i] for i in ho_set) / len(ho_set), 4)
-            ho_pixel_mae = round(sum(pixel_maes[i] for i in ho_set) / len(ho_set), 4) if pixel_maes else None
-            ho_failed: list[str] = []
-            if ho_iou < min_iou:
-                ho_failed.append(f"silhouette_iou {ho_iou:.4f} < {min_iou}")
-            if ho_aspect_mae > max_aspect_mae:
-                ho_failed.append(f"aspect_mae {ho_aspect_mae:.4f} > {max_aspect_mae}")
-            if ho_center_err > max_center_err:
-                ho_failed.append(f"center_err {ho_center_err:.4f} > {max_center_err}")
-            if ho_pixel_mae is not None and ho_pixel_mae > max_pixel_mae:
-                ho_failed.append(f"pixel_mae {ho_pixel_mae:.4f} > {max_pixel_mae}")
+            ho_aspect_mae, ho_center_err, ho_iou, ho_pixel_mae = _mean_metrics(ho_set, aspect_errs, center_errs, ious, pixel_maes)
+            ho_failed = [
+                f"{k} {v:.4f} {op} {thr}"
+                for k, v, op, thr in (
+                    ("silhouette_iou", ho_iou, "<", min_iou),
+                    ("aspect_mae", ho_aspect_mae, ">", max_aspect_mae),
+                    ("center_err", ho_center_err, ">", max_center_err),
+                    ("pixel_mae", ho_pixel_mae, ">", max_pixel_mae),
+                )
+                if v is not None and ((v < thr) if op == "<" else (v > thr))
+            ]
             holdout_report = {
                 "count": len(ho_set),
-                "pass": len(ho_failed) == 0,
+                "pass": not ho_failed,
                 "failed_checks": ho_failed,
                 "metrics": {
                     "silhouette_iou": ho_iou,
@@ -3094,12 +2770,18 @@ def cmd_verify(args) -> int:
         f"center_err={m['center_err']:.4f} (<= {args.max_center_err})  "
         f"palette_err={m['palette_err']} (<= {args.max_palette_err})"
     )
-    pix_note = f"  pixel_mae={m['pixel_mae']:.4f} (<= {args.max_pixel_mae})" if m["pixel_mae"] is not None else ""
-    vel_note = f"  velocity_mae={m['velocity_mae']:.4f} (<= {args.max_velocity_mae})" if m["velocity_mae"] is not None else ""
-    aud_note = f"  audio_onset_lift={m['audio_onset_lift']:.4f} (>= {args.min_audio_onset_lift})" if m["audio_onset_lift"] is not None else ""
-    seam_note = f"  loop_seam_mae={m['loop_seam_mae']:.4f} (<= {args.max_loop_seam})" if m["loop_seam_mae"] is not None else ""
-    det_note = f"  determinism_mae={m['determinism_mae']:.5f} (<= {args.max_determinism_mae})" if m["determinism_mae"] is not None else ""
-    print(f"  silhouette_iou={m['silhouette_iou']:.4f} (>= {args.min_iou}){pix_note}{vel_note}{aud_note}{seam_note}{det_note}")
+    extras = "".join(
+        f"  {k}={m[k]:{fmt}} ({op} {thr})"
+        for k, fmt, op, thr in (
+            ("pixel_mae", ".4f", "<=", args.max_pixel_mae),
+            ("velocity_mae", ".4f", "<=", args.max_velocity_mae),
+            ("audio_onset_lift", ".4f", ">=", args.min_audio_onset_lift),
+            ("loop_seam_mae", ".4f", "<=", args.max_loop_seam),
+            ("determinism_mae", ".5f", "<=", args.max_determinism_mae),
+        )
+        if m[k] is not None
+    )
+    print(f"  silhouette_iou={m['silhouette_iou']:.4f} (>= {args.min_iou}){extras}")
     print(("PASS" if ok else "FAIL") + f"  {report['stage']}")
     return 0 if ok else 1
 

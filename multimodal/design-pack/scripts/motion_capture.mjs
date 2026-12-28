@@ -1,52 +1,60 @@
 #!/usr/bin/env node
 
-import { createRequire } from "module";
 import fs from "fs";
 import path from "path";
-
-const require = createRequire(import.meta.url);
+import { launchChromium } from "./browser_launch.mjs";
 
 const VALID_INSPECT_VIEWS = ["default", "front", "right", "top", "iso"];
 const VALID_INSPECT_MODES = ["shaded", "normals", "wire"];
+const BOOL_FLAGS = { "--json": "json", "--inspect": "inspect", "--scroll": "scroll" };
+const csv = (v) => v.split(",").map((s) => s.trim()).filter(Boolean);
+const str = (v) => v;
+const VALUE_FLAGS = {
+  "--url": ["url", str],
+  "--out": ["out", str],
+  "--fps": ["fps", Number],
+  "--frames": ["frames", Number],
+  "--width": ["width", Number],
+  "--height": ["height", Number],
+  "--selector": ["selector", str],
+  "--loop-end-sec": ["loopEndSec", Number],
+  "--determinism-frame": ["determinismFrame", Number],
+  "--params": ["paramsPath", str],
+  "--views": ["views", csv],
+  "--modes": ["modes", csv],
+  "--mode": ["modes", csv],
+  "--t": ["tSec", Number],
+  "--scroll-max-px": ["scrollMaxPx", Number],
+};
 
-function usage() {
-  console.log("Usage: motion_capture.mjs --url <url> --out <dir> [options]");
-  console.log("  --url <url>            Target URL to open (exposing window.film.frame(t) or window.seek(t))");
-  console.log("  --out <dir>            Output directory for f_00001.png ...");
-  console.log("  --fps <n>              Framerate in Hz (default 30)");
-  console.log("  --frames <n>           Number of frames to capture (default 1)");
-  console.log("  --width <px>           Target stage width in px (default 420)");
-  console.log("  --height <px>          Target stage height in px (default 420)");
-  console.log("  --selector <css>       Stage CSS selector (default #stage)");
-  console.log("  --loop-end-sec <sec>   Optional timestamp to capture f_loop_end.png");
-  console.log("  --determinism-frame <n>  Optional 1-based frame index to re-capture out of order as f_det_probe.png");
-  console.log("  --params <path>        Optional JSON parameter overrides applied via window.film.setParams()");
-  console.log("  --inspect              Capture multi-view/mode diagnostic PNGs and mesh stats at --t");
-  console.log("  --views <csv>          Views for --inspect (default front,right,top,iso)");
-  console.log("  --modes <csv>          Modes for --inspect (default shaded; shaded,normals,wire)");
-  console.log("  --t <sec>              Timestamp in seconds for --inspect (default 0.0)");
-  console.log("  --scroll               Capture via browser scrolling instead of window.film.frame(t)");
-  console.log("  --scroll-max-px <px>   Optional max scroll distance in px (default: scrollHeight - innerHeight)");
-  console.log("  --json                 Emit structured JSON report to stdout");
-  console.log("  -h, --help             Show this help and exit");
-  console.log("Exit codes: 0 ok, 1 runtime failure, 2 usage error, 3 playwright unavailable.");
+function fail(msg) {
+  console.error(`motion_capture: ${msg}`);
+  process.exit(2);
 }
 
-function loadPlaywright() {
-  const candidates = [
-    "playwright",
-    "/home/rodri/.nvm/versions/node/v26.10.0/lib/node_modules/playwright",
-    "playwright-core",
-  ];
-  for (const id of candidates) {
-    try {
-      return require(id);
-    } catch {
-      continue;
-    }
-  }
-  console.error("motion_capture: could not load playwright module");
-  process.exit(3);
+function usage() {
+  console.log([
+    "Usage: motion_capture.mjs --url <url> --out <dir> [options]",
+    "  --url <url>            Target URL to open (exposing window.film.frame(t) or window.seek(t))",
+    "  --out <dir>            Output directory for f_00001.png ...",
+    "  --fps <n>              Framerate in Hz (default 30)",
+    "  --frames <n>           Number of frames to capture (default 1)",
+    "  --width <px>           Target stage width in px (default 420)",
+    "  --height <px>          Target stage height in px (default 420)",
+    "  --selector <css>       Stage CSS selector (default #stage)",
+    "  --loop-end-sec <sec>   Optional timestamp to capture f_loop_end.png",
+    "  --determinism-frame <n>  Optional 1-based frame index to re-capture out of order as f_det_probe.png",
+    "  --params <path>        Optional JSON parameter overrides applied via window.film.setParams()",
+    "  --inspect              Capture multi-view/mode diagnostic PNGs and mesh stats at --t",
+    "  --views <csv>          Views for --inspect (default front,right,top,iso)",
+    "  --modes <csv>          Modes for --inspect (default shaded; shaded,normals,wire)",
+    "  --t <sec>              Timestamp in seconds for --inspect (default 0.0)",
+    "  --scroll               Capture via browser scrolling instead of window.film.frame(t)",
+    "  --scroll-max-px <px>   Optional max scroll distance in px (default: scrollHeight - innerHeight)",
+    "  --json                 Emit structured JSON report to stdout",
+    "  -h, --help             Show this help and exit",
+    "Exit codes: 0 ok, 1 runtime failure, 2 usage error, 3 playwright unavailable.",
+  ].join("\n"));
 }
 
 function parseArgs(argv) {
@@ -75,137 +83,86 @@ function parseArgs(argv) {
     if (a === "-h" || a === "--help") {
       usage();
       process.exit(0);
-    } else if (a === "--json") {
-      opts.json = true;
-    } else if (a === "--inspect") {
-      opts.inspect = true;
-    } else if (a === "--scroll") {
-      opts.scroll = true;
-    } else if (a === "--scroll-max-px" && i + 1 < argv.length) {
-      opts.scrollMaxPx = Number(argv[++i]);
-    } else if (a === "--url" && i + 1 < argv.length) {
-      opts.url = argv[++i];
-    } else if (a === "--out" && i + 1 < argv.length) {
-      opts.out = argv[++i];
-    } else if (a === "--fps" && i + 1 < argv.length) {
-      opts.fps = Number(argv[++i]);
-    } else if (a === "--frames" && i + 1 < argv.length) {
-      opts.frames = Number(argv[++i]);
-    } else if (a === "--width" && i + 1 < argv.length) {
-      opts.width = Number(argv[++i]);
-    } else if (a === "--height" && i + 1 < argv.length) {
-      opts.height = Number(argv[++i]);
-    } else if (a === "--selector" && i + 1 < argv.length) {
-      opts.selector = argv[++i];
-    } else if (a === "--loop-end-sec" && i + 1 < argv.length) {
-      opts.loopEndSec = Number(argv[++i]);
-    } else if (a === "--determinism-frame" && i + 1 < argv.length) {
-      opts.determinismFrame = Number(argv[++i]);
-    } else if (a === "--params" && i + 1 < argv.length) {
-      opts.paramsPath = argv[++i];
-    } else if (a === "--views" && i + 1 < argv.length) {
-      opts.views = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
-    } else if ((a === "--modes" || a === "--mode") && i + 1 < argv.length) {
-      opts.modes = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
-    } else if (a === "--t" && i + 1 < argv.length) {
-      opts.tSec = Number(argv[++i]);
+    } else if (Object.hasOwn(BOOL_FLAGS, a)) {
+      opts[BOOL_FLAGS[a]] = true;
+    } else if (Object.hasOwn(VALUE_FLAGS, a) && i + 1 < argv.length) {
+      const [key, parse] = VALUE_FLAGS[a];
+      opts[key] = parse(argv[++i]);
     } else {
-      console.error(`motion_capture: unknown or incomplete option: ${a}`);
-      process.exit(2);
+      fail(`unknown or incomplete option: ${a}`);
     }
   }
 
-  if (!opts.url || !opts.out) {
-    console.error("motion_capture: --url and --out are required");
-    process.exit(2);
-  }
-  if (!Number.isFinite(opts.fps) || opts.fps <= 0) {
-    console.error("motion_capture: --fps must be > 0");
-    process.exit(2);
-  }
-  if (!Number.isInteger(opts.frames) || opts.frames < 1) {
-    console.error("motion_capture: --frames must be an integer >= 1");
-    process.exit(2);
-  }
+  if (!opts.url || !opts.out) fail("--url and --out are required");
+  if (!Number.isFinite(opts.fps) || opts.fps <= 0) fail("--fps must be > 0");
+  if (!Number.isInteger(opts.frames) || opts.frames < 1) fail("--frames must be an integer >= 1");
   if (opts.determinismFrame !== null && (!Number.isInteger(opts.determinismFrame) || opts.determinismFrame < 1 || opts.determinismFrame > opts.frames)) {
-    console.error("motion_capture: --determinism-frame must be an integer in 1..frames");
-    process.exit(2);
+    fail("--determinism-frame must be an integer in 1..frames");
   }
   if (!Number.isFinite(opts.width) || opts.width <= 0 || !Number.isFinite(opts.height) || opts.height <= 0) {
-    console.error("motion_capture: --width and --height must be > 0");
-    process.exit(2);
+    fail("--width and --height must be > 0");
   }
-  if (opts.loopEndSec !== null && !Number.isFinite(opts.loopEndSec)) {
-    console.error("motion_capture: --loop-end-sec must be numeric");
-    process.exit(2);
-  }
+  if (opts.loopEndSec !== null && !Number.isFinite(opts.loopEndSec)) fail("--loop-end-sec must be numeric");
   if (opts.scrollMaxPx !== null && (!Number.isFinite(opts.scrollMaxPx) || opts.scrollMaxPx < 0)) {
-    console.error("motion_capture: --scroll-max-px must be >= 0");
-    process.exit(2);
+    fail("--scroll-max-px must be >= 0");
   }
-  if (!Number.isFinite(opts.tSec)) {
-    console.error("motion_capture: --t must be numeric");
-    process.exit(2);
-  }
+  if (!Number.isFinite(opts.tSec)) fail("--t must be numeric");
   if (!opts.views.length || opts.views.some((v) => !VALID_INSPECT_VIEWS.includes(v))) {
-    console.error(`motion_capture: --views entries must be in ${VALID_INSPECT_VIEWS.join(",")}`);
-    process.exit(2);
+    fail(`--views entries must be in ${VALID_INSPECT_VIEWS.join(",")}`);
   }
   if (!opts.modes.length || opts.modes.some((m) => !VALID_INSPECT_MODES.includes(m))) {
-    console.error(`motion_capture: --modes entries must be in ${VALID_INSPECT_MODES.join(",")}`);
-    process.exit(2);
+    fail(`--modes entries must be in ${VALID_INSPECT_MODES.join(",")}`);
   }
   if (opts.paramsPath !== null) {
     let rawParams = "";
     try {
       rawParams = fs.readFileSync(opts.paramsPath, "utf-8");
     } catch (err) {
-      console.error(`motion_capture: cannot read --params file ${opts.paramsPath}: ${err.message}`);
-      process.exit(2);
+      fail(`cannot read --params file ${opts.paramsPath}: ${err.message}`);
     }
     let parsed = null;
     try {
       parsed = JSON.parse(rawParams);
     } catch (err) {
-      console.error(`motion_capture: invalid JSON in --params file ${opts.paramsPath}: ${err.message}`);
-      process.exit(2);
+      fail(`invalid JSON in --params file ${opts.paramsPath}: ${err.message}`);
     }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      console.error(`motion_capture: --params JSON must be an object: ${opts.paramsPath}`);
-      process.exit(2);
+      fail(`--params JSON must be an object: ${opts.paramsPath}`);
     }
     opts.paramsObj = parsed;
   }
   return opts;
 }
 
-async function captureAt(page, target, outPath, tSec) {
-  await page.evaluate(async (t) => {
-    if (window.film && typeof window.film.frame === "function") {
-      await window.film.frame(t);
-    } else {
-      await window.seek(t);
-    }
-    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+function stepFrame(page, tSec) {
+  return page.evaluate(async (t) => {
+    if (window.film && typeof window.film.frame === "function") await window.film.frame(t);
+    else await window.seek(t);
+    await new Promise((r) => requestAnimationFrame(() => r()));
   }, tSec);
+}
+
+function scrollToState(page, scrollY, progress) {
+  return page.evaluate(async ({ y, p }) => {
+    window.scrollTo({ top: y, left: 0, behavior: "instant" });
+    window.dispatchEvent(new Event("scroll"));
+    if (typeof window.onScrollProgress === "function") await window.onScrollProgress(p, y);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }, { y: scrollY, p: progress });
+}
+
+async function captureAt(page, target, outPath, tSec) {
+  await stepFrame(page, tSec);
   await target.screenshot({ path: outPath });
 }
 
 async function captureAtScroll(page, target, outPath, scrollY, progress) {
-  await page.evaluate(async ({ y, p }) => {
-    window.scrollTo({ top: y, left: 0, behavior: "instant" });
-    window.dispatchEvent(new Event("scroll"));
-    if (typeof window.onScrollProgress === "function") {
-      await window.onScrollProgress(p, y);
-    }
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  }, { y: scrollY, p: progress });
+  await scrollToState(page, scrollY, progress);
   await target.screenshot({ path: outPath });
 }
 
 (async () => {
   const opts = parseArgs(process.argv);
-  const playwright = loadPlaywright();
   fs.mkdirSync(opts.out, { recursive: true });
 
   const isRootSelector = ["html", "body", ":root", "page"].includes(opts.selector.toLowerCase());
@@ -213,7 +170,7 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
     ? { width: Math.round(opts.width), height: Math.round(opts.height) }
     : { width: Math.max(Math.round(opts.width) + 96, 640), height: Math.max(Math.round(opts.height) + 200, 640) };
 
-  const browser = await playwright.chromium.launch({
+  const browser = await launchChromium("motion_capture", {
     args: ["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--hide-scrollbars"],
   });
   const pageErrors = [];
@@ -279,14 +236,7 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
     }
 
     if (!fatalMessage && opts.inspect) {
-      await page.evaluate(async (t) => {
-        if (window.film && typeof window.film.frame === "function") {
-          await window.film.frame(t);
-        } else {
-          await window.seek(t);
-        }
-        await new Promise((r) => requestAnimationFrame(() => r()));
-      }, opts.tSec);
+      await stepFrame(page, opts.tSec);
       inspectMesh = await page.evaluate(async (t) => {
         if (window.film && typeof window.film.inspect === "function") {
           return await window.film.inspect(t);
@@ -336,17 +286,7 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
       }
 
       if (opts.determinismFrame !== null) {
-        if (opts.frames === 1) {
-          const warmY = Math.min(scrollMaxPx, 100);
-          await page.evaluate(async (y) => {
-            window.scrollTo({ top: y, left: 0, behavior: "instant" });
-            window.dispatchEvent(new Event("scroll"));
-            if (typeof window.onScrollProgress === "function") {
-              await window.onScrollProgress(1, y);
-            }
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          }, warmY);
-        }
+        if (opts.frames === 1) await scrollToState(page, Math.min(scrollMaxPx, 100), 1);
         const probeProgress = opts.frames > 1 ? (opts.determinismFrame - 1) / (opts.frames - 1) : 0;
         const probeY = Math.round(probeProgress * scrollMaxPx);
         const probeSec = (opts.determinismFrame - 1) / opts.fps;
@@ -380,16 +320,7 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
       }
 
       if (opts.determinismFrame !== null) {
-        if (opts.frames === 1 && opts.loopEndSec === null) {
-          await page.evaluate(async (t) => {
-            if (window.film && typeof window.film.frame === "function") {
-              await window.film.frame(t);
-            } else {
-              await window.seek(t);
-            }
-            await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-          }, 1 / opts.fps);
-        }
+        if (opts.frames === 1 && opts.loopEndSec === null) await stepFrame(page, 1 / opts.fps);
         const probeSec = (opts.determinismFrame - 1) / opts.fps;
         await captureAt(page, target, path.join(opts.out, "f_det_probe.png"), probeSec);
         fs.writeFileSync(
@@ -412,6 +343,10 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
   }
 
   const ok = pageErrors.length === 0 && consoleErrors.length === 0;
+  const printErrors = () => {
+    for (const e of pageErrors) console.error(`pageerror: ${e}`);
+    for (const e of consoleErrors) console.error(`console.error: ${e}`);
+  };
   if (opts.inspect) {
     const report = {
       ok,
@@ -426,14 +361,10 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
       page_errors: pageErrors,
       console_errors: consoleErrors,
     };
-    if (opts.json) {
-      console.log(JSON.stringify(report, null, 2));
-    } else {
+    if (opts.json) console.log(JSON.stringify(report, null, 2));
+    else {
       console.log(`inspect  ${inspectCaptures.length} capture(s) @ t=${opts.tSec}s -> ${opts.out}`);
-      if (!ok) {
-        for (const e of pageErrors) console.error(`pageerror: ${e}`);
-        for (const e of consoleErrors) console.error(`console.error: ${e}`);
-      }
+      if (!ok) printErrors();
     }
     process.exit(ok ? 0 : 1);
   }
@@ -456,16 +387,12 @@ async function captureAtScroll(page, target, outPath, scrollY, progress) {
     console_errors: consoleErrors,
   };
 
-  if (opts.json) {
-    console.log(JSON.stringify(report, null, 2));
-  } else {
+  if (opts.json) console.log(JSON.stringify(report, null, 2));
+  else {
     console.log(`captured ${opts.frames} frame(s) at ${opts.fps} fps -> ${opts.out}`);
     if (loopEndCaptured) console.log(`captured loop end @ ${opts.loopEndSec}s -> f_loop_end.png`);
     if (detProbeCaptured) console.log(`captured determinism probe @ frame ${opts.determinismFrame} -> f_det_probe.png`);
-    if (!ok) {
-      for (const e of pageErrors) console.error(`pageerror: ${e}`);
-      for (const e of consoleErrors) console.error(`console.error: ${e}`);
-    }
+    if (!ok) printErrors();
   }
   process.exit(ok ? 0 : 1);
 })();

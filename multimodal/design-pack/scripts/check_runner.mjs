@@ -1,12 +1,7 @@
 #!/usr/bin/env node
-/**
- * check_runner.mjs — headless Chromium geometry, keyboard, latency & contrast probe.
- * Invoked by check_components.py; outputs a single JSON report to stdout.
- */
 
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-const fs = require("fs");
+import fs from "fs";
+import { launchChromium } from "./browser_launch.mjs";
 
 const DEFAULT_CONFIG = {
   viewports: ["375x812", "768x1024", "1280x800", "1440x900"],
@@ -19,98 +14,41 @@ const DEFAULT_CONFIG = {
   group_selectors: ["[data-dp-group]"],
   forbidden_selectors: [],
   forbidden_reason: "forbidden element {el}",
-  skip_contrast_selectors: [
-    '[aria-hidden="true"]',
-    ".is-disabled",
-    "[disabled]",
-    '[aria-disabled="true"]',
-  ],
+  skip_contrast_selectors: ['[aria-hidden="true"]', ".is-disabled", "[disabled]", '[aria-disabled="true"]'],
   shortcut_selector: null,
-  tab_stop_selectors: [
-    "a[href]",
-    "button",
-    "input",
-    "select",
-    "textarea",
-    "[tabindex]",
-    '[role="switch"]',
-    '[role="tab"]',
-  ],
-  interactive_selectors: [
-    "a[href]",
-    "button:not([disabled])",
-    '[role="switch"]:not([aria-disabled="true"])',
-    '[role="tab"]:not([aria-disabled="true"])',
-  ],
-  text_selectors: [
-    "p",
-    "span",
-    "div",
-    "a",
-    "b",
-    "figcaption",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "code",
-    "button",
-    "label",
-    "li",
-    "td",
-    "th",
-  ],
+  tab_stop_selectors: ["a[href]", "button", "input", "select", "textarea", "[tabindex]", '[role="switch"]', '[role="tab"]'],
+  interactive_selectors: ["a[href]", "button:not([disabled])", '[role="switch"]:not([aria-disabled="true"])', '[role="tab"]:not([aria-disabled="true"])'],
+  text_selectors: ["p", "span", "div", "a", "b", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6", "code", "button", "label", "li", "td", "th"],
 };
 
-function loadPlaywright() {
-  const candidates = [
-    "playwright",
-    "/home/rodri/.nvm/versions/node/v26.10.0/lib/node_modules/playwright",
-    "playwright-core",
-  ];
-  for (const id of candidates) {
-    try {
-      return require(id);
-    } catch {
-      // try next
-    }
-  }
-  console.error("check_runner: could not load playwright module");
-  process.exit(3);
+function fail(msg) {
+  console.error(`check_runner: ${msg}`);
+  process.exit(2);
 }
 
 function parseViewport(spec) {
+  let name = "";
+  let width;
+  let height;
   if (spec && typeof spec === "object") {
-    const width = Number(spec.width);
-    const height = Number(spec.height);
+    width = Number(spec.width);
+    height = Number(spec.height);
+    name = spec.name ? String(spec.name) : "";
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-      console.error(`check_runner: invalid viewport object: ${JSON.stringify(spec)}`);
-      process.exit(2);
+      fail(`invalid viewport object: ${JSON.stringify(spec)}`);
     }
-    return {
-      name: spec.name ? String(spec.name) : `${width}x${height}`,
-      width,
-      height,
-    };
+  } else {
+    const raw = String(spec).trim();
+    const eqIdx = raw.indexOf("=");
+    name = eqIdx !== -1 ? raw.slice(0, eqIdx).trim() : "";
+    const parts = (eqIdx !== -1 ? raw.slice(eqIdx + 1).trim() : raw).toLowerCase().split("x");
+    width = Number(parts[0]);
+    height = Number(parts[1]);
+    if (parts.length !== 2 || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      fail(`invalid viewport spec: ${spec}`);
+    }
   }
-  const raw = String(spec).trim();
-  const eqIdx = raw.indexOf("=");
-  const customName = eqIdx !== -1 ? raw.slice(0, eqIdx).trim() : "";
-  const dims = eqIdx !== -1 ? raw.slice(eqIdx + 1).trim() : raw;
-  const parts = dims.toLowerCase().split("x");
-  const width = Number(parts[0]);
-  const height = Number(parts[1]);
-  if (parts.length !== 2 || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    console.error(`check_runner: invalid viewport spec: ${spec}`);
-    process.exit(2);
-  }
-  return {
-    name: customName || `${width}x${height}`,
-    width,
-    height,
-  };
+  return { name: name || `${width}x${height}`, width, height };
 }
 
 function parseArgs(argv) {
@@ -120,43 +58,20 @@ function parseArgs(argv) {
   let cliAllowControls = false;
   let cliMaxPressMs = null;
   let cliMinContrast = null;
+  const need = (val, msg) => val || fail(msg);
 
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--config") {
-      configPath = argv[++i];
-      if (!configPath) {
-        console.error("check_runner: --config requires a path");
-        process.exit(2);
-      }
-    } else if (a === "--allow-controls") {
-      cliAllowControls = true;
-    } else if (a === "--max-press-ms") {
-      cliMaxPressMs = Number(argv[++i]);
-    } else if (a === "--min-contrast") {
-      cliMinContrast = Number(argv[++i]);
-    } else if (a === "--viewports") {
-      const raw = argv[++i];
-      if (!raw) {
-        console.error("check_runner: --viewports requires a value");
-        process.exit(2);
-      }
-      cliViewports = raw
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+    if (a === "--config") configPath = need(argv[++i], "--config requires a path");
+    else if (a === "--allow-controls") cliAllowControls = true;
+    else if (a === "--max-press-ms") cliMaxPressMs = Number(argv[++i]);
+    else if (a === "--min-contrast") cliMinContrast = Number(argv[++i]);
+    else if (a === "--viewports") {
+      cliViewports = need(argv[++i], "--viewports requires a value").split(",").map((s) => s.trim()).filter(Boolean);
     } else if (a === "--target") {
-      const raw = argv[++i];
-      if (!raw) {
-        console.error("check_runner: --target requires label=url");
-        process.exit(2);
-      }
+      const raw = need(argv[++i], "--target requires label=url");
       const eqIdx = raw.indexOf("=");
-      if (eqIdx === -1) {
-        targets.push({ label: raw, url: raw });
-      } else {
-        targets.push({ label: raw.slice(0, eqIdx), url: raw.slice(eqIdx + 1) });
-      }
+      targets.push(eqIdx === -1 ? { label: raw, url: raw } : { label: raw.slice(0, eqIdx), url: raw.slice(eqIdx + 1) });
     }
   }
 
@@ -164,39 +79,23 @@ function parseArgs(argv) {
   if (configPath) {
     try {
       const loaded = JSON.parse(fs.readFileSync(configPath, "utf8"));
-      if (loaded && typeof loaded === "object") {
-        Object.assign(cfg, loaded);
-      }
+      if (loaded && typeof loaded === "object") Object.assign(cfg, loaded);
     } catch (err) {
-      console.error(`check_runner: failed to read config ${configPath}: ${err.message}`);
-      process.exit(2);
+      fail(`failed to read config ${configPath}: ${err.message}`);
     }
   }
-
-  if (cliViewports !== null) {
-    cfg.viewports = cliViewports;
-  }
+  if (cliViewports !== null) cfg.viewports = cliViewports;
   if (cliMaxPressMs !== null) {
-    if (!Number.isFinite(cliMaxPressMs)) {
-      console.error("check_runner: invalid --max-press-ms value");
-      process.exit(2);
-    }
+    if (!Number.isFinite(cliMaxPressMs)) fail("invalid --max-press-ms value");
     cfg.max_press_ms = cliMaxPressMs;
   }
   if (cliMinContrast !== null) {
-    if (!Number.isFinite(cliMinContrast)) {
-      console.error("check_runner: invalid --min-contrast value");
-      process.exit(2);
-    }
+    if (!Number.isFinite(cliMinContrast)) fail("invalid --min-contrast value");
     cfg.min_contrast = cliMinContrast;
   }
-
   cfg.allowControls = Boolean(cliAllowControls);
-  if (cfg.allowControls) {
-    cfg.forbidden_selectors = [];
-  }
+  if (cfg.allowControls) cfg.forbidden_selectors = [];
   cfg.viewports = (Array.isArray(cfg.viewports) ? cfg.viewports : []).map(parseViewport);
-
   return { targets, cfg };
 }
 
@@ -347,43 +246,27 @@ async function inspectViewport(page, vp, cfg) {
       if (!s || typeof s !== "string") return null;
       const trimmed = s.trim().toLowerCase();
       if (trimmed === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
-
+      const toRgba = (ch, alphaRaw, scale255) => {
+        const [r, g, b] = ch.map((c) => parseChannel(c, scale255));
+        const a = alphaRaw !== undefined ? parseAlpha(alphaRaw) : 1;
+        return [r, g, b, a].some(Number.isNaN) ? null : { r, g, b, a };
+      };
       const srgbMatch = trimmed.match(/^color\(\s*srgb\s+([^)]+)\)$/i);
       if (srgbMatch) {
         const [rgbPart, alphaPart] = srgbMatch[1].split("/");
-        const channels = rgbPart.trim().split(/\s+/);
-        if (channels.length !== 3) return null;
-        const r = parseChannel(channels[0], false);
-        const g = parseChannel(channels[1], false);
-        const b = parseChannel(channels[2], false);
-        const a = alphaPart !== undefined ? parseAlpha(alphaPart) : 1;
-        if ([r, g, b, a].some(Number.isNaN)) return null;
-        return { r, g, b, a };
+        const ch = rgbPart.trim().split(/\s+/);
+        return ch.length === 3 ? toRgba(ch, alphaPart, false) : null;
       }
-
       const rgbMatch = trimmed.match(/^rgba?\(\s*([^)]+)\)$/i);
       if (!rgbMatch) return null;
       const body = rgbMatch[1].trim();
       if (body.includes(",")) {
         const parts = body.split(",").map((x) => x.trim());
-        if (parts.length < 3) return null;
-        const r = parseChannel(parts[0], true);
-        const g = parseChannel(parts[1], true);
-        const b = parseChannel(parts[2], true);
-        const a = parts.length > 3 ? parseAlpha(parts[3]) : 1;
-        if ([r, g, b, a].some(Number.isNaN)) return null;
-        return { r, g, b, a };
+        return parts.length >= 3 ? toRgba(parts.slice(0, 3), parts[3], true) : null;
       }
-
       const [rgbPart, alphaPart] = body.split("/");
-      const channels = rgbPart.trim().split(/\s+/);
-      if (channels.length !== 3) return null;
-      const r = parseChannel(channels[0], true);
-      const g = parseChannel(channels[1], true);
-      const b = parseChannel(channels[2], true);
-      const a = alphaPart !== undefined ? parseAlpha(alphaPart) : 1;
-      if ([r, g, b, a].some(Number.isNaN)) return null;
-      return { r, g, b, a };
+      const ch = rgbPart.trim().split(/\s+/);
+      return ch.length === 3 ? toRgba(ch, alphaPart, true) : null;
     };
 
     const baseBg =
@@ -522,32 +405,19 @@ async function checkInteractions(page, cfg) {
     }
   }
 
-  // Count visible focusable tab stops
+  const excludedSel = '[data-dont], .is-disabled, [disabled], [aria-disabled="true"]';
   const tabStopSels = (cfg.tab_stop_selectors || []).filter(Boolean);
   if (tabStopSels.length > 0) {
-    results.tabStops = await page.evaluate((selector) => {
-      const nodes = Array.from(document.querySelectorAll(selector)).filter((el) => {
-        if (
-          el.closest(
-            '[data-dont], .is-disabled, [disabled], [aria-disabled="true"]'
-          )
-        ) {
-          return false;
-        }
+    results.tabStops = await page.evaluate(({ selector, excl }) =>
+      Array.from(document.querySelectorAll(selector)).filter((el) => {
+        if (el.closest(excl)) return false;
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
-        return (
-          cs.display !== "none" &&
-          cs.visibility !== "hidden" &&
-          r.width > 0 &&
-          r.height > 0
-        );
-      });
-      return nodes.length;
-    }, tabStopSels.join(","));
+        return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.height > 0;
+      }).length,
+    { selector: tabStopSels.join(","), excl: excludedSel });
   }
 
-  // Test click latency on up to 16 visible non-navigating interactive elements
   const interactiveSels = (cfg.interactive_selectors || []).filter(Boolean);
   if (interactiveSels.length > 0) {
     const clickables = page.locator(interactiveSels.join(","));
@@ -556,32 +426,18 @@ async function checkInteractions(page, cfg) {
     for (let i = 0; i < total && tested < 16; i++) {
       const el = clickables.nth(i);
       if (!(await el.isVisible())) continue;
-      const isExcluded = await el.evaluate((n) =>
-        Boolean(
-          n.closest(
-            '[data-dont], .is-disabled, [disabled], [aria-disabled="true"]'
-          )
-        )
-      );
-      if (isExcluded) continue;
+      if (await el.evaluate((n, excl) => Boolean(n.closest(excl)), excludedSel)) continue;
       const href = await el.getAttribute("href");
       if (href && !href.startsWith("#")) continue;
-      const ms = await el.evaluate((node) => {
-        return new Promise((resolve) => {
-          const t0 = performance.now();
-          node.click();
-          requestAnimationFrame(() =>
-            resolve(Number((performance.now() - t0).toFixed(2)))
-          );
-        });
-      });
+      const ms = await el.evaluate((node) => new Promise((resolve) => {
+        const t0 = performance.now();
+        node.click();
+        requestAnimationFrame(() => resolve(Number((performance.now() - t0).toFixed(2))));
+      }));
       tested++;
       results.clickableTested.push({ index: i, ms });
       if (ms > maxPressMs) {
-        results.issues.push({
-          check: "latency",
-          detail: `click #${i} took ${ms}ms (> ${maxPressMs}ms)`,
-        });
+        results.issues.push({ check: "latency", detail: `click #${i} took ${ms}ms (> ${maxPressMs}ms)` });
       }
     }
   }
@@ -602,8 +458,7 @@ async function checkInteractions(page, cfg) {
     process.exit(0);
   }
   const { targets, cfg } = parseArgs(process.argv);
-  const playwright = loadPlaywright();
-  const browser = await playwright.chromium.launch();
+  const browser = await launchChromium("check_runner");
   const report = { pass: true, targets: [] };
 
   try {
@@ -627,50 +482,39 @@ async function checkInteractions(page, cfg) {
       const viewportResults = [];
       const targetIssues = [];
 
-      for (const err of consoleErrors) {
-        targetIssues.push({ viewport: "load", check: "console", detail: err });
-      }
-      for (const err of pageErrors) {
-        targetIssues.push({ viewport: "load", check: "exception", detail: err });
-      }
+      const pushErrors = (viewport, errs, check) => {
+        for (const detail of errs) targetIssues.push({ viewport, check, detail });
+      };
+      pushErrors("load", consoleErrors, "console");
+      pushErrors("load", pageErrors, "exception");
 
       const themes =
         Array.isArray(cfg.theme_variants) && cfg.theme_variants.length
           ? cfg.theme_variants
           : [null];
 
-      const applyThemeAndSettle = async (theme) => {
-        await page.evaluate((t) => {
-          document.documentElement.setAttribute("data-theme", t);
-          void document.documentElement.offsetHeight;
+      const finishTransitions = (theme = null) =>
+        page.evaluate((t) => {
+          if (t !== null) {
+            document.documentElement.setAttribute("data-theme", t);
+            void document.documentElement.offsetHeight;
+          }
           for (const anim of document.getAnimations({ subtree: true })) {
             if (typeof CSSTransition !== "undefined" && anim instanceof CSSTransition) {
               try {
                 anim.finish();
-              } catch {
-                // ignore unfinishable transitions
-              }
+              } catch {}
             }
           }
         }, theme);
+      const applyThemeAndSettle = async (theme) => {
+        await finishTransitions(theme);
         await page.waitForTimeout(40);
-        await page.evaluate(() => {
-          for (const anim of document.getAnimations({ subtree: true })) {
-            if (typeof CSSTransition !== "undefined" && anim instanceof CSSTransition) {
-              try {
-                anim.finish();
-              } catch {
-                // ignore unfinishable transitions
-              }
-            }
-          }
-        });
+        await finishTransitions();
       };
 
       for (const theme of themes) {
-        if (theme !== null) {
-          await applyThemeAndSettle(theme);
-        }
+        if (theme !== null) await applyThemeAndSettle(theme);
         for (const vp of cfg.viewports) {
           const res = await inspectViewport(page, vp, cfg);
           const vpLabel = theme !== null ? `${theme}:${vp.name}` : vp.name;
@@ -680,28 +524,17 @@ async function checkInteractions(page, cfg) {
             height: vp.height,
             ...res,
           });
-          for (const iss of res.issues) {
-            targetIssues.push({ viewport: vpLabel, ...iss });
-          }
+          for (const iss of res.issues) targetIssues.push({ viewport: vpLabel, ...iss });
         }
       }
 
-      if (themes[0] !== null) {
-        await applyThemeAndSettle(themes[0]);
-      }
+      if (themes[0] !== null) await applyThemeAndSettle(themes[0]);
 
-      // Reset to standard laptop viewport for interaction test
       await page.setViewportSize({ width: 1280, height: 800 });
       const interactions = await checkInteractions(page, cfg);
-      for (const iss of interactions.issues) {
-        targetIssues.push({ viewport: "1280x800", ...iss });
-      }
-      for (const err of consoleErrors.slice(loadConsoleCount)) {
-        targetIssues.push({ viewport: "interactions", check: "console", detail: err });
-      }
-      for (const err of pageErrors.slice(loadPageCount)) {
-        targetIssues.push({ viewport: "interactions", check: "exception", detail: err });
-      }
+      for (const iss of interactions.issues) targetIssues.push({ viewport: "1280x800", ...iss });
+      pushErrors("interactions", consoleErrors.slice(loadConsoleCount), "console");
+      pushErrors("interactions", pageErrors.slice(loadPageCount), "exception");
 
       if (targetIssues.length > 0) report.pass = false;
       report.targets.push({

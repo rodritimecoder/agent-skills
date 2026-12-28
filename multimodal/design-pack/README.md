@@ -33,9 +33,11 @@ design-pack/
 │   ├── taste-extraction.md
 │   └── video-to-js.md
 ├── scripts/
+│   ├── browser_launch.mjs
 │   ├── check_components.py
 │   ├── check_runner.mjs
 │   ├── design_pack.py
+│   ├── fit3d.py
 │   ├── motion_capture.mjs
 │   ├── motion_forge.py
 │   ├── motion_loop.py
