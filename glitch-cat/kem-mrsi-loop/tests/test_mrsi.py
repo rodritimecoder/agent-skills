@@ -706,6 +706,171 @@ class MrsiTests(unittest.TestCase):
             missing = run_mrsi("rank", "--ledger", str(Path(tmp) / "nope.jsonl"))
             self.assertEqual(missing.returncode, 2)
 
+    def test_hill_target_flags_carry_forward_and_validate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "hill.jsonl"
+            both = run_mrsi(
+                "measure",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-ms",
+                "10",
+                "--target-factor",
+                "5",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            )
+            self.assertEqual(both.returncode, 2)
+            bad_ms = run_mrsi(
+                "measure",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-ms",
+                "0",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            )
+            self.assertEqual(bad_ms.returncode, 2)
+            bad_factor = run_mrsi(
+                "measure",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-factor",
+                "1.0",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            )
+            self.assertEqual(bad_factor.returncode, 2)
+            bad_nan = run_mrsi(
+                "measure",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-ms",
+                "nan",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            )
+            self.assertEqual(bad_nan.returncode, 2)
+            self.assertFalse(Path(f"{ledger}.lock").exists())
+
+            base = run_mrsi(
+                "measure",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-factor",
+                "4",
+                "--json",
+                "--",
+                sys.executable,
+                "-c",
+                "import time; time.sleep(0.08)",
+            )
+            self.assertEqual(base.returncode, 0, base.stderr)
+            bdata = json.loads(base.stdout)
+            self.assertEqual(bdata["target_factor"], 4.0)
+            self.assertAlmostEqual(bdata["target_ms"], bdata["median_ms"] / 4.0, delta=0.5)
+            self.assertFalse(bdata["target_met"])
+
+            mid = run_mrsi(
+                "gate",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--min-gain-pct",
+                "10",
+                "--json",
+                "--",
+                sys.executable,
+                "-c",
+                "import time; time.sleep(0.04)",
+            )
+            self.assertEqual(mid.returncode, 0, mid.stderr)
+            mdata = json.loads(mid.stdout)
+            self.assertEqual(mdata["decision"], "keep")
+            self.assertAlmostEqual(mdata["target_ms"], bdata["target_ms"], places=3)
+            self.assertEqual(mdata["target_factor"], 4.0)
+            self.assertFalse(mdata["target_met"])
+            self.assertGreater(mdata["target_remaining_ms"], 0.0)
+
+            crash = run_mrsi(
+                "gate",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--json",
+                "--",
+                sys.executable,
+                "-c",
+                "import sys; sys.exit(1)",
+            )
+            self.assertEqual(crash.returncode, 1)
+            cdata = json.loads(crash.stdout)
+            self.assertEqual(cdata["reason"], "regression")
+            self.assertFalse(cdata["target_met"])
+            self.assertIsNone(cdata["target_remaining_ms"])
+
+            hit = run_mrsi(
+                "gate",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--min-gain-pct",
+                "10",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            )
+            self.assertEqual(hit.returncode, 0, hit.stderr)
+            self.assertIn("(MET)", hit.stdout)
+
+            ranked = json.loads(run_mrsi("rank", "--ledger", str(ledger), "--json").stdout)["rows"][0]
+            self.assertTrue(ranked["target_met"])
+            self.assertAlmostEqual(ranked["target_ms"], bdata["target_ms"], places=3)
+
+            override = run_mrsi(
+                "gate",
+                "--ledger",
+                str(ledger),
+                "--step",
+                "h",
+                "--target-ms",
+                "100.0",
+                "--min-gain-pct",
+                "0",
+                "--json",
+                "--",
+                sys.executable,
+                "-c",
+                "import time; time.sleep(0.04)",
+            )
+            self.assertEqual(override.returncode, 1)
+            odata = json.loads(override.stdout)
+            self.assertEqual(odata["target_ms"], 100.0)
+            self.assertIsNone(odata["target_factor"])
+            self.assertTrue(odata["target_met"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -217,6 +217,22 @@ def _parse_check_argv(check_cmd: str | None) -> list[str] | None:
     return argv
 
 
+def _validate_hill_target(
+    target_ms: float | None, target_factor: float | None
+) -> tuple[float | None, float | None]:
+    if target_ms is not None and target_factor is not None:
+        raise MrsiError("pass at most one of --target-ms or --target-factor", EXIT_USAGE)
+    if target_ms is not None:
+        if not _is_finite_number(target_ms) or target_ms <= 0:
+            raise MrsiError("--target-ms must be a finite number > 0", EXIT_USAGE)
+        return float(target_ms), None
+    if target_factor is not None:
+        if not _is_finite_number(target_factor) or target_factor <= 1.0:
+            raise MrsiError("--target-factor must be a finite number > 1.0", EXIT_USAGE)
+        return None, float(target_factor)
+    return None, None
+
+
 def _validate_exec_inputs(
     *,
     step: str,
@@ -342,6 +358,7 @@ def cmd_measure(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         check_timeout=args.check_timeout,
     )
     _validate_positive_int(args.freq, "--freq")
+    opt_target_ms, opt_target_factor = _validate_hill_target(args.target_ms, args.target_factor)
 
     ledger = Path(args.ledger)
     _check_ledger_path_writable(ledger)
@@ -358,9 +375,27 @@ def cmd_measure(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             check_argv=check_argv,
             check_timeout=args.check_timeout,
         )
-        measured.pop("_raw_median_ms", None)
+        raw_median_ms = measured.pop("_raw_median_ms")
         measured.pop("_raw_min_ms", None)
         measured.pop("_raw_max_ms", None)
+        if opt_target_factor is not None:
+            if raw_median_ms > 0:
+                effective_target_ms = round(raw_median_ms / opt_target_factor, 3)
+                effective_target_factor: float | None = opt_target_factor
+            else:
+                effective_target_ms = None
+                effective_target_factor = None
+        elif opt_target_ms is not None:
+            effective_target_ms = round(opt_target_ms, 3)
+            effective_target_factor = None
+        else:
+            effective_target_ms = None
+            effective_target_factor = None
+        target_met = (
+            bool(measured["ok"]) and measured["median_ms"] <= effective_target_ms
+            if effective_target_ms is not None
+            else None
+        )
         score = round(measured["median_ms"] * args.freq, 3)
         record: dict[str, Any] = {
             "schema": SCHEMA_VERSION,
@@ -371,6 +406,9 @@ def cmd_measure(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "score": score,
             "source": "timer",
             "target": args.target,
+            "target_ms": effective_target_ms,
+            "target_factor": effective_target_factor,
+            "target_met": target_met,
             "tokens": None,
             "cmd": cmd,
             "check": args.check if check_argv is not None else None,
@@ -729,6 +767,9 @@ def cmd_rank(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                 "spread_pct": _number(rec.get("spread_pct")),
                 "ok": bool(rec.get("ok", True)),
                 "source": str(rec.get("source") or "timer"),
+                "target_ms": float(rec["target_ms"]) if _is_finite_number(rec.get("target_ms")) else None,
+                "target_factor": float(rec["target_factor"]) if _is_finite_number(rec.get("target_factor")) else None,
+                "target_met": rec.get("target_met") if isinstance(rec.get("target_met"), bool) else None,
                 "ts": rec.get("ts"),
             }
         )
@@ -763,6 +804,8 @@ def _latest_baseline(records: list[dict[str, Any]], step: str) -> dict[str, Any]
                 "wobble": bool(rec.get("wobble")),
                 "frequency": max(1, _optional_int(rec.get("frequency")) or 1),
                 "check": rec.get("check") or None,
+                "target_ms": float(rec["target_ms"]) if _is_finite_number(rec.get("target_ms")) else None,
+                "target_factor": float(rec["target_factor"]) if _is_finite_number(rec.get("target_factor")) else None,
                 "ts": rec.get("ts"),
             }
         elif rec.get("kind") == "gate" and rec.get("decision") == "keep":
@@ -774,6 +817,8 @@ def _latest_baseline(records: list[dict[str, Any]], step: str) -> dict[str, Any]
                 "wobble": bool(rec.get("wobble")),
                 "frequency": max(1, _optional_int(rec.get("frequency")) or 1),
                 "check": rec.get("check") or None,
+                "target_ms": float(rec["target_ms"]) if _is_finite_number(rec.get("target_ms")) else None,
+                "target_factor": float(rec["target_factor"]) if _is_finite_number(rec.get("target_factor")) else None,
                 "ts": rec.get("ts"),
             }
     return baseline
@@ -817,6 +862,7 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     _validate_non_negative_float(args.min_gain_pct, "--min-gain-pct")
     if args.freq is not None:
         _validate_positive_int(args.freq, "--freq")
+    opt_target_ms, opt_target_factor = _validate_hill_target(args.target_ms, args.target_factor)
 
     ledger = Path(args.ledger)
     initial_records = _read_records(ledger)
@@ -843,6 +889,20 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                 EXIT_USAGE,
             )
         prior_rounds, prior_discards = _gate_history(records, step)
+        base_ms = baseline["median_ms"]
+        if opt_target_ms is not None:
+            effective_target_ms = round(opt_target_ms, 3)
+            effective_target_factor = None
+        elif opt_target_factor is not None:
+            if base_ms > 0:
+                effective_target_ms = round(base_ms / opt_target_factor, 3)
+                effective_target_factor = opt_target_factor
+            else:
+                effective_target_ms = None
+                effective_target_factor = None
+        else:
+            effective_target_ms = baseline.get("target_ms")
+            effective_target_factor = baseline.get("target_factor")
         if prior_rounds >= args.max_rounds:
             return {
                 "ok": False,
@@ -855,9 +915,13 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                 "round": prior_rounds,
                 "max_rounds": args.max_rounds,
                 "consecutive_discards": prior_discards,
-                "baseline_ms": round(baseline["median_ms"], 3),
+                "baseline_ms": round(base_ms, 3),
                 "candidate_ms": None,
                 "gain_pct": None,
+                "target_ms": effective_target_ms,
+                "target_factor": effective_target_factor,
+                "target_met": None,
+                "target_remaining_ms": None,
             }, EXIT_FAIL
 
         measured = _measure_command(
@@ -872,7 +936,6 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         raw_cand_ms = measured.pop("_raw_median_ms")
         measured.pop("_raw_min_ms", None)
         raw_cand_max = measured.pop("_raw_max_ms")
-        base_ms = baseline["median_ms"]
         cand_ms = measured["median_ms"]
         raw_gain_pct = ((base_ms - raw_cand_ms) / base_ms) * 100.0 if base_ms > 0 else 0.0
         gain_pct = round(raw_gain_pct, 2)
@@ -893,6 +956,16 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         new_round = prior_rounds + 1
         new_discards = 0 if decision == "keep" else prior_discards + 1
         plateau = new_discards >= args.patience
+        target_met = (
+            bool(measured["ok"]) and cand_ms <= effective_target_ms
+            if effective_target_ms is not None
+            else None
+        )
+        target_remaining_ms = (
+            round(max(0.0, cand_ms - effective_target_ms), 3)
+            if effective_target_ms is not None and measured["ok"]
+            else None
+        )
         record: dict[str, Any] = {
             "schema": SCHEMA_VERSION,
             "kind": "gate",
@@ -904,6 +977,10 @@ def cmd_gate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "candidate_ms": cand_ms,
             "gain_pct": gain_pct,
             "speedup": speedup,
+            "target_ms": effective_target_ms,
+            "target_factor": effective_target_factor,
+            "target_met": target_met,
+            "target_remaining_ms": target_remaining_ms,
             "decision": decision,
             "reason": reason,
             "stopped": False,
@@ -954,10 +1031,13 @@ def _format_text(command: str, result: dict[str, Any]) -> str:
     if command == "measure":
         flag = "!" if result["wobble"] else ""
         status = "OK" if result["ok"] else "FAIL"
+        hill = ""
+        if result.get("target_ms") is not None:
+            hill = f" target={result['target_ms']:.3f}ms ({'MET' if result.get('target_met') else 'open'})"
         return (
             f"{status}: {result['step']} median={result['median_ms']:.3f}ms "
             f"freq={result['frequency']} score={result['score']:.3f} "
-            f"spread={result['spread_pct']:.1f}%{flag} exit={result['exit_code']}"
+            f"spread={result['spread_pct']:.1f}%{flag} exit={result['exit_code']}{hill}"
         )
     if command == "ingest":
         return f"OK: ingested {result['ingested']} step(s) into {result['ledger']}"
@@ -973,10 +1053,13 @@ def _format_text(command: str, result: dict[str, Any]) -> str:
             )
         tag = "KEEP" if result["decision"] == "keep" else "DISCARD"
         plateau = " PLATEAU" if result.get("plateau") else ""
+        hill = ""
+        if result.get("target_ms") is not None:
+            hill = f" target={result['target_ms']:.3f}ms ({'MET' if result.get('target_met') else 'open'})"
         return (
             f"{tag} ({result['reason']}){plateau}: {result['step']} "
             f"{result['baseline_ms']:.3f}ms -> {result['candidate_ms']:.3f}ms "
-            f"({result['gain_pct']:+.2f}%)"
+            f"({result['gain_pct']:+.2f}%){hill}"
         )
     return json.dumps(result)
 
@@ -998,6 +1081,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_measure.add_argument("--check-timeout", type=float, default=None)
     p_measure.add_argument("--cwd", default=None)
     p_measure.add_argument("--target", default=None)
+    p_measure.add_argument("--target-ms", type=float, default=None)
+    p_measure.add_argument("--target-factor", type=float, default=None)
     p_measure.add_argument("command", nargs=argparse.REMAINDER)
 
     p_ingest = sub.add_parser("ingest", help="Normalize kem-observe JSON into the MRSI ledger.")
@@ -1024,6 +1109,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--check", default=None)
     p_gate.add_argument("--check-timeout", type=float, default=None)
     p_gate.add_argument("--cwd", default=None)
+    p_gate.add_argument("--target-ms", type=float, default=None)
+    p_gate.add_argument("--target-factor", type=float, default=None)
     p_gate.add_argument("command", nargs=argparse.REMAINDER)
 
     return parser

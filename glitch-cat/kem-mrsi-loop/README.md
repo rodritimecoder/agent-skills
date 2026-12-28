@@ -22,6 +22,7 @@ kem-mrsi-loop/
 ```bash
 python3 glitch-cat/kem-mrsi-loop/scripts/mrsi.py measure \
   --ledger .mrsi/repo.jsonl --step context-check --repeat 3 \
+  --target-factor 10 \
   --check "python3 context_check.py --json" \
   -- python3 context_check.py --json
 

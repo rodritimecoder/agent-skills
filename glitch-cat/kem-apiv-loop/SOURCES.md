@@ -1,4 +1,4 @@
-# Provenance — `apiv-loop`
+# Provenance — `kem-apiv-loop`
 
 Single home for vault sources, verbatim quotes, and the distinction between what Kem Glitch showed and what this skill models locally. `SKILL.md` `description` carries zero provenance or reel IDs.
 

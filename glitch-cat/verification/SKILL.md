@@ -103,7 +103,7 @@ verify-app replay --incidents .verify/incidents.json --min-recall 1.0
 | Executable verification (`run`, `diff`, `control`, `affected`, `replay`, `audit`, `forge`, `maintain`) | **this skill (`verify-app`)** |
 | Agent browser exploration (interactive pages, sessions, policy gates) | upstream `agent-browser` (multimodal; `scripts/cdp_browser.py` launches the `:9222` CDP endpoint) and `agent-desktop` for native apps; the web gate itself stays in this skill |
 | Enforcing `Verified-by:` commit stamps & blocking builder edits to `.verify/` / `REVIEW.md` | `guard-hooks` (`check-stamp`, `check-exam`) |
-| Plan -> Clear -> 3-round repair cap -> commit loop | `apiv-loop` |
+| Plan -> Clear -> 3-round repair cap -> commit loop | `kem-apiv-loop` |
 | Independent code review | fresh-context subagent review, findings in `REVIEW.md` |
 
 ---
