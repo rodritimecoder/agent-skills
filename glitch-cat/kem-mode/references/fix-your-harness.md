@@ -17,9 +17,9 @@ beside the skill (machine-local round ledger).
 | 3A | Promote to hooks (advanced) | `hook_audit`: zero conflicts among retained instruction lines |
 
 ```bash
-python3 scripts/skill_fix.py audit <SKILL.md> --json [--strict-tiers] [--since <ISO-8601>]
-python3 scripts/skill_fix.py apply <SKILL.md> --decisions <json> [--write --checker-session <id != builder>]
-python3 scripts/skill_fix.py state <SKILL.md>     # compact handover from the ledger, never chat history
+python3 glitch-cat/kem-skill-fix/scripts/skill_fix.py audit <SKILL.md> --json [--strict-tiers] [--since <ISO-8601>]
+python3 glitch-cat/kem-skill-fix/scripts/skill_fix.py apply <SKILL.md> --decisions <json> [--write --checker-session <id != builder>]
+python3 glitch-cat/kem-skill-fix/scripts/skill_fix.py state <SKILL.md>     # compact handover from the ledger, never chat history
 ```
 
 Method: baseline the skill as-is → name each step JUDGEMENT vs NO JUDGEMENT → move ONE costliest

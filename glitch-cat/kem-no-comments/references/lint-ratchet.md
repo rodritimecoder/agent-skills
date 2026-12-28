@@ -15,7 +15,7 @@ across runs — that consistency is the contract. Commit the baseline JSON; lowe
 it is the only permitted edit direction. `--write-baseline` refuses an existing
 ceiling rise, and the scoped pre-commit hook plus CI run the gate whenever the
 baseline exists. `comment-census` is the installed CLI entry point
-(`cli-manifest.json`); `kem-icm apply --write` writes the baseline if absent and
+(`cli-manifest.json`); `repo-doctor apply --write` writes the baseline if absent and
 installs the hook.
 
 ## 2. Diff gate (agents editing now)

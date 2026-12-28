@@ -25,12 +25,15 @@ Usage:
     skill_fix.py --self-test
 
 Exit codes: 0 = ok (audit: tag check passed; --strict-tiers also fails on any
-fail|gap tier), 1 = tag check failed / apply aborted, 2 = usage error.
+fail|gap tier), 1 = tag check failed / unreadable skill error / apply aborted,
+2 = usage error.
 """
 
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import copy
 import difflib
 import hashlib
 import json
@@ -48,10 +51,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 _kem_scripts = Path(__file__).resolve().parents[2] / "kem-mode" / "scripts"
 if _kem_scripts.is_dir():
     sys.path.insert(0, str(_kem_scripts))
-import skill_fix_hooks  # noqa: E402
-import skill_fix_trace  # noqa: E402
-import skill_fix_verify  # noqa: E402
-import tag_steps as ts  # noqa: E402
+import skill_fix_hooks
+import skill_fix_trace
+import skill_fix_verify
+import tag_steps as ts
 
 SCRIPT_SUFFIXES = (".py", ".sh", ".js", ".mjs", ".rs")
 SCRIPTABLE_VERBS = re.compile(
@@ -384,6 +387,183 @@ def audit_file(
     return report
 
 
+def _error_report(path: Path, exc: Exception) -> dict:
+    return {
+        "file": str(path),
+        "exit": 1,
+        "error": str(exc)[:300],
+        "pass1": {"errors": []},
+        "tiers": {},
+        "_text_lines": [],
+    }
+
+
+def audit_batch(
+    files,
+    *,
+    strict: bool = False,
+    verify: bool = True,
+    no_trace: bool = False,
+    since_iso: str | None = None,
+    guard_root: Path | None = None,
+    fresh_verdict_path: Path | None = None,
+    session_id: str | None = None,
+    record_state: bool = True,
+) -> list[dict]:
+    paths = [Path(f) for f in files]
+    if not paths:
+        return []
+    audit_since = since_iso or _days_ago_iso(7)
+    effective_session_id = (
+        session_id if session_id is not None else (os.environ.get("OPENCODE_SESSION_ID") or None)
+    )
+    verify_app_cmd = resolve_verify_app_cmd()
+    effective_guard_root = Path(guard_root) if guard_root is not None else default_guard_root()
+    hook_cmd = resolve_hook_audit_cmd(effective_guard_root)
+    verdict_path = Path(fresh_verdict_path) if fresh_verdict_path is not None else None
+    verify_run_cache: dict[Path, tuple[str, str, dict]] = {}
+    git_top_cache: dict[Path, Path | None] = {}
+
+    def _resolve_skill_git_top(skill_base: Path) -> Path | None:
+        if skill_base in git_top_cache:
+            return git_top_cache[skill_base]
+        visited: list[Path] = []
+        found: Path | None = None
+        cur = skill_base
+        while True:
+            if cur in git_top_cache:
+                found = git_top_cache[cur]
+                break
+            visited.append(cur)
+            if (cur / ".git").exists():
+                found = cur
+                break
+            if cur == cur.parent:
+                break
+            cur = cur.parent
+        for d in visited:
+            git_top_cache[d] = found
+        return found
+
+    results: list[dict | None] = [None] * len(paths)
+    pending: list[tuple[int, Path, Path | None]] = []
+    unique_pass_files: list[tuple[Path, Path]] = []
+    seen_pass_files: set[Path] = set()
+
+    for idx, path in enumerate(paths):
+        try:
+            skill_base = path.resolve().parent
+            skill_git_top = _resolve_skill_git_top(skill_base)
+            pf = skill_fix_verify._discover_pass_file(skill_base, git_top=skill_git_top)
+            if pf is not None:
+                pf_key = pf.resolve()
+                if pf_key not in seen_pass_files:
+                    seen_pass_files.add(pf_key)
+                    run_cwd = (
+                        pf_key.parent.parent
+                        if pf_key.parent.name == ".verify" and pf_key.parent.parent.is_dir()
+                        else skill_base
+                    )
+                    unique_pass_files.append((pf_key, run_cwd))
+        except (OSError, ValueError, RuntimeError) as exc:
+            results[idx] = _error_report(path, exc)
+            continue
+        pending.append((idx, path, skill_git_top))
+
+    if pending:
+        placeholder_1a = _tier_result("1A", "unconfigured", {}, "pending")
+        placeholder_3a = _tier_result("3A", "unconfigured", {}, "pending")
+        workers = min(12, max(4, len(pending) + 2))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            fut_1a = (
+                None
+                if no_trace
+                else pool.submit(
+                    skill_fix_trace.trace_tier,
+                    since_iso=audit_since,
+                    session_id=effective_session_id,
+                    kem_observe_cmd=resolve_kem_observe_cmd(),
+                )
+            )
+            fut_3a = pool.submit(
+                skill_fix_hooks.hooks_tier,
+                guard_root=effective_guard_root,
+                hook_audit_cmd=hook_cmd,
+            )
+            pf_futs = {
+                pf: pool.submit(skill_fix_verify._verify_run_source, pf, base, verify_app_cmd)
+                for pf, base in unique_pass_files
+            }
+            for pf, fut in pf_futs.items():
+                status, detail, ev = fut.result()
+                with skill_fix_verify._VERIFY_CACHE_LOCK:
+                    verify_run_cache[pf] = (status, detail, copy.deepcopy(ev))
+
+            def _scan_one(item: tuple[int, Path, Path | None]) -> tuple[int, dict]:
+                idx, item_path, item_git_top = item
+                try:
+                    rep = audit_file(
+                        item_path,
+                        strict,
+                        verify=verify,
+                        no_trace=no_trace,
+                        session_id=effective_session_id,
+                        since_iso=audit_since,
+                        verify_app_cmd=verify_app_cmd,
+                        guard_root=effective_guard_root,
+                        hook_audit_cmd=hook_cmd,
+                        fresh_verdict_path=verdict_path,
+                        tier_1a_override=placeholder_1a,
+                        tier_3a_override=placeholder_3a,
+                        git_top=item_git_top,
+                        verify_run_cache=verify_run_cache,
+                    )
+                except (OSError, ValueError, RuntimeError) as exc:
+                    return idx, _error_report(item_path, exc)
+                return idx, rep
+
+            if len(pending) > 1:
+                scanned = list(pool.map(_scan_one, pending))
+            else:
+                scanned = [_scan_one(item) for item in pending]
+
+            tier_1a = (
+                _tier_result("1A", "unconfigured", {}, "disabled by --no-trace")
+                if fut_1a is None
+                else fut_1a.result()
+            )
+            tier_3a = fut_3a.result()
+
+        for idx, rep in scanned:
+            if "error" not in rep and isinstance(rep.get("tiers"), dict):
+                rep["tiers"]["1A"] = copy.deepcopy(tier_1a)
+                rep["tiers"]["3A"] = copy.deepcopy(tier_3a)
+            results[idx] = rep
+
+    reports = [r for r in results if r is not None]
+    if record_state:
+        for rep in reports:
+            if "error" in rep:
+                continue
+            rep_path = Path(rep["file"])
+            sp = state_path(rep_path)
+            state = load_state(sp, str(rep_path))
+            record_audit(state, rep)
+            save_state(sp, state)
+        if len(reports) > 1:
+            dups = duplicate_lines(reports)
+            if dups:
+                for rep in reports:
+                    if "error" in rep:
+                        continue
+                    dup_path = Path(rep["file"])
+                    dup_sp = state_path(dup_path)
+                    dup_state = load_state(dup_sp, str(dup_path))
+                    if record_duplicates(dup_state, dups, skill_path=str(dup_path)):
+                        save_state(dup_sp, dup_state)
+    return reports
+
+
 def state_path(skill: Path) -> Path:
     return skill.resolve().parent / STATE_FILENAME
 
@@ -492,6 +672,8 @@ def _finding_tasks(report: dict) -> list[dict]:
 
 
 def record_audit(state: dict, report: dict) -> int:
+    if not isinstance(report, dict) or "error" in report:
+        return int(state.get("next_round", 1)) - 1
     rnd = int(state.get("next_round", 1))
     p1, p2, p3 = report["pass1"], report["pass2"], report["pass3"]
     verify_failing = sum(1 for c in p2["checks"] if c.get("ok") is False)
@@ -631,6 +813,8 @@ def render_handover(state: dict, sp: Path) -> str:
 def duplicate_lines(reports: list[dict]) -> list[dict]:
     seen: dict[str, list[dict]] = {}
     for rep in reports:
+        if not isinstance(rep, dict) or "error" in rep:
+            continue
         for fallback_lineno, item in enumerate(rep.get("_text_lines", []), start=1):
             if isinstance(item, (tuple, list)) and len(item) == 2:
                 lineno, line = item
@@ -711,6 +895,11 @@ def record_duplicates(state: dict, dups: list[dict], skill_path: object = None) 
 
 def print_summary(reports: list[dict], dups: list[dict]) -> None:
     for rep in reports:
+        if not isinstance(rep, dict) or "error" in rep:
+            target = rep.get("file", "?") if isinstance(rep, dict) else "?"
+            err = rep.get("error", "invalid report") if isinstance(rep, dict) else "invalid report"
+            print(f"skill_fix: ERROR {target} — {err}")
+            continue
         p1, p2, p3 = rep["pass1"], rep["pass2"], rep["pass3"]
         verdict = "OK" if not p1["errors"] else "FAIL"
         print(f"skill_fix: {verdict} {rep['file']}")
@@ -1333,23 +1522,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
     if args.command == "audit":
-        reports: list[dict] = []
-        exit_code = 0
-        for raw in args.files:
-            path = Path(raw)
+        paths = [Path(raw) for raw in args.files]
+        for path in paths:
             if not path.is_file():
                 print(f"skill_fix: error: no such file: {path}", file=sys.stderr)
                 return 2
-            rep = audit_file(
-                path,
-                args.strict,
-                verify=not args.no_verify,
-                no_trace=args.no_trace,
-                since_iso=getattr(args, "since", None),
-                guard_root=Path(args.guard_root) if getattr(args, "guard_root", None) else None,
-                fresh_verdict_path=Path(args.fresh_verdict) if getattr(args, "fresh_verdict", None) else None,
-            )
-            if rep["pass1"]["errors"]:
+        reports = audit_batch(
+            paths,
+            strict=args.strict,
+            verify=not args.no_verify,
+            no_trace=args.no_trace,
+            since_iso=getattr(args, "since", None),
+            guard_root=Path(args.guard_root) if getattr(args, "guard_root", None) else None,
+            fresh_verdict_path=Path(args.fresh_verdict) if getattr(args, "fresh_verdict", None) else None,
+            record_state=not args.no_state,
+        )
+        exit_code = 0
+        for rep in reports:
+            if "error" in rep or rep["pass1"]["errors"]:
                 exit_code = 1
             if getattr(args, "strict_tiers", False):
                 tiers = rep.get("tiers") if isinstance(rep.get("tiers"), dict) else {}
@@ -1358,21 +1548,7 @@ def main(argv: list[str] | None = None) -> int:
                     for t in tiers.values()
                 ):
                     exit_code = 1
-            if not args.no_state:
-                sp = state_path(path)
-                state = load_state(sp, str(path))
-                record_audit(state, rep)
-                save_state(sp, state)
-            rep["_text_lines"] = list(enumerate(rep["_text_lines"], start=1))
-            reports.append(rep)
         dups = duplicate_lines(reports) if len(reports) > 1 else []
-        if dups and not args.no_state:
-            for raw in args.files:
-                dup_path = Path(raw)
-                dup_sp = state_path(dup_path)
-                dup_state = load_state(dup_sp, str(dup_path))
-                if record_duplicates(dup_state, dups, skill_path=str(dup_path)):
-                    save_state(dup_sp, dup_state)
         if args.json:
             clean = [
                 {k: v for k, v in r.items() if not k.startswith("_")} for r in reports

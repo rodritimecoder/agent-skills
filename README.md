@@ -5,7 +5,7 @@
 [![Verification](https://img.shields.io/badge/verification-Kem%20Gates-green.svg)](glitch-cat/kem-mode/SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A production-engineered collection of <!-- skills-summary:begin -->**41 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
+A production-engineered collection of <!-- skills-summary:begin -->**42 autonomous AI agent skills** grouped across **6 domains**<!-- skills-summary:end --> and unified by a single discovery and verification architecture.
 
 Built on the open [agentskills.io](https://agentskills.io) specification, with shelf-mode harness skill loading, native Code Mode, deterministic guardrails, and grounded verification gates. Agent routing lives in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` point to it).
 
@@ -37,16 +37,17 @@ Built on the open [agentskills.io](https://agentskills.io) specification, with s
 - [`gws-cli`](engineering/gws-cli/SKILL.md) — Google Workspace CLI: Docs and Drive auth/read/write.
 - [`leanrea`](engineering/leanrea/SKILL.md) — Reverse engineer binaries, APKs, DBs, pcaps, firmware.
 
-### `glitch-cat/` (9)
+### `glitch-cat/` (10)
 
 - [`guard-hooks`](glitch-cat/guard-hooks/SKILL.md) — Code-enforced guardrails and protected-file locks.
 - [`kem-apiv-loop`](glitch-cat/kem-apiv-loop/SKILL.md) — APIV loop for multi-step changes; parallel slice build and branch verify.
 - [`kem-graph-memory`](glitch-cat/kem-graph-memory/SKILL.md) — OKF graph memory: SQLite graph, gates, RAG, HTML.
-- [`kem-icm`](glitch-cat/kem-icm/SKILL.md) — Audit/fix repos or skills for ICM and Kem compliance.
 - [`kem-mode`](glitch-cat/kem-mode/SKILL.md) — Kem operating front door, principles, triggers (/kem-mode).
 - [`kem-mrsi-loop`](glitch-cat/kem-mrsi-loop/SKILL.md) — MRSI performance loop: measure, rank, split, improve.
 - [`kem-no-comments`](glitch-cat/kem-no-comments/SKILL.md) — Strip redundant code comments; encode as types/tests.
 - [`kem-observe`](glitch-cat/kem-observe/SKILL.md) — Local Langfuse tracing across harnesses.
+- [`kem-skill-fix`](glitch-cat/kem-skill-fix/SKILL.md) — Audit a SKILL.md with the six-tier fix-your-harness pipeline (tag/scriptify, trace, verify-for-real, fresh judge, prune, hooks), apply decided tag/prune/ hook fixes from a decisions.json, and maintain the per-skill .skill-fix- state.json ledger. Use for "audit this skill", "tag my SKILL.md", "fix your harness", "skill-fix this", or "which bundled scripts does this skill never name". The script never decides tags or prunes itself — an agent or the operator decides, kem-skill-fix applies and verifies.
+- [`repo-doctor`](glitch-cat/repo-doctor/SKILL.md) — Audit/scaffold repo routing, README drift, hooks, and comment baselines.
 - [`verification`](glitch-cat/verification/SKILL.md) — Verification runner: UI checks, diffs, probes, replay.
 
 ### `hardware/` (8)

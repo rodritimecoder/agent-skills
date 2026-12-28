@@ -1,13 +1,15 @@
 """Control probes for skill_fix.py (audit / apply / self-test).
 
-Run: python3 -m unittest discover -s glitch-cat/kem-icm/tests -p 'test_skill_fix.py' -v
+Run: python3 -m unittest discover -s glitch-cat/kem-skill-fix/tests -p 'test_skill_fix.py' -v
 
 Plain unittest driven through subprocess so exit codes are asserted,
 mirroring test_tag_steps.py.
 """
 
+import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import stat
@@ -15,11 +17,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPT = SKILL_DIR / "scripts" / "skill_fix.py"
 TAG_STEPS = SKILL_DIR.parent / "kem-mode" / "scripts" / "tag_steps.py"
+if str(SKILL_DIR / "scripts") not in sys.path:
+    sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
 SHIM_TRACE = r'''#!/usr/bin/env python3
 import json, sys
@@ -723,6 +728,188 @@ class SkillFixTest(unittest.TestCase):
         self.assertEqual(module.record_duplicates(fake_state, dups), 1)
         self.assertEqual(module.record_duplicates(fake_state, dups), 0)
         self.assertEqual([t["key"] for t in fake_state["tasks_open"]], [f"dup:{cid}"])
+
+    def test_audit_file_no_trace_beats_override_and_cache_deepcopies(self) -> None:
+        import skill_fix as sf
+        import skill_fix_verify as sfv
+        (self.tmp / ".verify").mkdir()
+        pf = self.tmp / ".verify" / "pass.json"
+        pf.write_text("{}", encoding="utf-8")
+        skill = self.tmp / "sub" / "SKILL.md"
+        skill.parent.mkdir()
+        skill.write_text("---\nname: s\ndescription: d\n---\n\n# S\n", encoding="utf-8")
+        fake_1a = {"tier": "1A", "status": "pass", "evidence": {"traceId": "t1"}, "detail": "ok"}
+        rep = sf.audit_file(
+            skill,
+            strict=False,
+            verify=False,
+            no_trace=True,
+            tier_1a_override=fake_1a,
+            verify_app_cmd=[],
+            hook_audit_cmd=[],
+        )
+        self.assertEqual(rep["tiers"]["1A"]["status"], "unconfigured")
+        cache: dict = {
+            pf.resolve(): ("pass", "cached", {"tail": ["orig"]})
+        }
+        t1 = sfv.verify_tier(base=skill.parent, pass2_checks=[], verify_app_cmd=[], git_top=self.tmp, verify_run_cache=cache)
+        t1["evidence"]["sources"]["verify_run"]["tail"].append("mutated")
+        t2 = sfv.verify_tier(base=skill.parent, pass2_checks=[], verify_app_cmd=[], git_top=self.tmp, verify_run_cache=cache)
+        self.assertEqual(t2["evidence"]["sources"]["verify_run"]["tail"], ["orig"])
+
+    def test_audit_batch_isolates_unreadable_skill(self) -> None:
+        import skill_fix as sf
+        self.assertEqual(sf.audit_batch([], no_trace=True, verify=False, record_state=False), [])
+        good = self.tmp / "good" / "SKILL.md"
+        bad = self.tmp / "bad" / "SKILL.md"
+        good.parent.mkdir()
+        bad.parent.mkdir()
+        good.write_text(
+            "---\nname: good\ndescription: good skill\n---\n\n# Good\n\n## Step map (D/P/H)\n\n- [P] Inspect\n",
+            encoding="utf-8",
+        )
+        bad.write_bytes(b"\xff\xfe\x00\x01")
+        reports = sf.audit_batch([good, bad], no_trace=True, verify=False, record_state=False)
+        self.assertEqual(len(reports), 2)
+        self.assertEqual(reports[0]["file"], str(good))
+        self.assertNotIn("error", reports[0])
+        self.assertEqual(reports[0]["pass1"]["errors"], [])
+        self.assertEqual(set(reports[0]["tiers"]), set(sf.TIER_KEYS))
+        self.assertEqual(reports[1]["file"], str(bad))
+        self.assertEqual(reports[1]["exit"], 1)
+        self.assertIn("error", reports[1])
+        self.assertEqual(reports[1]["pass1"], {"errors": []})
+        self.assertEqual(reports[1]["tiers"], {})
+        self.assertEqual(reports[1]["_text_lines"], [])
+        self.assertFalse((good.parent / ".skill-fix-state.json").exists())
+        self.assertFalse((bad.parent / ".skill-fix-state.json").exists())
+
+    def test_audit_batch_multi_file_parity_and_order(self) -> None:
+        import skill_fix as sf
+        (self.tmp / ".git").mkdir()
+        (self.tmp / ".verify").mkdir()
+        (self.tmp / ".verify" / "pass.json").write_text("{}", encoding="utf-8")
+        skills = []
+        for name in ("gamma", "beta", "alpha"):
+            p = self.tmp / name / "SKILL.md"
+            p.parent.mkdir()
+            p.write_text(
+                f"---\nname: {name}\ndescription: {name} skill\n---\n\n"
+                f"# {name}\n\n## Step map (D/P/H)\n\n"
+                f"- [P] Review the shared checklist across all fixture skills carefully\n"
+                f"- [P] Inspect {name} output\n",
+                encoding="utf-8",
+            )
+            skills.append(p)
+
+        def normalize(rep: dict) -> dict:
+            out = copy.deepcopy(rep)
+            tiers = out.get("tiers", {})
+            verify_src = (
+                tiers.get("2B", {})
+                .get("evidence", {})
+                .get("sources", {})
+                .get("verify_run")
+            )
+            if isinstance(verify_src, dict):
+                verify_src.pop("seconds", None)
+            tier_2a_ev = tiers.get("2A", {}).get("evidence")
+            if isinstance(tier_2a_ev, dict):
+                tier_2a_ev.pop("seconds", None)
+            return out
+
+        batch_reports = sf.audit_batch(skills, no_trace=True, verify=False, record_state=False)
+        serial_reports = [
+            sf.audit_file(p, strict=False, verify=False, no_trace=True)
+            for p in skills
+        ]
+        self.assertEqual([r["file"] for r in batch_reports], [str(p) for p in skills])
+        for b, s in zip(batch_reports, serial_reports):
+            self.assertEqual(normalize(b), normalize(s))
+        self.assertIsNot(batch_reports[0]["tiers"]["1A"], batch_reports[1]["tiers"]["1A"])
+        self.assertIsNot(batch_reports[0]["tiers"]["3A"], batch_reports[1]["tiers"]["3A"])
+        batch_reports[0]["tiers"]["2B"]["evidence"]["sources"]["verify_run"]["tail"].append("mutated")
+        self.assertNotIn(
+            "mutated",
+            batch_reports[1]["tiers"]["2B"]["evidence"]["sources"]["verify_run"]["tail"],
+        )
+
+    def test_audit_cli_missing_path_exit_2_and_unreadable_exit_1(self) -> None:
+        good = self.tmp / "good" / "SKILL.md"
+        bad = self.tmp / "bad" / "SKILL.md"
+        missing = self.tmp / "missing" / "SKILL.md"
+        good.parent.mkdir()
+        bad.parent.mkdir()
+        good.write_text(
+            "---\nname: good\ndescription: good skill\n---\n\n# Good\n\n## Step map (D/P/H)\n\n"
+            "- [P] Inspect the clean fixture output carefully and thoroughly\n",
+            encoding="utf-8",
+        )
+        bad.write_bytes(b"\xff\xfe\x00\x01")
+        proc_missing = run("audit", str(good), str(missing), "--no-trace", "--no-verify")
+        self.assertEqual(proc_missing.returncode, 2, proc_missing.stdout + proc_missing.stderr)
+        self.assertFalse((good.parent / ".skill-fix-state.json").exists())
+
+        proc_nostate = run("audit", str(good), str(bad), "--no-trace", "--no-verify", "--no-state")
+        self.assertEqual(proc_nostate.returncode, 1, proc_nostate.stdout + proc_nostate.stderr)
+        self.assertIn("ERROR", proc_nostate.stdout)
+        self.assertFalse((good.parent / ".skill-fix-state.json").exists())
+        self.assertFalse((bad.parent / ".skill-fix-state.json").exists())
+
+        proc_bad = run("audit", str(good), str(bad), "--json", "--no-trace", "--no-verify")
+        self.assertEqual(proc_bad.returncode, 1, proc_bad.stdout + proc_bad.stderr)
+        payload = json.loads(proc_bad.stdout)
+        self.assertEqual(len(payload["reports"]), 2)
+        self.assertEqual(payload["duplicate_lines"], [])
+        self.assertNotIn("error", payload["reports"][0])
+        self.assertEqual(payload["reports"][1]["exit"], 1)
+        self.assertIn("error", payload["reports"][1])
+        self.assertEqual(payload["reports"][1]["pass1"], {"errors": []})
+        self.assertEqual(payload["reports"][1]["tiers"], {})
+        self.assertTrue((good.parent / ".skill-fix-state.json").is_file())
+        self.assertFalse((bad.parent / ".skill-fix-state.json").exists())
+
+    def test_error_report_guards(self) -> None:
+        import skill_fix as sf
+        err_rep = {
+            "file": str(self.tmp / "bad" / "SKILL.md"),
+            "exit": 1,
+            "error": "decode error",
+            "pass1": {"errors": []},
+            "tiers": {},
+            "_text_lines": [],
+        }
+        state = {
+            "skill": str(self.tmp / "bad" / "SKILL.md"),
+            "next_round": 1,
+            "rounds": [],
+            "facts": {},
+            "decisions": [],
+            "tasks_open": [],
+            "tasks_completed": [],
+            "failure_log": [],
+        }
+        before = copy.deepcopy(state)
+        self.assertEqual(sf.record_audit(state, err_rep), 0)
+        self.assertEqual(state, before)
+        valid_a = {
+            "file": str(self.tmp / "a" / "SKILL.md"),
+            "pass1": {"steps": 1, "tags": {"D": 0, "P": 1, "H": 0}, "errors": [], "untagged": [], "script_candidates": [], "unreferenced_scripts": []},
+            "pass2": {"checks": []},
+            "pass3": {"stale_refs": []},
+            "tiers": {},
+            "_text_lines": ["- [P] Shared long checklist line across valid reports only"],
+        }
+        valid_b = {**valid_a, "file": str(self.tmp / "b" / "SKILL.md")}
+        dups = sf.duplicate_lines([valid_a, err_rep, valid_b])
+        self.assertEqual(len(dups), 1)
+        self.assertEqual({s["file"] for s in dups[0]["sites"]}, {valid_a["file"], valid_b["file"]})
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            sf.print_summary([err_rep, valid_a], dups)
+        out = buf.getvalue()
+        self.assertIn(f"skill_fix: ERROR {err_rep['file']}", out)
+        self.assertIn(f"skill_fix: OK {valid_a['file']}", out)
 
 
 if __name__ == "__main__":

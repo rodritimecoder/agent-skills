@@ -22,6 +22,7 @@ ROUTER_LINE_LIMIT = 60
 POINTER_LINE_LIMIT = 15
 README_CHECK = Path(__file__).resolve().parents[3] / "orchestration" / "readme-check" / "readme_check.py"
 SKIP_SKILL_ROOTS = {"archived", "surface", "bench", ".git", ".venv", "node_modules", "__pycache__"}
+CONFIG_FILES = ("repo-doctor.json", "kem-icm.json", "repo-fixup.json")
 TREE_FILE_RE = re.compile(
     r"[├└]──\s+([A-Za-z0-9_.-]+\.(?:json|mjs|tsx|jsx|ts|js|py|sh|md|toml|yaml|yml|sql|rs|go))\b"
 )
@@ -62,7 +63,7 @@ def check_router(root: Path, agents: str) -> List[Finding]:
         return [finding(
             "error", "router-missing",
             "no AGENTS.md at repo root -- the router does not exist",
-            "add a small AGENTS.md from assets/AGENTS-router.md (kem-icm apply)",
+            "add a small AGENTS.md from assets/AGENTS-router.md (repo-doctor apply)",
         )]
     findings: List[Finding] = []
     lines = agents.splitlines()
@@ -70,7 +71,7 @@ def check_router(root: Path, agents: str) -> List[Finding]:
         findings.append(finding(
             "warn", "router-bloated",
             f"AGENTS.md is {len(lines)} lines (limit {ROUTER_LINE_LIMIT}) -- a router routes, it does not hold content",
-            "move facts to CONTEXT.md / README.md / shelves; leave pointers (kem-icm)",
+            "move facts to CONTEXT.md / README.md / shelves; leave pointers (repo-doctor)",
         ))
     mapped = section(agents, "Where Things Live")
     if not mapped:
@@ -201,7 +202,7 @@ def check_hooks(root: Path) -> List[Finding]:
             findings.append(finding(
                 "warn", f"hook-{name}-missing",
                 f".git/hooks/{name} is not installed -- {source} gates do not run",
-                "run `kem_icm.py apply --write` to install the missing hook",
+                "run `repo_doctor.py apply --write` to install the missing hook",
             ))
     return findings
 
@@ -285,10 +286,13 @@ def check_contract_and_hygiene(root: Path) -> List[Finding]:
 
 
 def load_ignores(root: Path) -> set[str]:
-    path = root / "kem-icm.json"
-    if not path.is_file():
-        path = root / "repo-fixup.json"
-    if not path.is_file():
+    path: Optional[Path] = None
+    for name in CONFIG_FILES:
+        candidate = root / name
+        if candidate.is_file():
+            path = candidate
+            break
+    if path is None:
         return set()
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
@@ -427,9 +431,9 @@ def emit(findings: Sequence[Finding], root: Path, as_json: bool, observe: bool) 
         }
         print(json.dumps(payload, indent=2))
     elif not findings:
-        print(f"kem-icm audit: OK — {root} routing and docs match disk")
+        print(f"repo-doctor audit: OK — {root} routing and docs match disk")
     else:
-        print(f"kem-icm audit: {errors} error(s), {warnings} warning(s) — {root}")
+        print(f"repo-doctor audit: {errors} error(s), {warnings} warning(s) — {root}")
         current = None
         for severity, check, message, fix in findings:
             if check != current:
@@ -450,7 +454,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     root = Path(args.root)
     if not root.is_dir():
-        print(f"kem-icm audit: root {root} is not a directory", file=sys.stderr)
+        print(f"repo-doctor audit: root {root} is not a directory", file=sys.stderr)
         return 2
     return emit(audit(root.resolve()), root.resolve(), args.json, args.observe)
 
