@@ -1,7 +1,7 @@
 ---
 name: design-pack
 description: "Strict design packs: tokens, states, drift gates."
-compatibility: "Python 3.8+ for the verifier (stdlib only). Chromium/Playwright only if you want runtime checks or screenshot proofs. No server, no network."
+compatibility: "Python 3.8+ for the static verifier (stdlib only), Pillow + ffmpeg/ffprobe for extraction, and Node + Playwright/Chromium for design-pack check, motion-forge verify/capture/inspect and screenshot proofs (exit 3 when absent). No server, no network."
 allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---
 
@@ -43,12 +43,15 @@ cover to cover:
 - [D] Check behaviour/layout/contrast — `scripts/check_components.py`
 - [D] Extract native 30 fps reference frames, audio onsets, and velocity profile — `scripts/motion_forge.py`
 - [P] Write deterministic `frame(t)` or scroll Canvas 2D/WebGL2 JS from `trace.json`, `sheet.jpg`, and `heroes/`
-- [D] Gate geometry, velocity pacing, audio sync, loop seam, determinism, and private holdouts — `scripts/motion_forge.py` + `scripts/motion_loop.py`
+- [D] Gate geometry, velocity pacing, audio sync, loop seam, determinism, and private holdouts — `scripts/motion_forge.py`
 
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
+The bare commands `design-pack`, `sprite-forge`, and `motion-forge` are `~/.local/bin`
+wrappers installed by `sync-skills propagate`; on a fresh checkout invoke
+`python3 scripts/<script>.py` from the skill root instead.
 
 - `scripts/check_components.py` — check_components — the look-driven behavioural & structural gate for design-pack.
 - `scripts/check_runner.mjs` — Behavioural check runner driving rendered components and Light/Dark themes in headless Chromium.
@@ -88,16 +91,20 @@ looks/pi-console/         shipped look 3 — dark mono TUI for Pi, 80/100/120-co
   README.md               sampled palette + measured contrast, proportion budget, provenance
   tokens.css              the contract: 10 sampled ANSI colours, 6-step type ladder, char-grid metrics
   pack.html               the retrieval target: proportions, contrast, state matrix, do/don't, blocks
-  references/             evidence.json + Ghostty substrate profile
+  references/             evidence.json
+  profiles/               ghostty.md substrate profile
   examples/               config.html · guard.html · session.html
   states.html             state matrix for design review
 scripts/design_pack.py    look · tokens · sprite · verify · check
 scripts/check_components.py  Playwright behaviour & layout gate (per-look viewports, themes, <=100ms, contrast)
+scripts/check_runner.mjs  Playwright driver for rendered components and Light/Dark themes
 scripts/motion_capture.mjs   deterministic Playwright frame capture over window.film.frame(t), window.seek(t), or --scroll
 scripts/motion_forge.py   extract · scaffold · capture · verify · loop (30 fps Video/Audio/Scroll -> JS)
 scripts/motion_loop.py    library helper module for persistent keep/revert visual refinement loops
+scripts/fit3d.py          pose · shifts — fast-port fitter and mask-registration measurement for motion-forge
 scripts/sprite_forge.py   crop · grid · map · verify · motion · motion-verify (`glitch-console`)
 examples/mobius_dg2k/     worked 30 fps Mobius example from Dg2kHl_Ntic (trace + sheet + Canvas 2D JS)
+references/handoff-glitch-console.md  handoff notes for the glitch-console look
 references/method.md      the five zones + 8-section template, with provenance
 references/taste-extraction.md  one source -> look, evidence contract, versioned refinement
 references/video-to-js.md Reference Video -> JS workflow, OpenFilm compatibility, and motion-forge guide
@@ -407,8 +414,9 @@ Do not soften it back into a tween.
   2-row coral platform directly beneath at rows 16–17, sharing one floor and label row.
 - **A pose change takes one frame, 33 ms.** There is no interpolation anywhere. What
   looks smooth in the video is the *terminal transcript scrolling*, not the sprite.
-- **Holds are irregular.** Measured set: 66, 99, 132, 165, 198, 231, 264, 297, 330,
-  363, 396, 495, 660 ms. `PROGRAMS.idle` picks from it with a seeded hash, so a
+- **Holds are irregular.** Measured `HOLDS` in `sprites.js`: 66, 99, 132, 165,
+  198, 231, 264, 297, 330, 363, 396, 495, 660 ms. `idleProgram(seed)` builds a
+  seed-dependent hold sequence (including a 1320–2310 ms opening rest), so a
   roster drifts apart instead of pulsing in unison.
 - **Particles are 30 fps stepped tells, not eased emitters.** Measured `Pixels.moods`:
   `outputting` (stepped `♪`→`♫` conveyor: up, then right, then burst gap — DOM overlay notes at the measured slots, `363+330+363+330+792 ms`),
@@ -504,9 +512,9 @@ motion-forge verify   stage/ --html out/mobius.html --check-loop --mutate veloci
 motion-forge verify   stage/ --html out/mobius.html --require-pixels   # FAILs loud when stage/ has no raw frames/ (pixel_mae would be null)
 ```
 
-`motion-forge loop` enforces a baseline wobble test (`--wobble-runs`), private held-out frames (`--holdout-stride`, invisible in `worker_stage/` and `brief.md`), copy-isolated staging, Pareto non-regression (`--allow-tradeoffs` opts out), dead-end logging (`forbidden`), `--step-up-worker`, `--inspect-3d` multi-view/NaN/budget checks, read-only `<stem>.params.json` + `<stem>.feedback.md` steering sidecars, and `--resume`. For full git worktrees, `--wait-cmd` rest/wake, and clean-room `--salvage-patch`, compose `apiv-engine persist --verify "motion-forge verify ... --json"`.
+`motion-forge loop` enforces a baseline wobble test (`--wobble-runs`), private held-out frames (`--holdout-stride`, invisible in `worker_stage/` and `brief.md`), copy-isolated staging, Pareto non-regression (`--allow-tradeoffs` opts out), dead-end logging (`forbidden`), `--step-up-worker`, `--inspect-3d` multi-view/NaN/budget checks, read-only `<stem>.params.json` + `<stem>.feedback.md` steering sidecars, and `--resume`. For full git worktrees or multi-slice builds, route through [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md) as below.
 
-**Route multi-slice 3D fitting jobs through APIV; don't sweep serially.** A single-slice tweak stays APIV Lite in-session; a job decomposing into ≥2 substantial parallel slices (pose/geometry fit ∥ renderer features ∥ shading/light fit) or expecting >~50 search evaluations routes to **Standard APIV** (see [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md)): `.apiv/<slug>.md` plan, Clear, fresh no-code lead, DAG ready-queue over file-disjoint slices pinned on shared interfaces (read-only `stage/` frames+trace, `setParams` JSON schema, per-slice `BAR`), ordered merge train gated on `verify --require-pixels --check-loop` with held-out frames excluded from fitting objectives. On any route: fit in a fast local port first (`scripts/fit3d.py pose`) and keep Chromium `verify` as the gate (measured ~50× per-eval cost difference on the Mobius build); register mask misregistration before sweeping (`scripts/fit3d.py shifts`); quantize fitted rates to loop harmonics; depth-test lines on self-overlapping forms. Discipline, slice template, proof commands, evidence: [`references/video-to-js.md`](references/video-to-js.md).
+**Route multi-slice 3D fitting jobs through APIV; don't sweep serially.** A single-slice tweak stays APIV Lite in-session; a job decomposing into ≥2 substantial parallel slices (pose/geometry fit ∥ renderer features ∥ shading/light fit) or expecting >~50 search evaluations routes to **Standard APIV** (see [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md)): `.apiv/<slug>.md` plan, Clear, fresh no-code lead, DAG ready-queue over file-disjoint slices pinned on shared interfaces (read-only `stage/` frames+trace, `setParams` JSON schema, per-slice `BAR`), ordered merge train gated on `verify --require-pixels --check-loop` with held-out frames excluded from fitting objectives. On any route: fit in a fast local port first (`scripts/fit3d.py pose`) and keep Chromium `verify` as the gate (measured ~0.02s/eval vs ~18s/eval on the Mobius build — 2923s vs 40s total); register mask misregistration before sweeping (`scripts/fit3d.py shifts`); quantize fitted rates to loop harmonics; depth-test lines on self-overlapping forms. Discipline, slice template, proof commands, evidence: [`references/video-to-js.md`](references/video-to-js.md).
 
 ## Report what you ran
 
@@ -527,7 +535,8 @@ When a design or look change is finished, report in this shape (short):
   documents, social kit, merch, landing page) is one more prompt inheriting the
   locked tokens, voice, and motion rather than a fresh design brief.
 - It does not judge taste. It only proves the output stayed inside the declared system.
-- It does not ship webfonts. `glitch-console`'s `--font-mono` resolves through `local()`
-  to Fantasque Nerd Font Mono (degrading to system mono), and `material3-expressive`'s
-  `--font-brand`/`--font-plain`/`--font-mono` resolve through installed Roboto Flex /
-  Google Sans / Roboto / Roboto Mono or system UI fallbacks.
+- It does not ship webfonts. `tokens.css` declares `font-family` name lists with no
+  `@font-face` or `local()`: `glitch-console`'s `--font-mono` prefers installed
+  FantasqueSansM Nerd Font Mono and degrades to system mono, and
+  `material3-expressive`'s `--font-brand`/`--font-plain`/`--font-mono` prefer
+  installed Roboto Flex / Google Sans / Roboto / Roboto Mono or system UI fallbacks.

@@ -1,4 +1,32 @@
+# REVIEW — design-pack drift & nits cleanup
+
+**Verdict: pass (static gates); browser gates not run** — removed the scrubbed `apiv-engine persist` composition (`01073315`, root `REVIEW.md:84`), closed all 7 recorded nits, and repaired 2 broken relative links to `kem-apiv-loop` in `references/video-to-js.md`.
+
+## Evidence run (command — outcome)
+
+- `python3 glitch-cat/kem-mode/scripts/tag_steps.py check multimodal/design-pack/SKILL.md` — exit 0, 10 steps tagged; mutated copy with one `[D]` tag stripped — exit 1 (`in-scope step has no [D]/[P]/[H] tag`).
+- `python3 scripts/design_pack.py verify looks/{glitch-console,material3-expressive,pi-console} --json` — exit 0 for all 3 looks; `verify --look {glitch-console,material3-expressive,pi-console} tests/fail_control{,_m3,_pi}.html --json` — exit 1 for all 3 negative controls.
+- Relative-link sweep over all 51 markdown links in `multimodal/design-pack` — `BROKEN=0` (pre-fix: 2 broken `../../glitch-cat/kem-apiv-loop/SKILL.md` links, now `../../../glitch-cat/...`).
+- `python3 orchestration/readme-check/readme_check.py` — exit 0 (`69 readmes, 42 skills, 6 domains`).
+- `python3 context_check.py --json` — exit 0 (`PASS=5 FAIL=0 INFO=2`).
+- `python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json` — exit 0 (`2259 <= 2347`).
+- `grep -r "apiv-engine" multimodal/design-pack` — 0 matches.
+- `python3 -m unittest discover -s tests -q` — 22 pass, 5 skip, **10 fail** on missing Playwright browser (`chromium_headless_shell-1248` not installed); `python3 scripts/design_pack.py check looks/glitch-console --json` — exit 3 (missing runtime). Pre-existing environment gap, unchanged by this edit.
+
+## Findings
+
+Blocking findings: none. Closed: the compatibility line now states the Node + Playwright requirement and exit 3; the Layout tree lists `check_runner.mjs`, `fit3d.py`, `handoff-glitch-console.md`, and places `ghostty.md` under `pi-console/profiles/`; `--font-mono` is described as a `font-family` name list with no `local()`/`@font-face`; the cost claim quotes the measured 0.02s vs 18s per eval (2923s vs 40s total); `idleProgram(seed)` is described accurately against `sprites.js`; the step map no longer cites the non-executable `motion_loop.py` library as a standalone gate; the `~/.local/bin` wrapper install note is explicit.
+
+Not tested: `design-pack check`, `motion-forge verify`/`capture`/`inspect`, and the 10 Playwright-dependent unit tests — no Chromium binary under `~/.cache/ms-playwright`; run `npx playwright install` to close that gap.
+
+principle: cite-what-you-claim — changed: fixed compatibility, cost, font-resolution, hold-sequence, and layout-tree claims against the actual code
+principle: gates-can-fail — changed: kept the 3 look verifiers and 3 negative controls passing/failing as designed, plus a mutated tag_steps control
+
+---
+
 Verdict: pass
+
+Line numbers in the evidence below refer to the tree state at that review.
 
 ## Evidence run (command — outcome)
 
@@ -16,7 +44,6 @@ Verdict: pass
 - `python3 scripts/design_pack.py verify looks/glitch-console/pack.html looks/material3-expressive/pack.html` — exit 2 "paths span multiple looks" (SKILL.md:113).
 - `design-pack look`, `design-pack tokens glitch-console|material3-expressive|pi-console`, `design-pack sprite conductor` — exit 0; `design-pack sprite conductor --look material3-expressive|pi-console` — exit 2 (SKILL.md:102,333).
 - `which design-pack sprite-forge motion-forge` + bare `design-pack look`, `motion-forge --help`, `sprite-forge --help` — wrappers resolve on this host, exit 0, output matches `python3 scripts/…` runs.
-- `apiv-engine persist --help` — exit 0; `--verify`, `--wait-cmd`, `--salvage-patch` present (SKILL.md:458 not invented).
 - `node -e` probe of `looks/material3-expressive/motion.js` — SPRINGS=6, SHAPE_NAMES=7, `sampleLinearCss` stops=17 (SKILL.md:234-236).
 - `python3 scripts/motion_loop.py --help` — exit 0, no output (library, no CLI); `./scripts/motion_loop.py --help` — exit 126 permission denied (file mode 0644, all other scripts executable).
 
