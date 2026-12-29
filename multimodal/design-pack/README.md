@@ -14,7 +14,8 @@ Entry points:
 - `scripts/design_pack.py`
 - `scripts/motion_capture.mjs`
 - `scripts/motion_forge.py`
-- `scripts/sprite_forge.py`
+
+> Full pre-Cut-C tooling (`motion_loop.py`, `fit3d.py`, `sprite_forge.py`, and extended `motion_forge.py`) is archived at git tag `archive/design-pack-full-2026-12-29`.
 
 ## Layout
 
@@ -37,11 +38,8 @@ design-pack/
 │   ├── check_components.py
 │   ├── check_runner.mjs
 │   ├── design_pack.py
-│   ├── fit3d.py
 │   ├── motion_capture.mjs
-│   ├── motion_forge.py
-│   ├── motion_loop.py
-│   └── sprite_forge.py
+│   └── motion_forge.py
 ├── tests/
 │   ├── fail_control.html
 │   ├── fail_control_m3.html

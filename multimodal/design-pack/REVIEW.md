@@ -1,4 +1,27 @@
-# REVIEW — design-pack Chrome wiring & Tier A slimming
+# REVIEW — design-pack Cut C simplification (6-step loop only)
+
+**Verdict: pass (all static + Chromium gates green)** — archived the pre-Cut-C tooling at git tag `archive/design-pack-full-2026-12-29` (`c4ea56d4`, pushed to `origin`), dropped `sprite_forge.py` (1,009L), `fit3d.py` (337L), and `motion_loop.py` (937L), and replaced `motion_forge.py` (`2,944L → 707L`) + `motion_capture.mjs` (`398L → 195L`) with the minimal 3-command loop (`extract`, `capture`, `verify`). Total scripts dropped **7,393L → 2,670L (−4,723L, −63.9%)**; original baseline was **8,262L (−67.7% overall)**. Static look packs (`design_pack.py`, `check_components.py`, `check_runner.mjs`, `browser_launch.mjs`) are untouched.
+
+## Evidence run (command — outcome)
+
+- `git tag -a archive/design-pack-full-2026-12-29 c4ea56d4 && git push origin archive/design-pack-full-2026-12-29` — exit 0 (remote archive verified).
+- `python3 -m py_compile multimodal/design-pack/scripts/*.py && node --check multimodal/design-pack/scripts/*.mjs` — exit 0.
+- `python3 -m unittest discover -s multimodal/design-pack/tests -v` — exit 0, **25 pass / 0 fail / 0 skip** in `72.886s` (down from `264.24s`). Covers all static/look/M3/pi-console gates, `extract`→`capture --mp4`→`verify --check-loop --require-pixels --sheet --video`, shipped Mobius example (`trace-synthetic` pass, `--require-pixels` exit 1), all 4 `--mutate` controls (`phase`, `palette`, `seam`, `determinism`), and stateful JS failing `determinism_mae`.
+- `python3 glitch-cat/kem-mode/scripts/tag_steps.py check multimodal/design-pack/SKILL.md` — exit 0 (`10` steps tagged).
+- `python3 orchestration/readme-check/readme_check.py --config readme-check.json` — exit 0 (`69 readmes, 42 skills, 6 domains`).
+- `python3 context_check.py --json` — exit 0 (`PASS=5 FAIL=0 INFO=2`).
+- `python3 glitch-cat/kem-no-comments/scripts/comment_census.py gate . --baseline .kem-no-comments-baseline.json` — exit 0 (`2246 <= 2347`).
+
+## Findings
+
+Blocking findings: none. Fixed during test run: `motion_forge.py` now reads `trace.get("series") or trace.get("frames") or []` so shipped `examples/mobius_dg2k/trace.json` verifies cleanly in `trace-synthetic` mode. Removed `sprite-forge` from `cli-manifest.json` and unlinked `~/.local/bin/sprite-forge`.
+
+principle: measure-then-claim — changed: measured exact before/after script counts (`7,393L → 2,670L`) and re-ran all 25 unit tests + repo gates after Cut C
+principle: gates-can-fail — changed: `--require-pixels`, stateful JS determinism probe, and all 4 `--mutate` controls (`phase`, `palette`, `seam`, `determinism`) verified to exit 1
+
+---
+
+# Prior review — design-pack Chrome wiring & Tier A slimming
 
 **Verdict: pass (all static + Chromium gates green)** — wired `agent-browser`'s Chrome for Testing 159 portably via `scripts/browser_launch.mjs` (no hardcoded nvm path), returned HTTP `204` for `/favicon.ico` in `_QuietHandler`, fixed the missing `import tempfile` bug in `motion_loop.py`, and slimmed `scripts/` from **8,262L → 7,393L (−869L, −10.5%)** with zero behavior changes.
 

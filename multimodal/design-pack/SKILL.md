@@ -2,7 +2,7 @@
 name: design-pack
 description: "Strict design packs: tokens, states, drift gates."
 compatibility: "Python 3.8+ for the static verifier (stdlib only), Pillow + ffmpeg/ffprobe for extraction, and Node + Playwright/Chromium (via DESIGN_PACK_CHROME / CHROME_PATH / AGENT_BROWSER_CHROME / ~/.agent-browser/browsers/chrome-*/chrome, else Playwright default) for design-pack check, motion-forge verify/capture/inspect and screenshot proofs (exit 3 when absent). No server, no network."
-allowed-tools: "Bash(design-pack:*) Bash(sprite-forge:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
+allowed-tools: "Bash(design-pack:*) Bash(motion-forge:*) Bash(ffmpeg:*) Bash(python3:*) Read Write"
 ---
 
 # design-pack
@@ -41,15 +41,15 @@ cover to cover:
 - [P] Fill 8-section sheet, tokens, components in every state
 - [D] Verify token/motion drift — `scripts/design_pack.py`
 - [D] Check behaviour/layout/contrast — `scripts/check_components.py`
-- [D] Extract native 30 fps reference frames, audio onsets, and velocity profile — `scripts/motion_forge.py`
-- [P] Write deterministic `frame(t)` or scroll Canvas 2D/WebGL2 JS from `trace.json`, `sheet.jpg`, and `heroes/`
-- [D] Gate geometry, velocity pacing, audio sync, loop seam, determinism, and private holdouts — `scripts/motion_forge.py`
+- [D] Extract reference clip, frames, and contact sheet — `scripts/motion_forge.py`
+- [P] Write deterministic `frame(t)` HTML/JS from `ref.mp4` and `sheet.jpg`
+- [D] Capture, diff, and gate pixel MAE, IoU, loop seam, and determinism — `scripts/motion_forge.py`
 
 ## Available scripts
 
 Bundled CLI scripts, referenced relative to the skill root. Run `<command> --help`
 for flags and exit codes; structured data goes to stdout, diagnostics to stderr.
-The bare commands `design-pack`, `sprite-forge`, and `motion-forge` are `~/.local/bin`
+The bare commands `design-pack` and `motion-forge` are `~/.local/bin`
 wrappers installed by `sync-skills propagate`; on a fresh checkout invoke
 `python3 scripts/<script>.py` from the skill root instead.
 
@@ -57,11 +57,10 @@ wrappers installed by `sync-skills propagate`; on a fresh checkout invoke
 - `scripts/check_components.py` — check_components — the look-driven behavioural & structural gate for design-pack.
 - `scripts/check_runner.mjs` — Behavioural check runner driving rendered components and Light/Dark themes in headless Chromium.
 - `scripts/design_pack.py` — design-pack — the static token/motion gate and look policy loader (`look.json`).
-- `scripts/motion_capture.mjs` — Playwright frame capture runner driving `window.film.frame(t)`, `window.seek(t)`, or `--scroll`.
-- `scripts/motion_forge.py` — motion-forge — extract 30 fps reference video/audio tracks to Canvas 2D/WebGL2 JS and run `verify` or `loop`.
-- `scripts/motion_loop.py` — library module imported by `motion_forge.py` for deadline-bounded model-agnostic visual refinement (`loop`).
-- `scripts/fit3d.py` — fit3d — fast-port pose fitting (`pose`) and mask-registration/bob measurement (`shifts`) for motion-forge stages; Chromium `verify` remains the gate.
-- `scripts/sprite_forge.py` — sprite-forge — trace a pixel-art sprite out of video, in code (`glitch-console` pipeline).
+- `scripts/motion_capture.mjs` — Deterministic Playwright frame capture runner driving `window.film.frame(t)` or `window.seek(t)`.
+- `scripts/motion_forge.py` — motion-forge — minimal 3-command video-to-JS loop (`extract`, `capture`, `verify`).
+
+> Archived: `sprite_forge.py`, `fit3d.py`, `motion_loop.py`, and the extended `motion_forge.py` features are preserved at git tag `archive/design-pack-full-2026-12-29`.
 
 ## Layout
 
@@ -100,11 +99,8 @@ scripts/browser_launch.mjs  portable Playwright loader & Chromium executable res
 scripts/design_pack.py    look · tokens · sprite · verify · check
 scripts/check_components.py  Playwright behaviour & layout gate (per-look viewports, themes, <=100ms, contrast)
 scripts/check_runner.mjs  Playwright driver for rendered components and Light/Dark themes
-scripts/motion_capture.mjs   deterministic Playwright frame capture over window.film.frame(t), window.seek(t), or --scroll
-scripts/motion_forge.py   extract · scaffold · capture · verify · loop (30 fps Video/Audio/Scroll -> JS)
-scripts/motion_loop.py    library helper module for persistent keep/revert visual refinement loops
-scripts/fit3d.py          pose · shifts — fast-port fitter and mask-registration measurement for motion-forge
-scripts/sprite_forge.py   crop · grid · map · verify · motion · motion-verify (`glitch-console`)
+scripts/motion_capture.mjs   deterministic Playwright frame capture over window.film.frame(t) or window.seek(t)
+scripts/motion_forge.py   extract · capture · verify (minimal 6-step video-to-JS loop)
 examples/mobius_dg2k/     worked 30 fps Mobius example from Dg2kHl_Ntic (trace + sheet + Canvas 2D JS)
 references/handoff-glitch-console.md  handoff notes for the glitch-console look
 references/method.md      the five zones + 8-section template, with provenance
@@ -436,87 +432,24 @@ drift from `sprites.js`. `prefers-reduced-motion` keeps the sprites at rest.
 
 ## Adding a sprite (`glitch-console`)
 
-A sprite comes out of a frame, not out of an imagination. `sprite-forge` measures
-the grid, the palette and the map, then proves the result reproduces the frame:
-
-```bash
-sprite-forge crop reel.mp4 --at 4.0 --rect 140,760,340,360 -o stage/
-sprite-forge grid stage/ --map 16x10        # pitch, palette, ASCII rows
-sprite-forge map  stage/ --name conductor   # the MAPS entry
-sprite-forge verify stage/                  # gate: every cell must reproduce
-sprite-forge verify stage/ --mutate 3       # control: the gate must fail
-```
-
-Crop from the **source video at native resolution**, never from a screenshot of it.
-A screenshot is a downscale, so the art pixel lands on a fractional pitch and the
-map shears. The tracer absorbs a fractional pitch by deriving it from the sprite's
-own bounding box over the *declared* map size — which is also why a wrong `--map`
-is caught rather than silently rounded.
-
-Then append the printed entry to `MAPS` and add a `PALETTES` line; `design-pack
-sprite <name>` confirms the grid is rectangular. `traces/conductor_t4/` is a
-worked example you can re-run. Transcribe from the reference; never hand-draw a
-shape you have not measured.
-
-## Motion: tracks, not poses (`glitch-console`)
-
-A pose is not the unit of animation. A jump, a bop and a stretch are the same
-primitive at different amplitudes, and the spawn runs two channels on two clocks.
-So `motion` recovers **per-channel tracks** and classifies each one:
-
-```bash
-sprite-forge motion reel.mp4 --rect 395,780,200,170 --from 18.00 --to 18.75 --map 16x10 -o stage/
-sprite-forge motion-verify stage/          # replay the tracks against the measurement
-```
-
-| channel | what it is | what it caught |
-| :--- | :--- | :--- |
-| `height` | visible rows | the spawn: `[2,4,6,8,10]`, step **2.0**, five steps |
-| `offset` | rows above the resting bottom | the jump: **6 rows**, held 9 frames |
-| `tint` | modal colour | the spawn: `#f2f3f8` → `#7eb3ea`, **continuous**, 23 frames |
-
-The rule that makes this work: **geometry is quantised to art rows, colour is
-not.** `motion` snaps every geometry channel to whole rows before classifying,
-and refuses when the residual is too large:
-
-```
-sprite-forge: channel 'height' is not quantised to art rows (worst residual 0.46
-rows at pitch 10.9). Either the pitch is wrong or this animation is not stepped.
-```
-
-That refusal fires when the *instrument* is wrong — wrong rect, wrong pitch,
-two sprites in one crop. On this reel it fired twice before the classifier
-existed, and both times the animation was fine and the measurement was not.
-
-**One sprite per rect, for the whole window.** The frontend spawns at x 395–595
-and then the layout shifts it to x 141–311; a rect spanning both measures two
-different sprites and reports a colour ramp that runs white → blue → pink.
-
-`motion-verify` replays each track against the stored measurement and fails when
-the quantisation lost something. It is a gate on the model, not on the reel:
-`PASS` means integer rows and run-lengths reproduce every frame; `FAIL` means the
-tracks are a lossy summary and should not be trusted.
+`sprite_forge.py` was retired in Cut C and archived at git tag
+`archive/design-pack-full-2026-12-29` (`git checkout archive/design-pack-full-2026-12-29 -- multimodal/design-pack/scripts/sprite_forge.py`).
+Existing `looks/glitch-console/traces/` remain intact, and `design-pack sprite <name>`
+still validates rectangular ASCII grids in `sprites.js`.
 
 ## Reference video -> JS (motion-forge)
 
-For continuous 30 fps motion references (3D objects, audio-synced shaders, creative code, scroll choreography) where SVG coordinate tracing fails, extract native source frames + audio beats (`--audio`) + the inspection triad (`sheet.jpg` overview, `heroes/` full-res, `zooms/` bbox-crop enlargements + `zoom_sheet.jpg`, `bbox_sheet.jpg` drawn `red=bbox`/`cyan=hole_bbox`/`yellow=centre`), scaffold Canvas 2D or 3D perspective WebGL2 JS (`--renderer webgl`, `--mode scroll`), gate with velocity pacing (`velocity_mae`), optional audio-onset sync (`--check-audio-sync`), out-of-order determinism, and red/cyan silhouette diffs, or iterate with `loop` on any model CLI (`window.film.frame(t)` compatible; see [`references/video-to-js.md`](references/video-to-js.md) and [`examples/mobius_dg2k/`](examples/mobius_dg2k/README.md)):
+Minimal 3-command toolkit matching the 6-step video remake loop (`extract` → inspect → write JS → `capture` → `verify` → patch & repeat; see [`references/video-to-js.md`](references/video-to-js.md) and [`examples/mobius_dg2k/`](examples/mobius_dg2k/README.md)):
 
 ```bash
-motion-forge extract  reel.mp4 --from 111.97 --to 114.97 --rect 144,278,840,840 -o stage/
-motion-forge scaffold stage/ --name mobius --mode parametric --renderer webgl --period-sec 12.0 -o out/
-motion-forge inspect  out/mobius.html --views front,right,top,iso --mode shaded,normals,wire --max-triangles 2000 -o insp/
-motion-forge verify   stage/ --html out/mobius.html --check-loop --period-sec 12.0 --check-audio-sync --sheet diff.jpg
-motion-forge verify   stage/ --html out/mobius.html --scroll --sheet diff_scroll.jpg
-motion-forge feedback out/mobius.html --add "tighten twist bevel"
-motion-forge loop     stage/ --html out/mobius.html --worker "agent --brief {brief}" --step-up-worker "frontier --brief {brief}" --inspect-3d --deadline 30m --check-loop
-motion-forge loop     stage/ --html out/mobius.html --worker "agent --brief {brief}" -o run/ --resume --max-iters 12
-motion-forge verify   stage/ --html out/mobius.html --check-loop --mutate velocity
-motion-forge verify   stage/ --html out/mobius.html --require-pixels   # FAILs loud when stage/ has no raw frames/ (pixel_mae would be null)
+motion-forge extract reel.mp4 --from 111.97 --to 114.97 --rect 144,278,840,840 -o stage/
+motion-forge capture out/mobius.html -o cap/ --fps 30 --frames 89 --width 420 --height 420 --loop-end-sec 12.0 --check-determinism --mp4
+motion-forge verify  stage/ --html out/mobius.html --check-loop --period-sec 12.0 --sheet diff.jpg --video sbs.mp4
+motion-forge verify  stage/ --rendered cap/rendered --check-loop --mutate phase
+motion-forge verify  stage/ --html out/mobius.html --require-pixels   # fails loud when stage/ has no raw frames/
 ```
 
-`motion-forge loop` enforces a baseline wobble test (`--wobble-runs`), private held-out frames (`--holdout-stride`, invisible in `worker_stage/` and `brief.md`), copy-isolated staging, Pareto non-regression (`--allow-tradeoffs` opts out), dead-end logging (`forbidden`), `--step-up-worker`, `--inspect-3d` multi-view/NaN/budget checks, read-only `<stem>.params.json` + `<stem>.feedback.md` steering sidecars, and `--resume`. For full git worktrees or multi-slice builds, route through [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md) as below.
-
-**Route multi-slice 3D fitting jobs through APIV; don't sweep serially.** A single-slice tweak stays APIV Lite in-session; a job decomposing into ≥2 substantial parallel slices (pose/geometry fit ∥ renderer features ∥ shading/light fit) or expecting >~50 search evaluations routes to **Standard APIV** (see [`glitch-cat/kem-apiv-loop`](../../glitch-cat/kem-apiv-loop/SKILL.md)): `.apiv/<slug>.md` plan, Clear, fresh no-code lead, DAG ready-queue over file-disjoint slices pinned on shared interfaces (read-only `stage/` frames+trace, `setParams` JSON schema, per-slice `BAR`), ordered merge train gated on `verify --require-pixels --check-loop` with held-out frames excluded from fitting objectives. On any route: fit in a fast local port first (`scripts/fit3d.py pose`) and keep Chromium `verify` as the gate (measured ~0.02s/eval vs ~18s/eval on the Mobius build — 2923s vs 40s total); register mask misregistration before sweeping (`scripts/fit3d.py shifts`); quantize fitted rates to loop harmonics; depth-test lines on self-overlapping forms. Discipline, slice template, proof commands, evidence: [`references/video-to-js.md`](references/video-to-js.md).
+The agent owns authoring `window.film.frame(t)` HTML/JS and iterating on visual defects; `motion-forge` only isolates the reference (`frames/`, `ref.mp4`, `sheet.jpg`, `trace.json`), renders the JS deterministically (`rendered/`, optional `render.mp4`), and gates `pixel_mae`, `silhouette_iou`, `loop_seam_mae`, `determinism_mae`, and browser errors. Pre-Cut-C extras (`motion_loop.py`, `fit3d.py`, `scaffold`, `inspect`, `feedback`, `--scroll`, `--check-audio-sync`) are archived at `archive/design-pack-full-2026-12-29`.
 
 ## Report what you ran
 
